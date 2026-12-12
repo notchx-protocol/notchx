@@ -71,6 +71,13 @@ describe('store', () => {
     ]);
   });
 
+  it('lists only tokens rated in the latest run', () => {
+    store.saveRun(run('2026-12-14T00:00:00Z', { BEE: ['BB', 52] }));
+
+    expect(store.latestRatings().map(({ symbol }) => symbol)).toStrictEqual(['BEE']);
+    expect(store.tokenHistory(store.latestRatings()[0]?.address ?? '')).toHaveLength(3);
+  });
+
   it('derives rating actions from history, skipping affirmations', () => {
     expect(
       store.ratingActions().map(({ symbol, kind, grade }) => [symbol, kind, grade]),

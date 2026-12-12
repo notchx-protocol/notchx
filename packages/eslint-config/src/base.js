@@ -7,14 +7,18 @@
  *   2. Import hygiene and cycle detection (import-x)
  *   3. Code quality (unicorn, sonarjs, regexp) and security
  *   4. Project rules: configuration access, module boundaries, tests
- *   5. Prettier last, so formatting never conflicts with lint rules
+ *   5. React apps: Next.js (Core Web Vitals), hooks and accessibility
+ *   6. Prettier last, so formatting never conflicts with lint rules
  */
 import js from '@eslint/js';
+import next from '@next/eslint-plugin-next';
 import vitest from '@vitest/eslint-plugin';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import prettier from 'eslint-config-prettier/flat';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import { importX } from 'eslint-plugin-import-x';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import reactHooks from 'eslint-plugin-react-hooks';
 import { configs as regexpConfigs } from 'eslint-plugin-regexp';
 import security from 'eslint-plugin-security';
 import { configs as sonarjsConfigs } from 'eslint-plugin-sonarjs';
@@ -23,6 +27,7 @@ import globals from 'globals';
 import { configs as typescriptConfigs } from 'typescript-eslint';
 
 const JS_FILES = ['**/*.{js,mjs,cjs}'];
+const REACT_FILES = ['apps/web/**/*.{ts,tsx}', 'apps/landing/**/*.{ts,tsx}'];
 const TEST_FILES = ['**/*.test.{ts,tsx}', '**/test/**/*.{ts,tsx}'];
 
 /** Files allowed to read `process.env` directly. Everything else imports the validated env module. */
@@ -167,6 +172,32 @@ export function createBaseConfig({ rootDirectory }) {
         // Security: object-injection reports are mostly false positives on typed index access;
         // noUncheckedIndexedAccess already makes those reads explicit.
         'security/detect-object-injection': 'off',
+      },
+    },
+
+    {
+      ...reactHooks.configs.flat.recommended,
+      name: 'notchx/react-hooks',
+      files: REACT_FILES,
+    },
+
+    {
+      name: 'notchx/react',
+      files: REACT_FILES,
+      settings: { next: { rootDir: ['apps/web/', 'apps/landing/'] } },
+      plugins: {
+        // Its rule types predate ESLint 10's stricter `Plugin` type; the rules run fine.
+        '@next/next': /** @type {import('eslint').ESLint.Plugin} */ (next),
+        'jsx-a11y': jsxA11y,
+      },
+      languageOptions: {
+        globals: { ...globals.browser },
+        parserOptions: { ecmaFeatures: { jsx: true } },
+      },
+      rules: {
+        // eslint-disable-next-line import-x/no-named-as-default-member -- CommonJS: `configs` exists only on the default export at runtime.
+        ...next.configs['core-web-vitals'].rules,
+        ...jsxA11y.flatConfigs.recommended.rules,
       },
     },
 
