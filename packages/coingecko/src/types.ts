@@ -79,3 +79,13 @@ export interface Candle {
   /** Volume in USD. */
   readonly volume: number;
 }
+
+/** Filters for the onchain pool screener (megafilter; Analyst plan and above). */
+export interface PoolScreenQuery {
+  readonly network: string;
+  readonly reserveUsdMin?: number;
+  readonly volumeUsd24hMin?: number;
+  readonly fdvUsdMax?: number;
+  readonly sort?: 'h24_volume_usd_desc' | 'h24_trending' | 'h6_trending' | 'reserve_in_usd_desc';
+  readonly page?: number;
+}

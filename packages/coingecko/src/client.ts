@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { CoingeckoError } from './errors.ts';
 import { errorBodySchema, ohlcvSchema, tokenInfoSchema, tokenPoolsSchema } from './schemas.ts';
 
-import type { Candle, OhlcvQuery, TokenInfo, TokenPool } from './types.ts';
+import type { Candle, OhlcvQuery, PoolScreenQuery, TokenInfo, TokenPool } from './types.ts';
 
 const DEFAULT_BASE_URL = 'https://pro-api.coingecko.com/api/v3';
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -23,6 +23,8 @@ export interface CoingeckoClient {
   getTokenInfo(network: string, address: string): Promise<TokenInfo>;
   /** The token's top 20 pools by liquidity (first page). */
   getTokenPools(network: string, address: string): Promise<TokenPool[]>;
+  /** Pools matching the filters across GeckoTerminal, 20 per page. */
+  screenPools(query: PoolScreenQuery): Promise<TokenPool[]>;
   /** USD candles for a pool, oldest first. */
   getPoolOhlcv(network: string, poolAddress: string, query: OhlcvQuery): Promise<Candle[]>;
 }
@@ -130,6 +132,16 @@ export function createCoingeckoClient(options: CoingeckoClientOptions): Coingeck
         `/onchain/networks/${segment(network)}/tokens/${segment(address)}/pools`,
         tokenPoolsSchema,
       );
+    },
+    async screenPools(query) {
+      return request('/onchain/pools/megafilter', tokenPoolsSchema, {
+        networks: segment(query.network),
+        reserve_in_usd_min: query.reserveUsdMin,
+        h24_volume_usd_min: query.volumeUsd24hMin,
+        fdv_usd_max: query.fdvUsdMax,
+        sort: query.sort,
+        page: query.page,
+      });
     },
     async getPoolOhlcv(network, poolAddress, query) {
       return request(
