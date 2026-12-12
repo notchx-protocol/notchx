@@ -1,6 +1,13 @@
-# NotchX
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-white.png">
+    <img src=".github/assets/logo-black.png" alt="NotchX" width="72" height="72">
+  </picture>
+</p>
 
-Risk grades for Solana long-tail tokens, built on Coingecko API data.
+<h1 align="center">NotchX</h1>
+
+<p align="center">Risk grades for Solana long-tail tokens, built on Coingecko API data.</p>
 
 NotchX grades tokens on liquidity, volatility, holder concentration and contract controls, publishes the grades on-chain, and checks them against what happened afterwards.
 
