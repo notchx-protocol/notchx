@@ -57,6 +57,16 @@ Each workspace keeps its tests in three places, which map to three Vitest suites
 - **Integration** — `test/integration/`. Real module wiring with fakes only at the edges (network, clock).
 - **Regression** — `test/regression/`. Pinned behaviour and recorded payloads that must not drift; every bug fix adds one.
 
+## Continuous integration
+
+Every pull request runs:
+
+- **Quality gate**: lint, format check, typecheck, tests with coverage, build, `pnpm audit --audit-level high`, and SonarQube Cloud analysis once `SONAR_TOKEN` is configured
+- **Secret scan**: TruffleHog on the new commits, without live verification
+- **Pull request hygiene**: at least one `type:` label and a Conventional Commit title
+
+Dependabot opens grouped weekly updates for npm and GitHub Actions.
+
 ## Contributing
 
 - Every change starts from a labeled issue and lands through a labeled pull request that is squash-merged.

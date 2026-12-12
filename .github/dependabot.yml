@@ -1,0 +1,42 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Asia/Jakarta
+    # Supply-chain safety: wait a few days so a compromised release can be pulled first.
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: chore(deps)
+    labels: ['type: deps', 'area: repo']
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Held to their current major, same reasons as .ncurc.js.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Asia/Jakarta
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: ci(deps)
+    labels: ['type: deps', 'type: ci', 'area: repo']
+    groups:
+      actions:
+        patterns: ['*']

@@ -1,0 +1,39 @@
+name: Pull request hygiene
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  labels:
+    name: Labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require a type label
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          if ! jq -e 'any(.[]; startswith("type: "))' <<< "$LABELS" > /dev/null; then
+            echo "::error::Add at least one 'type: ...' label to this pull request."
+            exit 1
+          fi
+
+  title:
+    name: Conventional title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # The title becomes the squash commit on main, so it must be a Conventional Commit.
+      - name: Check the title format
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9-]+\))?!?: [^A-Z].+$'
+          if ! grep -Eq "$pattern" <<< "$TITLE"; then
+            echo "::error::Use a Conventional Commit title, for example 'feat(api): add grade endpoint'."
+            exit 1
+          fi
