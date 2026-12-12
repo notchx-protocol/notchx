@@ -1,0 +1,98 @@
+{
+  "data": [
+    {
+      "id": "solana_5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+      "type": "pool",
+      "attributes": {
+        "address": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+        "name": "Bonk / SOL",
+        "pool_created_at": "2026-05-01T00:00:04Z",
+        "base_token_price_usd": "0.000001897894326",
+        "reserve_in_usd": "182455.9244",
+        "fdv_usd": "167003794.751951",
+        "market_cap_usd": "167003794.751951",
+        "volume_usd": {
+          "h24": "75124.9791117549"
+        },
+        "price_change_percentage": {
+          "h24": "2.79"
+        },
+        "transactions": {
+          "h24": {
+            "buys": 2578,
+            "sells": 3588,
+            "buyers": 863,
+            "sellers": 1276
+          }
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_So11111111111111111111111111111111111111112",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "orca",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777",
+      "type": "pool",
+      "attributes": {
+        "address": "31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777",
+        "name": "Bonk / USDC",
+        "pool_created_at": "2026-05-01T01:08:20Z",
+        "base_token_price_usd": "0.000001904913336",
+        "reserve_in_usd": "148439.3042",
+        "fdv_usd": "167621427.29837",
+        "market_cap_usd": "167621427.29837",
+        "volume_usd": {
+          "h24": "64307.5573479749"
+        },
+        "price_change_percentage": {
+          "h24": "3.24"
+        },
+        "transactions": {
+          "h24": {
+            "buys": 350,
+            "sells": 410,
+            "buyers": 164,
+            "sellers": 205
+          }
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "meteora",
+            "type": "dex"
+          }
+        }
+      }
+    }
+  ]
+}
