@@ -25,7 +25,8 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "indexer": "pnpm --filter @notchx/indexer start",
-    "api": "pnpm --filter @notchx/api start"
+    "api": "pnpm --filter @notchx/api start",
+    "web": "pnpm --filter @notchx/web start"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
