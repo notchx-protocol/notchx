@@ -34,11 +34,11 @@ The API key is read only by server-side code (`apps/api`, `apps/indexer`). It ne
 
 ## Scripts
 
-| Command | What it does |
-|---|---|
-| `pnpm dev` | Runs every app in watch mode |
-| `pnpm build` | Builds every workspace through Turborepo |
-| `pnpm typecheck` | Type-checks every workspace |
+| Command          | What it does                             |
+| ---------------- | ---------------------------------------- |
+| `pnpm dev`       | Runs every app in watch mode             |
+| `pnpm build`     | Builds every workspace through Turborepo |
+| `pnpm typecheck` | Type-checks every workspace              |
 
 ## Contributing
 
