@@ -86,6 +86,9 @@ export interface PoolScreenQuery {
   readonly reserveUsdMin?: number;
   readonly volumeUsd24hMin?: number;
   readonly fdvUsdMax?: number;
+  /** Pool age bounds, in hours. */
+  readonly poolAgeHoursMin?: number;
+  readonly poolAgeHoursMax?: number;
   readonly sort?: 'h24_volume_usd_desc' | 'h24_trending' | 'h6_trending' | 'reserve_in_usd_desc';
   readonly page?: number;
 }

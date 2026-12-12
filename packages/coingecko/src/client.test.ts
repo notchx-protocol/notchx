@@ -36,13 +36,14 @@ describe('createCoingeckoClient', () => {
     await clientWith(fetchMock).screenPools({
       network: 'solana',
       reserveUsdMin: 25_000,
+      poolAgeHoursMin: 720,
       sort: 'h24_volume_usd_desc',
       page: 2,
     });
 
     expect(fetchMock.mock.calls[0]?.[0]).toHaveProperty(
       'href',
-      `${BASE_URL}/onchain/pools/megafilter?networks=solana&reserve_in_usd_min=25000&sort=h24_volume_usd_desc&page=2`,
+      `${BASE_URL}/onchain/pools/megafilter?networks=solana&reserve_in_usd_min=25000&pool_created_hour_min=720&sort=h24_volume_usd_desc&page=2`,
     );
   });
 

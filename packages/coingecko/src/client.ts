@@ -139,6 +139,8 @@ export function createCoingeckoClient(options: CoingeckoClientOptions): Coingeck
         reserve_in_usd_min: query.reserveUsdMin,
         h24_volume_usd_min: query.volumeUsd24hMin,
         fdv_usd_max: query.fdvUsdMax,
+        pool_created_hour_min: query.poolAgeHoursMin,
+        pool_created_hour_max: query.poolAgeHoursMax,
         sort: query.sort,
         page: query.page,
       });
