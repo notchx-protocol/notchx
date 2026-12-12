@@ -15,7 +15,9 @@
     "lint:fix": "eslint . --fix --max-warnings=0",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "prepare": "husky"
+    "prepare": "husky",
+    "deps:check": "ncu --workspaces --root",
+    "deps:update": "ncu -u --workspaces --root && pnpm install"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
@@ -25,6 +27,7 @@
     "eslint": "^10.17.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
+    "npm-check-updates": "^23.1.1",
     "prettier": "^3.10.2",
     "turbo": "^2.11.14",
     "typescript": "^6.0.3"
