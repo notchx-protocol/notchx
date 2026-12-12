@@ -18,7 +18,7 @@ apps/
   api/        Public HTTP API that serves grades
   indexer/    Background worker that computes grades from Coingecko data
   web/        Product app (Next.js)
-  landing/    Marketing site for notchx.site (Next.js)
+  landing/    Marketing site for notchx.site (static HTML, CSS and JS)
 packages/
   coingecko/      Typed, server-only Coingecko Pro API client
   eslint-config/  Shared lint policy
