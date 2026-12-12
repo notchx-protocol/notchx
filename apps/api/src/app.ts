@@ -1,0 +1,130 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { secureHeaders } from 'hono/secure-headers';
+import { z } from 'zod';
+
+import type { RunRecord, Store } from '@notchx/store';
+
+import { methodology } from './methodology.ts';
+
+/** Base58 Solana address. */
+const addressSchema = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+const limitSchema = z.coerce.number().int().min(1).max(200).default(50);
+const runIdSchema = z.coerce.number().int().min(1);
+
+/** Attribution and disclaimer, sent with every data response. */
+export const META = {
+  source:
+    'Onchain market data from GeckoTerminal via the Coingecko API (https://www.coingecko.com/en/api)',
+  disclaimer:
+    'Grades, scores and rating actions are computed by NotchX (methodology notchx-v1). They are not Coingecko data and not investment advice.',
+} as const;
+
+function explorerUrl(signature: string, cluster: string): string {
+  const suffix = cluster === 'mainnet-beta' ? '' : `?cluster=${cluster}`;
+  return `https://explorer.solana.com/tx/${signature}${suffix}`;
+}
+
+function runSummary(run: RunRecord) {
+  return {
+    id: run.id,
+    asOf: run.asOf,
+    methodology: run.methodology,
+    tokenCount: run.tokenCount,
+    payloadSha256: run.payloadSha256,
+    payloadPath: `/v1/runs/${run.id}/payload`,
+    commitment:
+      run.commitment === null
+        ? null
+        : {
+            ...run.commitment,
+            explorerUrl: explorerUrl(run.commitment.signature, run.commitment.cluster),
+          },
+  };
+}
+
+export interface AppOptions {
+  readonly store: Store;
+  readonly corsOrigins: readonly string[];
+}
+
+export function createApp({ store, corsOrigins }: AppOptions): Hono {
+  const app = new Hono();
+
+  app.use(secureHeaders());
+  app.use('/v1/*', cors({ origin: [...corsOrigins], allowMethods: ['GET'] }));
+  app.use('/v1/*', async (c, next) => {
+    await next();
+    if (c.res.status === 200) {
+      c.header('Cache-Control', 'public, max-age=60');
+    }
+  });
+
+  app.get('/healthz', (c) =>
+    c.json({ status: 'ok', latestRunAt: store.latestRun()?.asOf ?? null }),
+  );
+
+  app.get('/v1/methodology', (c) => c.json({ methodology }));
+
+  app.get('/v1/ratings', (c) => {
+    const run = store.latestRun();
+    return c.json({
+      meta: META,
+      run: run === undefined ? null : runSummary(run),
+      ratings: store.latestRatings(),
+    });
+  });
+
+  app.get('/v1/ratings/:address', (c) => {
+    const address = addressSchema.safeParse(c.req.param('address'));
+    if (!address.success) {
+      return c.json({ error: 'invalid_address' }, 400);
+    }
+    const history = store.tokenHistory(address.data);
+    const [latest] = history;
+    if (latest === undefined) {
+      return c.json({ error: 'not_rated' }, 404);
+    }
+    const run = store.getRun(latest.runId);
+    return c.json({
+      meta: META,
+      rating: latest,
+      run: run === undefined ? null : runSummary(run),
+      history: history.map(({ runId, asOf, grade, score }) => ({ runId, asOf, grade, score })),
+    });
+  });
+
+  app.get('/v1/actions', (c) => {
+    const limit = limitSchema.safeParse(c.req.query('limit'));
+    return limit.success
+      ? c.json({ meta: META, actions: store.ratingActions(limit.data) })
+      : c.json({ error: 'invalid_limit' }, 400);
+  });
+
+  app.get('/v1/runs/latest', (c) => {
+    const run = store.latestRun();
+    return run === undefined ? c.json({ error: 'no_runs' }, 404) : c.json({ run: runSummary(run) });
+  });
+
+  app.get('/v1/runs/:id', (c) => {
+    const id = runIdSchema.safeParse(c.req.param('id'));
+    const run = id.success ? store.getRun(id.data) : undefined;
+    return run === undefined
+      ? c.json({ error: 'run_not_found' }, 404)
+      : c.json({ run: runSummary(run) });
+  });
+
+  /** The exact bytes committed on Solana: sha256(body) equals the hash in the memo. */
+  app.get('/v1/runs/:id/payload', (c) => {
+    const id = runIdSchema.safeParse(c.req.param('id'));
+    const run = id.success ? store.getRun(id.data) : undefined;
+    return run === undefined
+      ? c.json({ error: 'run_not_found' }, 404)
+      : c.body(run.payload, 200, { 'Content-Type': 'application/json; charset=utf-8' });
+  });
+
+  app.notFound((c) => c.json({ error: 'not_found' }, 404));
+  app.onError((_error, c) => c.json({ error: 'internal_error' }, 500));
+
+  return app;
+}

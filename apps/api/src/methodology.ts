@@ -1,0 +1,50 @@
+import {
+  CAPS,
+  FACTOR_WEIGHTS,
+  GRADE_THRESHOLDS,
+  HIGH_CHURN_TURNOVER,
+  METHODOLOGY_VERSION,
+  MIN_PRICE_HISTORY_DAYS,
+  THIN_LIQUIDITY_USD,
+} from '@notchx/grading';
+import type { CapId, FactorId } from '@notchx/grading';
+
+const FACTOR_DESCRIPTIONS: Readonly<Record<FactorId, string>> = {
+  liquidity:
+    'USD liquidity pooled across the token’s pools. $10k scores 0, $10M scores 100 (log scale).',
+  activity: `Buyers and sellers in the last 24h across pools. 50 scores 0, 50,000 scores 100 (log scale); halved when 24h volume exceeds ${HIGH_CHURN_TURNOVER}× liquidity.`,
+  stability: `Daily volatility and maximum drawdown of the main pool’s last 30 daily closes, averaged. 25% volatility and a 90% drawdown score 0; 2% and 10% score 100. Fewer than ${MIN_PRICE_HISTORY_DAYS} closes score 0.`,
+  holders:
+    'Share held by the top 10 holders (70%: 90% scores 0, 10% scores 100) and holder count (30%: 100 scores 0, 100,000 scores 100).',
+  controls:
+    'Revoked mint and freeze authorities score 50 each; active or unknown score 0. A developer holding over 10% costs 25 points.',
+  age: 'Age of the oldest pool. 1 day scores 0, 365 days scores 100 (log scale).',
+};
+
+const CAP_DESCRIPTIONS: Readonly<Record<CapId, string>> = {
+  honeypot: 'Flagged as a honeypot: holders may be unable to sell.',
+  no_market: 'No pool trades the token.',
+  freeze_authority_active: 'An active freeze authority can freeze any holder’s tokens.',
+  thin_liquidity: `Less than $${THIN_LIQUIDITY_USD.toLocaleString('en-US')} of pooled liquidity.`,
+  mint_authority_active: 'An active mint authority can create new supply at any time.',
+  short_price_history: `Fewer than ${MIN_PRICE_HISTORY_DAYS} days of prices: stability cannot be measured.`,
+};
+
+/** The published methodology, generated from the code that applies it. */
+export const methodology = {
+  version: METHODOLOGY_VERSION,
+  scale: [
+    ...GRADE_THRESHOLDS.map(([grade, minScore]) => ({ grade, minScore })),
+    { grade: 'D', minScore: 0 },
+  ],
+  investmentGradeFloor: 'BBB',
+  factors: Object.entries(FACTOR_WEIGHTS).map(([id, weight]) => ({
+    id,
+    weight,
+    description: FACTOR_DESCRIPTIONS[id as FactorId],
+  })),
+  caps: CAPS.map((cap) => ({ ...cap, description: CAP_DESCRIPTIONS[cap.id] })),
+  scoring:
+    'The score is the weighted sum of factor scores (0–100). The grade is the scale grade for the score, lowered to the strictest cap that applies.',
+  missingData: 'Missing data scores as worst case and is reported as a flag.',
+} as const;
