@@ -7,12 +7,12 @@
   "exports": {
     "./base": "./src/base.js"
   },
-  "peerDependencies": {
-    "eslint": "^10.4.0",
-    "typescript": "^6.0.0"
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@eslint/js": "^10.0.1",
+    "@vitest/eslint-plugin": "^1.6.28",
     "eslint-config-prettier": "^10.2.0",
     "eslint-import-resolver-typescript": "^4.4.6",
     "eslint-plugin-import-x": "^4.20.1",
@@ -22,5 +22,12 @@
     "eslint-plugin-unicorn": "^80.0.0",
     "globals": "^17.15.0",
     "typescript-eslint": "^8.75.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "eslint": "^10.4.0",
+    "typescript": "^6.0.0"
   }
 }
