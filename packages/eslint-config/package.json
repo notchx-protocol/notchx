@@ -1,0 +1,26 @@
+{
+  "name": "@notchx/eslint-config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared ESLint flat configs for the NotchX monorepo.",
+  "type": "module",
+  "exports": {
+    "./base": "./src/base.js"
+  },
+  "peerDependencies": {
+    "eslint": "^10.4.0",
+    "typescript": "^6.0.0"
+  },
+  "dependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "eslint-plugin-import-x": "^4.20.1",
+    "eslint-plugin-regexp": "^3.3.3",
+    "eslint-plugin-security": "^4.2.1",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "eslint-plugin-unicorn": "^80.0.0",
+    "globals": "^17.15.0",
+    "typescript-eslint": "^8.75.0"
+  }
+}

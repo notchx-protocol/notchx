@@ -1,0 +1,6 @@
+docs/
+coverage/
+dist/
+.next/
+.turbo/
+pnpm-lock.yaml

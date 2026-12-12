@@ -10,10 +10,25 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "typecheck": "turbo run typecheck"
+    "typecheck": "turbo run typecheck",
+    "lint": "eslint . --max-warnings=0 --cache --cache-location node_modules/.cache/eslint/",
+    "lint:fix": "eslint . --fix --max-warnings=0",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "prepare": "husky",
+    "deps:check": "ncu --workspaces --root",
+    "deps:update": "ncu -u --workspaces --root && pnpm install"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@notchx/eslint-config": "workspace:*",
     "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "npm-check-updates": "^23.1.1",
+    "prettier": "^3.10.2",
     "turbo": "^2.11.14",
     "typescript": "^6.0.3"
   }
