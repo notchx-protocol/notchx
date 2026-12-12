@@ -1,12 +1,13 @@
 import { vi } from 'vitest';
 
-import type { CoingeckoClient } from '@notchx/coingecko';
+import type { CoingeckoClient, ScreenedPool } from '@notchx/coingecko';
 import { flatCandles, pool, token } from '@notchx/grading/testing';
 
 /** A Coingecko client whose every token is healthy and trades as base in one pool. */
 export function fakeClient(overrides: Partial<CoingeckoClient> = {}): CoingeckoClient {
   return {
     screenPools: vi.fn<CoingeckoClient['screenPools']>(() => Promise.resolve([])),
+    getCategoryCoinIds: vi.fn<CoingeckoClient['getCategoryCoinIds']>(() => Promise.resolve([])),
     getTokenInfo: vi.fn<CoingeckoClient['getTokenInfo']>((_network, address) =>
       Promise.resolve(token({ address, symbol: address.slice(0, 4).toUpperCase() })),
     ),
@@ -18,8 +19,13 @@ export function fakeClient(overrides: Partial<CoingeckoClient> = {}): CoingeckoC
   };
 }
 
-export function poolsFor(baseTokenAddresses: readonly string[]) {
-  return baseTokenAddresses.map((address) =>
-    pool({ address: `${address}-pool`, baseTokenAddress: address }),
-  );
+/** Screened pools whose base tokens have no Coingecko coin ID unless one is given. */
+export function poolsFor(
+  baseTokenAddresses: readonly string[],
+  coinIds: Readonly<Record<string, string>> = {},
+): ScreenedPool[] {
+  return baseTokenAddresses.map((address) => ({
+    ...pool({ address: `${address}-pool`, baseTokenAddress: address }),
+    baseTokenCoinId: coinIds[address] ?? null,
+  }));
 }

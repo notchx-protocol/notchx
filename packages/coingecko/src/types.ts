@@ -57,6 +57,11 @@ export interface TokenPool {
   readonly transactions24h: TradeCounts;
 }
 
+/** A pool from the megafilter, with the Coingecko coin ID of its base token if it has one. */
+export interface ScreenedPool extends TokenPool {
+  readonly baseTokenCoinId: string | null;
+}
+
 export type OhlcvTimeframe = 'day' | 'hour' | 'minute';
 
 export interface OhlcvQuery {

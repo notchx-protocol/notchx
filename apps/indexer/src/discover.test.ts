@@ -4,26 +4,29 @@ import type { CoingeckoClient } from '@notchx/coingecko';
 
 import { fakeClient, poolsFor } from '../test/fakes.ts';
 
-import { discoverTokens, SEGMENTS } from './discover.ts';
-
-const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+import { discoverTokens, EXCLUDED_CATEGORIES, SEGMENTS } from './discover.ts';
 
 function fullPage(prefix: string) {
   return poolsFor(Array.from({ length: 20 }, (_, index) => `${prefix}${index}`));
 }
 
 describe('discoverTokens', () => {
-  it('drops excluded mints and duplicates, keeping volume order', async () => {
+  it('drops excluded categories and duplicates, keeping volume order', async () => {
     const screenPools = vi.fn<CoingeckoClient['screenPools']>((query) =>
-      Promise.resolve(query.page === 1 ? poolsFor(['AAA', USDC, 'BBB', 'AAA']) : []),
+      Promise.resolve(
+        query.page === 1 ? poolsFor(['AAA', 'USDC', 'BBB', 'AAA'], { USDC: 'usd-coin' }) : [],
+      ),
+    );
+    const getCategoryCoinIds = vi.fn<CoingeckoClient['getCategoryCoinIds']>((category) =>
+      Promise.resolve(category === 'stablecoins' ? ['usd-coin'] : []),
     );
 
-    await expect(discoverTokens(fakeClient({ screenPools }), 10)).resolves.toStrictEqual([
-      'AAA',
-      'BBB',
-    ]);
+    await expect(
+      discoverTokens(fakeClient({ screenPools, getCategoryCoinIds }), 10),
+    ).resolves.toStrictEqual(['AAA', 'BBB']);
+    expect(getCategoryCoinIds).toHaveBeenCalledTimes(EXCLUDED_CATEGORIES.length);
     for (const segment of SEGMENTS) {
-      expect(screenPools).toHaveBeenCalledWith({ ...segment.filters, page: 3 });
+      expect(screenPools).toHaveBeenCalledWith({ ...segment.filters, page: 5 });
     }
   });
 

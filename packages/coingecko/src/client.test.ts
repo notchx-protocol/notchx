@@ -10,6 +10,10 @@ function clientWith(fetchMock: typeof fetch) {
   return createCoingeckoClient({ apiKey: API_KEY, baseUrl: BASE_URL, fetch: fetchMock });
 }
 
+function coins(count: number, prefix: string) {
+  return Array.from({ length: count }, (_, index) => ({ id: `${prefix}${index}` }));
+}
+
 describe('createCoingeckoClient', () => {
   it('sends the key in a header and the options as query parameters', async () => {
     const fetchMock = vi
@@ -43,7 +47,23 @@ describe('createCoingeckoClient', () => {
 
     expect(fetchMock.mock.calls[0]?.[0]).toHaveProperty(
       'href',
-      `${BASE_URL}/onchain/pools/megafilter?networks=solana&reserve_in_usd_min=25000&pool_created_hour_min=720&sort=h24_volume_usd_desc&page=2`,
+      `${BASE_URL}/onchain/pools/megafilter?networks=solana&reserve_in_usd_min=25000&pool_created_hour_min=720&sort=h24_volume_usd_desc&page=2&include=base_token`,
+    );
+  });
+
+  it('pages through a category until a short page', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(coins(250, 'a')))
+      .mockResolvedValueOnce(Response.json(coins(1, 'b')));
+
+    const ids = await clientWith(fetchMock).getCategoryCoinIds('stablecoins');
+
+    expect(ids).toHaveLength(251);
+    expect(ids.at(-1)).toBe('b0');
+    expect(fetchMock.mock.calls[1]?.[0]).toHaveProperty(
+      'href',
+      `${BASE_URL}/coins/markets?vs_currency=usd&category=stablecoins&per_page=250&page=2`,
     );
   });
 

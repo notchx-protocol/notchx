@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { decimal, ohlcvSchema, tokenInfoSchema, tokenPoolsSchema } from './schemas.ts';
+import {
+  decimal,
+  ohlcvSchema,
+  screenedPoolsSchema,
+  tokenInfoSchema,
+  tokenPoolsSchema,
+} from './schemas.ts';
 
 function tokenResponse(attributes: Record<string, unknown>) {
   return {
@@ -86,6 +92,42 @@ describe('tokenPoolsSchema', () => {
       quoteTokenAddress: '0xquote',
       dexId: 'uniswap_v3',
     });
+  });
+});
+
+function rawPool(base: string) {
+  return {
+    attributes: {
+      address: `${base}-pool`,
+      name: `${base} / SOL`,
+      volume_usd: { h24: '10' },
+      price_change_percentage: { h24: '1' },
+      transactions: { h24: { buys: 1, sells: 1, buyers: 1, sellers: 1 } },
+    },
+    relationships: {
+      base_token: { data: { id: `solana_${base}` } },
+      quote_token: { data: { id: 'solana_So11111111111111111111111111111111111111112' } },
+      dex: { data: { id: 'raydium' } },
+    },
+  };
+}
+
+describe('screenedPoolsSchema', () => {
+  it('attaches the base token coin ID from included resources', () => {
+    const pools = screenedPoolsSchema.parse({
+      data: [rawPool('Listed'), rawPool('Unlisted')],
+      included: [
+        { id: 'solana_Listed', type: 'token', attributes: { coingecko_coin_id: 'listed-coin' } },
+        { id: 'solana_Unlisted', type: 'token', attributes: { coingecko_coin_id: null } },
+        { id: 'raydium', type: 'dex', attributes: { name: 'Raydium' } },
+      ],
+    });
+
+    expect(pools.map((pool) => pool.baseTokenCoinId)).toStrictEqual(['listed-coin', null]);
+  });
+
+  it('accepts a response without included resources', () => {
+    expect(screenedPoolsSchema.parse({ data: [rawPool('A')] })[0]?.baseTokenCoinId).toBeNull();
   });
 });
 
