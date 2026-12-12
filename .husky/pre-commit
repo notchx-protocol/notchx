@@ -1,1 +1,8 @@
 pnpm exec lint-staged
+
+# Block secrets before they reach history. CI scans every push as a second line of defense.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner --log-level warn
+else
+  echo "warning: gitleaks is not installed, skipping the staged secret scan (CI still scans)." >&2
+fi
