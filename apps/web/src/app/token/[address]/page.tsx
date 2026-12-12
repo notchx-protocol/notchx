@@ -1,0 +1,197 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+
+import { GradeBadge } from '@/components/grade-badge';
+import { env } from '@/env';
+import { RatingChange } from '@/features/ratings/rating-change';
+import { FactorList } from '@/features/token/factor-list';
+import { getMethodology, getToken } from '@/lib/api';
+import { formatDateTime, formatPercent, formatPrice, formatUsd, humanize } from '@/lib/format';
+
+import type { Metadata } from 'next';
+
+interface Properties {
+  readonly params: Promise<{ address: string }>;
+}
+
+export async function generateMetadata({ params }: Properties): Promise<Metadata> {
+  const { address } = await params;
+  const data = await getToken(address);
+  if (data === undefined) {
+    return { title: 'Token not rated' };
+  }
+  const { symbol, name, grade, score } = data.rating;
+  return {
+    title: `${symbol} rated ${grade}`,
+    description: `${name} (${symbol}) holds a NotchX risk grade of ${grade} (score ${score.toFixed(1)} of 100).`,
+  };
+}
+
+const EXTERNAL = 'text-zinc-300 underline-offset-4 hover:underline';
+
+export default async function TokenPage({ params }: Properties) {
+  const { address } = await params;
+  const [data, methodology] = await Promise.all([getToken(address), getMethodology()]);
+  if (data === undefined) {
+    notFound();
+  }
+  const { rating: token, run, history } = data;
+  const capDescriptions = new Map(
+    methodology?.methodology.caps.map((cap) => [cap.id, cap.description]),
+  );
+  const pageUrl = new URL(`/token/${address}`, env.SITE_URL).href;
+  const shareText = `${token.symbol} is rated ${token.grade} by NotchX, risk grades for Solana's long tail.`;
+  const isCapped = token.rating.grade !== token.rating.scoreGrade;
+
+  return (
+    <div className="space-y-10">
+      <Link href="/" className="text-sm text-zinc-400 hover:text-white">
+        ← All ratings
+      </Link>
+
+      <section className="flex flex-wrap items-start justify-between gap-6">
+        <div className="space-y-2">
+          <h1 className="text-4xl font-semibold tracking-tight">
+            {token.symbol} <span className="text-zinc-500">{token.name}</span>
+          </h1>
+          <p className="font-mono text-xs break-all text-zinc-500">{token.address}</p>
+          <p className="flex flex-wrap gap-4 text-sm">
+            {token.market.mainPoolAddress !== null && (
+              <a
+                href={`https://www.geckoterminal.com/solana/pools/${token.market.mainPoolAddress}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={EXTERNAL}
+              >
+                Main pool on GeckoTerminal ↗
+              </a>
+            )}
+            <a
+              href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={EXTERNAL}
+            >
+              Share on X ↗
+            </a>
+          </p>
+        </div>
+        <div className="flex items-center gap-5 rounded-2xl border border-white/10 p-5">
+          <GradeBadge grade={token.grade} size="lg" />
+          <div className="text-sm">
+            <p>
+              Score <span className="font-mono text-lg">{token.score.toFixed(1)}</span>
+              <span className="text-zinc-500"> / 100</span>
+            </p>
+            <p className="text-zinc-500">
+              {isCapped ? `Score alone: ${token.rating.scoreGrade}, capped` : 'Not capped'}
+            </p>
+            <p className="text-xs">
+              <RatingChange from={token.previousGrade} to={token.grade} />
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {token.rating.caps.length > 0 && (
+        <section
+          aria-labelledby="caps-heading"
+          className="rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5"
+        >
+          <h2 id="caps-heading" className="font-semibold text-amber-200">
+            Caps that limit this grade
+          </h2>
+          <ul className="mt-2 space-y-1 text-sm text-zinc-300">
+            {token.rating.caps.map((cap) => (
+              <li key={cap.id}>
+                <span className="font-medium">{humanize(cap.id)}</span> (at most {cap.maxGrade})
+                {capDescriptions.has(cap.id) && (
+                  <span className="text-zinc-400">: {capDescriptions.get(cap.id)}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
+        <section aria-labelledby="factors-heading">
+          <h2 id="factors-heading" className="text-lg font-semibold">
+            Factor breakdown
+          </h2>
+          <p className="text-sm text-zinc-500">
+            0 is riskiest, 100 safest. Missing data scores as worst case.
+          </p>
+          <FactorList factors={token.rating.factors} />
+        </section>
+
+        <aside className="space-y-6">
+          <section
+            aria-labelledby="market-heading"
+            className="rounded-2xl border border-white/10 p-5"
+          >
+            <h2 id="market-heading" className="font-semibold">
+              Market
+            </h2>
+            <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+              {[
+                ['Price', formatPrice(token.market.priceUsd)],
+                ['24h change', formatPercent(token.market.priceChangePercent24h)],
+                ['Liquidity', formatUsd(token.market.reserveUsd)],
+                ['24h volume', formatUsd(token.market.volumeUsd24h)],
+                ['FDV', formatUsd(token.market.fdvUsd)],
+                ['Market cap', formatUsd(token.market.marketCapUsd)],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs text-zinc-500">{label}</dt>
+                  <dd className="font-mono">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-3 text-xs text-zinc-500">Main pool data via GeckoTerminal.</p>
+          </section>
+
+          <section
+            aria-labelledby="history-heading"
+            className="rounded-2xl border border-white/10 p-5"
+          >
+            <h2 id="history-heading" className="font-semibold">
+              Grade history
+            </h2>
+            <ol className="mt-3 space-y-2 text-sm">
+              {history.map((point) => (
+                <li key={point.runId} className="flex justify-between gap-3">
+                  <span className="text-zinc-400">{formatDateTime(point.asOf)}</span>
+                  <span className="font-mono">
+                    {point.grade} · {point.score.toFixed(1)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {run !== null && (
+            <section
+              aria-labelledby="proof-heading"
+              className="rounded-2xl border border-white/10 p-5 text-sm"
+            >
+              <h2 id="proof-heading" className="font-semibold">
+                Proof
+              </h2>
+              <p className="mt-2 text-zinc-400">
+                Rated in run {run.id}. Its SHA-256 is{' '}
+                <span className="font-mono break-all text-zinc-300">{run.payloadSha256}</span>
+              </p>
+              <Link
+                href={`/runs/${String(run.id)}`}
+                className="mt-3 inline-block text-emerald-300 hover:underline"
+              >
+                Verify run {run.id} →
+              </Link>
+            </section>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

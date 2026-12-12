@@ -1,0 +1,91 @@
+import 'server-only';
+
+import { env } from '@/env';
+import type { Grade } from '@notchx/grading';
+import type { RatedToken, RatingAction } from '@notchx/store';
+
+export interface Meta {
+  readonly source: string;
+  readonly disclaimer: string;
+}
+
+export interface Commitment {
+  readonly signature: string;
+  readonly cluster: string;
+  readonly committedAt: string;
+  readonly explorerUrl: string;
+}
+
+export interface RunSummary {
+  readonly id: number;
+  readonly asOf: string;
+  readonly methodology: string;
+  readonly tokenCount: number;
+  readonly payloadSha256: string;
+  readonly payloadPath: string;
+  readonly commitment: Commitment | null;
+}
+
+export interface HistoryPoint {
+  readonly runId: number;
+  readonly asOf: string;
+  readonly grade: Grade;
+  readonly score: number;
+}
+
+export interface Methodology {
+  readonly version: string;
+  readonly scale: readonly { readonly grade: Grade; readonly minScore: number }[];
+  readonly investmentGradeFloor: Grade;
+  readonly factors: readonly {
+    readonly id: string;
+    readonly weight: number;
+    readonly description: string;
+  }[];
+  readonly caps: readonly {
+    readonly id: string;
+    readonly maxGrade: Grade;
+    readonly description: string;
+  }[];
+  readonly scoring: string;
+  readonly missingData: string;
+}
+
+/** Validated before it reaches a URL: base58, 32–44 characters. */
+export const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+/** GET from apps/api, cached for 60 seconds. `undefined` on 404. */
+async function get<T>(path: string): Promise<T | undefined> {
+  const response = await fetch(new URL(path, env.NOTCHX_API_URL), { next: { revalidate: 60 } });
+  if (response.status === 404) {
+    return undefined;
+  }
+  if (!response.ok) {
+    throw new Error(`NotchX API responded ${String(response.status)} for ${path}`);
+  }
+  return (await response.json()) as T;
+}
+
+export async function getRatings() {
+  return get<{ meta: Meta; run: RunSummary | null; ratings: RatedToken[] }>('/v1/ratings');
+}
+
+export async function getToken(address: string) {
+  return SOLANA_ADDRESS.test(address)
+    ? get<{ meta: Meta; rating: RatedToken; run: RunSummary | null; history: HistoryPoint[] }>(
+        `/v1/ratings/${address}`,
+      )
+    : undefined;
+}
+
+export async function getActions(limit: number) {
+  return get<{ meta: Meta; actions: RatingAction[] }>(`/v1/actions?limit=${String(limit)}`);
+}
+
+export async function getRun(id: number) {
+  return get<{ run: RunSummary }>(`/v1/runs/${String(id)}`);
+}
+
+export async function getMethodology() {
+  return get<{ methodology: Methodology }>('/v1/methodology');
+}
