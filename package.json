@@ -18,6 +18,8 @@
     "prepare": "husky"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@notchx/eslint-config": "workspace:*",
     "@types/node": "^24.19.5",
     "eslint": "^10.17.0",
