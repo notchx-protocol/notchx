@@ -1,0 +1,21 @@
+{
+  "name": "@notchx/store",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SQLite storage for NotchX runs, ratings and on-chain commitments.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@notchx/grading": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

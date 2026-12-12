@@ -1,0 +1,238 @@
+import { DatabaseSync } from 'node:sqlite';
+
+import { gradeRank } from '@notchx/grading';
+import type { Grade, Rating } from '@notchx/grading';
+
+import type {
+  Commitment,
+  MarketSnapshot,
+  NewRun,
+  RatedToken,
+  RatingAction,
+  RunRecord,
+} from './types.ts';
+import type { SQLOutputValue } from 'node:sqlite';
+
+type Row = Record<string, SQLOutputValue>;
+
+const SCHEMA = `
+  CREATE TABLE IF NOT EXISTS runs (
+    id INTEGER PRIMARY KEY,
+    started_at TEXT NOT NULL,
+    as_of TEXT NOT NULL,
+    methodology TEXT NOT NULL,
+    token_count INTEGER NOT NULL,
+    payload TEXT NOT NULL,
+    payload_sha256 TEXT NOT NULL,
+    commit_signature TEXT,
+    commit_cluster TEXT,
+    committed_at TEXT
+  );
+  CREATE TABLE IF NOT EXISTS tokens (
+    address TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    symbol TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ratings (
+    id INTEGER PRIMARY KEY,
+    run_id INTEGER NOT NULL REFERENCES runs (id),
+    token_address TEXT NOT NULL REFERENCES tokens (address),
+    as_of TEXT NOT NULL,
+    grade TEXT NOT NULL,
+    score REAL NOT NULL,
+    rating_json TEXT NOT NULL,
+    market_json TEXT NOT NULL,
+    UNIQUE (run_id, token_address)
+  );
+  CREATE INDEX IF NOT EXISTS ratings_by_token ON ratings (token_address, as_of);
+  -- Every rating with the grade of the same token's previous rating.
+  CREATE VIEW IF NOT EXISTS ratings_with_previous AS
+    SELECT r.*, t.name, t.symbol,
+      LAG(r.grade) OVER (PARTITION BY r.token_address ORDER BY r.as_of, r.id) AS previous_grade,
+      ROW_NUMBER() OVER (PARTITION BY r.token_address ORDER BY r.as_of DESC, r.id DESC) AS recency
+    FROM ratings r JOIN tokens t ON t.address = r.token_address;
+`;
+
+function text(row: Row, column: string): string {
+  return String(row[column]);
+}
+
+function optionalText(row: Row, column: string): string | null {
+  const value = row[column];
+  return value === null || value === undefined ? null : String(value);
+}
+
+function toRatedToken(row: Row): RatedToken {
+  return {
+    address: text(row, 'token_address'),
+    name: text(row, 'name'),
+    symbol: text(row, 'symbol'),
+    runId: Number(row.run_id),
+    asOf: text(row, 'as_of'),
+    grade: text(row, 'grade') as Grade,
+    previousGrade: optionalText(row, 'previous_grade') as Grade | null,
+    score: Number(row.score),
+    rating: JSON.parse(text(row, 'rating_json')) as Rating,
+    market: JSON.parse(text(row, 'market_json')) as MarketSnapshot,
+  };
+}
+
+function toRatingAction(row: Row): RatingAction {
+  const grade = text(row, 'grade') as Grade;
+  const previousGrade = optionalText(row, 'previous_grade') as Grade | null;
+  let kind: RatingAction['kind'] = 'initial';
+  if (previousGrade !== null) {
+    kind = gradeRank(grade) < gradeRank(previousGrade) ? 'upgrade' : 'downgrade';
+  }
+  return {
+    address: text(row, 'token_address'),
+    name: text(row, 'name'),
+    symbol: text(row, 'symbol'),
+    runId: Number(row.run_id),
+    asOf: text(row, 'as_of'),
+    kind,
+    grade,
+    previousGrade,
+    score: Number(row.score),
+  };
+}
+
+function toRunRecord(row: Row): RunRecord {
+  const signature = optionalText(row, 'commit_signature');
+  return {
+    id: Number(row.id),
+    startedAt: text(row, 'started_at'),
+    asOf: text(row, 'as_of'),
+    methodology: text(row, 'methodology'),
+    tokenCount: Number(row.token_count),
+    payload: text(row, 'payload'),
+    payloadSha256: text(row, 'payload_sha256'),
+    commitment:
+      signature === null
+        ? null
+        : {
+            signature,
+            cluster: text(row, 'commit_cluster'),
+            committedAt: text(row, 'committed_at'),
+          },
+  };
+}
+
+export interface Store {
+  /** Saves a run and its ratings in one transaction. Returns the run ID. */
+  saveRun(run: NewRun): number;
+  recordCommitment(runId: number, commitment: Commitment): void;
+  /** The most recent rating of every token, best score first. */
+  latestRatings(): RatedToken[];
+  /** A token's ratings, newest first. */
+  tokenHistory(address: string, limit?: number): RatedToken[];
+  /** First ratings and grade changes, newest first. */
+  ratingActions(limit?: number): RatingAction[];
+  getRun(id: number): RunRecord | undefined;
+  latestRun(): RunRecord | undefined;
+  close(): void;
+}
+
+/** Opens (and if needed creates) the database. Use `:memory:` in tests. */
+export function openStore(path: string): Store {
+  const database = new DatabaseSync(path);
+  database.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  database.exec(SCHEMA);
+
+  const insertRun = database.prepare(
+    `INSERT INTO runs (started_at, as_of, methodology, token_count, payload, payload_sha256)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  );
+  const upsertToken = database.prepare(
+    `INSERT INTO tokens (address, name, symbol) VALUES (?, ?, ?)
+     ON CONFLICT (address) DO UPDATE SET name = excluded.name, symbol = excluded.symbol`,
+  );
+  const insertRating = database.prepare(
+    `INSERT INTO ratings (run_id, token_address, as_of, grade, score, rating_json, market_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  );
+
+  return {
+    saveRun(run) {
+      database.exec('BEGIN');
+      try {
+        const { lastInsertRowid } = insertRun.run(
+          run.startedAt,
+          run.asOf,
+          run.methodology,
+          run.entries.length,
+          run.payload,
+          run.payloadSha256,
+        );
+        const runId = Number(lastInsertRowid);
+        for (const { token, rating, market } of run.entries) {
+          upsertToken.run(token.address, token.name, token.symbol);
+          insertRating.run(
+            runId,
+            token.address,
+            run.asOf,
+            rating.grade,
+            rating.score,
+            JSON.stringify(rating),
+            JSON.stringify(market),
+          );
+        }
+        database.exec('COMMIT');
+        return runId;
+      } catch (error) {
+        database.exec('ROLLBACK');
+        throw error;
+      }
+    },
+
+    recordCommitment(runId, { signature, cluster, committedAt }) {
+      database
+        .prepare(
+          'UPDATE runs SET commit_signature = ?, commit_cluster = ?, committed_at = ? WHERE id = ?',
+        )
+        .run(signature, cluster, committedAt, runId);
+    },
+
+    latestRatings() {
+      return database
+        .prepare('SELECT * FROM ratings_with_previous WHERE recency = 1 ORDER BY score DESC')
+        .all()
+        .map((row) => toRatedToken(row));
+    },
+
+    tokenHistory(address, limit = 100) {
+      return database
+        .prepare(
+          `SELECT * FROM ratings_with_previous WHERE token_address = ?
+           ORDER BY as_of DESC, id DESC LIMIT ?`,
+        )
+        .all(address, limit)
+        .map((row) => toRatedToken(row));
+    },
+
+    ratingActions(limit = 50) {
+      return database
+        .prepare(
+          `SELECT * FROM ratings_with_previous
+           WHERE previous_grade IS NULL OR previous_grade <> grade
+           ORDER BY as_of DESC, id DESC LIMIT ?`,
+        )
+        .all(limit)
+        .map((row) => toRatingAction(row));
+    },
+
+    getRun(id) {
+      const row = database.prepare('SELECT * FROM runs WHERE id = ?').get(id);
+      return row === undefined ? undefined : toRunRecord(row);
+    },
+
+    latestRun() {
+      const row = database.prepare('SELECT * FROM runs ORDER BY id DESC LIMIT 1').get();
+      return row === undefined ? undefined : toRunRecord(row);
+    },
+
+    close() {
+      database.close();
+    },
+  };
+}
