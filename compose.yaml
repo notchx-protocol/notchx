@@ -1,0 +1,45 @@
+# Production stack for notchx.site. Every port binds to 127.0.0.1; the host's nginx terminates
+# TLS and proxies (deploy/nginx). Start with: docker compose up -d --build
+name: notchx
+
+services:
+  api:
+    build: { context: ., target: api }
+    restart: unless-stopped
+    environment:
+      DATABASE_PATH: /data/notchx.db
+      PORT: '8787'
+      CORS_ORIGINS: https://notchx.site,https://app.notchx.site
+    volumes: [data:/data]
+    ports: ['127.0.0.1:3702:8787']
+
+  indexer:
+    build: { context: ., target: indexer }
+    restart: unless-stopped
+    # Only COINGECKO_PRO_API_KEY and WALLET_PK belong in this file; keep it mode 600.
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/notchx.db
+      SOLANA_CLUSTER: devnet
+      SOLANA_RPC_URL: https://api.devnet.solana.com
+      INDEXER_INTERVAL_MINUTES: '60'
+    volumes: [data:/data]
+
+  web:
+    build: { context: ., target: web }
+    restart: unless-stopped
+    environment:
+      NOTCHX_API_URL: http://api:8787
+      NOTCHX_PUBLIC_API_URL: https://api.notchx.site
+      SITE_URL: https://app.notchx.site
+      SOLANA_RPC_URL: https://api.devnet.solana.com
+    depends_on: [api]
+    ports: ['127.0.0.1:3701:3000']
+
+  landing:
+    build: { context: ., target: landing }
+    restart: unless-stopped
+    ports: ['127.0.0.1:3700:8080']
+
+volumes:
+  data:
