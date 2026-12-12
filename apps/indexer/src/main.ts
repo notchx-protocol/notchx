@@ -1,6 +1,5 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 import { createCoingeckoClient } from '@notchx/coingecko';
 import { openStore } from '@notchx/store';
@@ -54,13 +53,20 @@ async function runOnce(): Promise<void> {
   }
 }
 
+/** Schedules the next run when the current one ends, so runs never overlap. */
+function runEvery(intervalMs: number): void {
+  setTimeout(() => {
+    void runOnce().finally(() => {
+      runEvery(intervalMs);
+    });
+  }, intervalMs);
+}
+
 if (env.INDEXER_INTERVAL_MINUTES === undefined) {
   await runOnce();
   store.close();
 } else {
   log('info', 'Running on an interval', { minutes: env.INDEXER_INTERVAL_MINUTES });
-  for (;;) {
-    await runOnce();
-    await sleep(env.INDEXER_INTERVAL_MINUTES * 60_000);
-  }
+  await runOnce();
+  runEvery(env.INDEXER_INTERVAL_MINUTES * 60_000);
 }
