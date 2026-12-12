@@ -122,7 +122,10 @@ export interface Store {
   /** Saves a run and its ratings in one transaction. Returns the run ID. */
   saveRun(run: NewRun): number;
   recordCommitment(runId: number, commitment: Commitment): void;
-  /** The most recent rating of every token, best score first. */
+  /**
+   * The latest run's ratings, best score first. Tokens that left the universe drop out
+   * instead of showing a stale grade; their history stays available.
+   */
   latestRatings(): RatedToken[];
   /** A token's ratings, newest first. */
   tokenHistory(address: string, limit?: number): RatedToken[];
@@ -195,7 +198,9 @@ export function openStore(path: string): Store {
 
     latestRatings() {
       return database
-        .prepare('SELECT * FROM ratings_with_previous WHERE recency = 1 ORDER BY score DESC')
+        .prepare(
+          'SELECT * FROM ratings_with_previous WHERE run_id = (SELECT MAX(id) FROM runs) ORDER BY score DESC',
+        )
         .all()
         .map((row) => toRatedToken(row));
     },
