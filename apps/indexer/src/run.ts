@@ -15,7 +15,7 @@ export interface RunOptions {
   readonly tokenLimit: number;
   readonly cluster: string;
   /** Without a committer the run is saved but not committed on Solana. */
-  readonly commit?: Committer | undefined;
+  readonly commit: Committer | undefined;
   readonly now?: () => Date;
 }
 
@@ -34,12 +34,17 @@ export async function runIndexer(options: RunOptions): Promise<RunSummary> {
   const asOf = startedAt.toISOString();
   const addresses = await discoverTokens(options.client, options.tokenLimit);
 
+  // ponytail: grades every token at once; fine while INDEXER_TOKEN_LIMIT keeps a run under the
+  // plan's rate limit. Add a concurrency limit if that limit or the plan changes.
+  const results = await Promise.allSettled(
+    addresses.map((address) => gradeToken(options.client, address, startedAt)),
+  );
   const entries: RatingEntry[] = [];
-  for (const address of addresses) {
-    try {
-      entries.push(await gradeToken(options.client, address, startedAt));
-    } catch (error) {
-      log('warn', 'Token skipped', { address, ...errorFields(error) });
+  for (const [index, result] of results.entries()) {
+    if (result.status === 'fulfilled') {
+      entries.push(result.value);
+    } else {
+      log('warn', 'Token skipped', { address: addresses[index], ...errorFields(result.reason) });
     }
   }
   if (entries.length === 0) {

@@ -1,4 +1,4 @@
-import type { CoingeckoClient } from '@notchx/coingecko';
+import type { CoingeckoClient, TokenPool } from '@notchx/coingecko';
 
 /** Majors, stablecoins and liquid-staking tokens. They are not the long tail. */
 export const EXCLUDED_MINTS: ReadonlySet<string> = new Set([
@@ -30,37 +30,31 @@ export const SEGMENTS = [
   { id: 'new', filters: { ...POOL_FILTERS, poolAgeHoursMax: MONTH_HOURS } },
 ] as const;
 
-const MAX_PAGES = 3;
-const PAGE_SIZE = 20;
+const PAGES = [1, 2, 3];
 
-type Segment = (typeof SEGMENTS)[number];
-
-/** Adds the segment's base tokens to `found` until it holds `target` tokens or pages run out. */
-async function collectSegment(
+/** All pages of one segment, fetched concurrently, in volume order. */
+async function screenSegment(
   client: CoingeckoClient,
-  segment: Segment,
-  found: Set<string>,
-  target: number,
-): Promise<void> {
-  for (let page = 1; page <= MAX_PAGES && found.size < target; page += 1) {
-    const pools = await client.screenPools({ ...segment.filters, page });
+  segment: (typeof SEGMENTS)[number],
+): Promise<TokenPool[]> {
+  const pages = await Promise.all(
+    PAGES.map((page) => client.screenPools({ ...segment.filters, page })),
+  );
+  return pages.flat();
+}
+
+/** Base tokens of the most traded long-tail pools, segment by segment, most traded first. */
+export async function discoverTokens(client: CoingeckoClient, limit: number): Promise<string[]> {
+  const segments = await Promise.all(SEGMENTS.map((segment) => screenSegment(client, segment)));
+  const found = new Set<string>();
+  const perSegment = Math.ceil(limit / SEGMENTS.length);
+  for (const pools of segments) {
+    const target = Math.min(limit, found.size + perSegment);
     for (const pool of pools) {
       if (found.size < target && !EXCLUDED_MINTS.has(pool.baseTokenAddress)) {
         found.add(pool.baseTokenAddress);
       }
     }
-    if (pools.length < PAGE_SIZE) {
-      return;
-    }
-  }
-}
-
-/** Base tokens of the most traded long-tail pools, segment by segment, most traded first. */
-export async function discoverTokens(client: CoingeckoClient, limit: number): Promise<string[]> {
-  const found = new Set<string>();
-  const perSegment = Math.ceil(limit / SEGMENTS.length);
-  for (const segment of SEGMENTS) {
-    await collectSegment(client, segment, found, Math.min(limit, found.size + perSegment));
   }
   return [...found];
 }
