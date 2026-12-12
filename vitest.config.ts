@@ -12,6 +12,8 @@ const suite = (name: string, include: string) => ({
 });
 
 export default defineConfig({
+  // Each app's own tsconfig `paths` (e.g. `@/*` in apps/web).
+  resolve: { tsconfigPaths: true },
   test: {
     projects: [
       suite('unit', 'src/**/*.test.{ts,tsx}'),
