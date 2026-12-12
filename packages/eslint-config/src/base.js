@@ -27,7 +27,9 @@ import globals from 'globals';
 import { configs as typescriptConfigs } from 'typescript-eslint';
 
 const JS_FILES = ['**/*.{js,mjs,cjs}'];
-const REACT_FILES = ['apps/web/**/*.{ts,tsx}', 'apps/landing/**/*.{ts,tsx}'];
+const REACT_FILES = ['apps/web/**/*.{ts,tsx}'];
+/** Plain scripts served to browsers as is (the static landing site). */
+const BROWSER_SCRIPTS = ['apps/landing/public/**/*.js'];
 const TEST_FILES = ['**/*.test.{ts,tsx}', '**/test/**/*.{ts,tsx}'];
 
 /** Files allowed to read `process.env` directly. Everything else imports the validated env module. */
@@ -184,7 +186,7 @@ export function createBaseConfig({ rootDirectory }) {
     {
       name: 'notchx/react',
       files: REACT_FILES,
-      settings: { next: { rootDir: ['apps/web/', 'apps/landing/'] } },
+      settings: { next: { rootDir: 'apps/web/' } },
       plugins: {
         // Its rule types predate ESLint 10's stricter `Plugin` type; the rules run fine.
         '@next/next': /** @type {import('eslint').ESLint.Plugin} */ (next),
@@ -253,6 +255,12 @@ export function createBaseConfig({ rootDirectory }) {
       name: 'notchx/javascript',
       files: JS_FILES,
       extends: [typescriptConfigs.disableTypeChecked],
+    },
+
+    {
+      name: 'notchx/browser-scripts',
+      files: BROWSER_SCRIPTS,
+      languageOptions: { globals: { ...globals.browser } },
     },
 
     prettier,
