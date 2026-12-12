@@ -1,0 +1,160 @@
+import { createHash } from 'node:crypto';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { rateToken } from '@notchx/grading';
+import { AS_OF, flatCandles, pool, token } from '@notchx/grading/testing';
+import { openStore } from '@notchx/store';
+import type { RatingEntry, Store } from '@notchx/store';
+
+import { createApp } from '../../src/app.ts';
+
+const MINT = 'Tok1'.padEnd(32, '1');
+const ORIGIN = 'https://notchx.site';
+
+/** A healthy token rates AAA; one with no pool is capped at D. */
+function entry(hasMarket: boolean): RatingEntry {
+  return {
+    token: { address: MINT, name: 'Token One', symbol: 'ONE' },
+    rating: rateToken({
+      token: token({ address: MINT }),
+      pools: hasMarket ? [pool({ baseTokenAddress: MINT })] : [],
+      candles: flatCandles(30),
+      asOf: AS_OF,
+    }),
+    market: {
+      priceUsd: 1,
+      fdvUsd: null,
+      marketCapUsd: null,
+      reserveUsd: null,
+      volumeUsd24h: null,
+      priceChangePercent24h: null,
+      mainPoolAddress: null,
+      dexId: null,
+    },
+  };
+}
+
+function saveRun(store: Store, hasMarket: boolean): { id: number; payload: string } {
+  const payload = JSON.stringify({ hasMarket });
+  const id = store.saveRun({
+    startedAt: AS_OF.toISOString(),
+    asOf: AS_OF.toISOString(),
+    methodology: 'notchx-v1',
+    payload,
+    payloadSha256: createHash('sha256').update(payload).digest('hex'),
+    entries: [entry(hasMarket)],
+  });
+  return { id, payload };
+}
+
+describe('api', () => {
+  let store: Store;
+  let app: ReturnType<typeof createApp>;
+
+  beforeEach(() => {
+    store = openStore(':memory:');
+    app = createApp({ store, corsOrigins: [ORIGIN] });
+  });
+
+  afterEach(() => {
+    store.close();
+  });
+
+  async function getJson(path: string) {
+    const response = await app.request(path);
+    return { response, body: (await response.json()) as Record<string, unknown> };
+  }
+
+  it('answers with empty results before the first run', async () => {
+    await expect(getJson('/healthz')).resolves.toMatchObject({
+      body: { status: 'ok', latestRunAt: null },
+    });
+    await expect(getJson('/v1/ratings')).resolves.toMatchObject({
+      body: { run: null, ratings: [] },
+    });
+    await expect(getJson('/v1/runs/latest')).resolves.toMatchObject({
+      response: { status: 404 },
+      body: { error: 'no_runs' },
+    });
+  });
+
+  it('serves ratings, history and actions with attribution', async () => {
+    saveRun(store, true);
+    const { id } = saveRun(store, false);
+    store.recordCommitment(id, {
+      signature: 'sig',
+      cluster: 'devnet',
+      committedAt: AS_OF.toISOString(),
+    });
+
+    const ratings = await getJson('/v1/ratings');
+    expect(ratings.response.headers.get('cache-control')).toBe('public, max-age=60');
+    expect(ratings.body).toMatchObject({
+      meta: { source: expect.stringContaining('GeckoTerminal') as unknown },
+      run: { id, commitment: { explorerUrl: 'https://explorer.solana.com/tx/sig?cluster=devnet' } },
+      ratings: [{ address: MINT, grade: 'D', previousGrade: 'AAA' }],
+    });
+
+    const detail = await getJson(`/v1/ratings/${MINT}`);
+    expect(detail.body).toMatchObject({
+      rating: { grade: 'D' },
+      history: [{ grade: 'D' }, { grade: 'AAA' }],
+    });
+
+    const actions = await getJson('/v1/actions?limit=1');
+    expect(actions.body).toMatchObject({ actions: [{ kind: 'downgrade', grade: 'D' }] });
+  });
+
+  it('serves the exact payload committed on chain', async () => {
+    const { id, payload } = saveRun(store, true);
+
+    const response = await app.request(`/v1/runs/${id}/payload`);
+    const text = await response.text();
+
+    expect(text).toBe(payload);
+    expect(createHash('sha256').update(text).digest('hex')).toBe(store.getRun(id)?.payloadSha256);
+  });
+
+  it.each([
+    ['/v1/ratings/not-an-address', 400, 'invalid_address'],
+    [`/v1/ratings/${'Z'.repeat(32)}`, 404, 'not_rated'],
+    ['/v1/actions?limit=0', 400, 'invalid_limit'],
+    ['/v1/runs/abc', 404, 'run_not_found'],
+    ['/v1/runs/99/payload', 404, 'run_not_found'],
+    ['/nope', 404, 'not_found'],
+  ])('GET %s → %i %s', async (path, status, error) => {
+    await expect(getJson(path)).resolves.toMatchObject({ response: { status }, body: { error } });
+  });
+
+  it('allows only configured origins and sets security headers', async () => {
+    const allowed = await app.request('/v1/ratings', { headers: { Origin: ORIGIN } });
+    const denied = await app.request('/v1/ratings', { headers: { Origin: 'https://evil.test' } });
+
+    expect(allowed.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+    expect(denied.headers.get('access-control-allow-origin')).toBeNull();
+    expect(allowed.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
+  it('publishes the methodology from the grading constants', async () => {
+    const { body } = await getJson('/v1/methodology');
+    const { factors, scale } = body.methodology as {
+      factors: { weight: number }[];
+      scale: { grade: string }[];
+    };
+
+    expect(factors.reduce((total, factor) => total + factor.weight, 0)).toBeCloseTo(1);
+    expect(scale.map((step) => step.grade)).toStrictEqual([
+      'AAA',
+      'AA',
+      'A',
+      'BBB',
+      'BB',
+      'B',
+      'CCC',
+      'CC',
+      'C',
+      'D',
+    ]);
+  });
+});
