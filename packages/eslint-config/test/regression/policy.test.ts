@@ -63,6 +63,15 @@ describe('eslint policy', { timeout: 30_000 }, () => {
     );
   });
 
+  it.each(['apps/web/src/page.js', 'apps/landing/src/page.js'])(
+    'keeps the Coingecko client out of %s',
+    async (filePath) => {
+      await expect(
+        ruleIds("export { createCoingeckoClient } from '@notchx/coingecko';\n", filePath),
+      ).resolves.toContain('no-restricted-imports');
+    },
+  );
+
   it('reports unused disable directives as errors', async () => {
     const messages = await lint(
       '// eslint-disable-next-line no-console\nexport const value = 1;\n',
