@@ -1,0 +1,147 @@
+import { z } from 'zod';
+
+import { CoingeckoError } from './errors.ts';
+import { errorBodySchema, ohlcvSchema, tokenInfoSchema, tokenPoolsSchema } from './schemas.ts';
+
+import type { Candle, OhlcvQuery, TokenInfo, TokenPool } from './types.ts';
+
+const DEFAULT_BASE_URL = 'https://pro-api.coingecko.com/api/v3';
+const DEFAULT_TIMEOUT_MS = 10_000;
+/** Network IDs, addresses and timeframes. Rejects `/`, `..`, `?` and `#`. */
+const PATH_SEGMENT = /^[\w-]+$/;
+
+export interface CoingeckoClientOptions {
+  /** Coingecko Pro API key. Server-side only: never ship it to a browser. */
+  readonly apiKey: string;
+  readonly baseUrl?: string;
+  readonly timeoutMs?: number;
+  /** Replaces the global fetch, for tests. */
+  readonly fetch?: typeof fetch;
+}
+
+export interface CoingeckoClient {
+  getTokenInfo(network: string, address: string): Promise<TokenInfo>;
+  /** The token's top 20 pools by liquidity (first page). */
+  getTokenPools(network: string, address: string): Promise<TokenPool[]>;
+  /** USD candles for a pool, oldest first. */
+  getPoolOhlcv(network: string, poolAddress: string, query: OhlcvQuery): Promise<Candle[]>;
+}
+
+/** Invalid arguments reject with a RangeError before any request is sent. */
+function segment(value: string): string {
+  if (!PATH_SEGMENT.test(value)) {
+    throw new RangeError(`Invalid path segment: ${JSON.stringify(value)}`);
+  }
+  return value;
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Retry-After in whole seconds; the HTTP-date form is ignored. */
+function parseRetryAfter(header: string | null): number | null {
+  return header !== null && /^\d+$/.test(header) ? Number(header) : null;
+}
+
+export function createCoingeckoClient(options: CoingeckoClientOptions): CoingeckoClient {
+  const {
+    apiKey,
+    baseUrl = DEFAULT_BASE_URL,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    fetch: fetchImpl = fetch,
+  } = options;
+
+  async function request<T>(
+    path: string,
+    schema: z.ZodType<T>,
+    query: Record<string, number | string | undefined> = {},
+  ): Promise<T> {
+    const url = new URL(`${baseUrl}${path}`);
+    for (const [name, value] of Object.entries(query)) {
+      if (value !== undefined) {
+        url.searchParams.set(name, String(value));
+      }
+    }
+
+    let response: Response;
+    let text: string;
+    try {
+      response = await fetchImpl(url, {
+        // The key travels in a header so it never appears in URLs, logs or error messages.
+        headers: { accept: 'application/json', 'x-cg-pro-api-key': apiKey },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      text = await response.text();
+    } catch (error) {
+      const isTimeout = error instanceof Error && error.name === 'TimeoutError';
+      throw new CoingeckoError(
+        {
+          kind: isTimeout ? 'timeout' : 'network',
+          message: isTimeout
+            ? `Coingecko did not respond within ${timeoutMs} ms.`
+            : 'Could not reach Coingecko.',
+          path,
+        },
+        { cause: error },
+      );
+    }
+
+    const body = parseJson(text);
+    if (!response.ok) {
+      const detail = errorBodySchema.safeParse(body).data ?? response.statusText;
+      throw new CoingeckoError({
+        kind: response.status === 429 ? 'rate_limited' : 'http',
+        message: `Coingecko responded ${response.status}: ${detail}`,
+        path,
+        status: response.status,
+        retryAfterSeconds: parseRetryAfter(response.headers.get('retry-after')),
+      });
+    }
+
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) {
+      throw new CoingeckoError(
+        {
+          kind: 'invalid_response',
+          message: `Unexpected response from Coingecko:\n${z.prettifyError(parsed.error)}`,
+          path,
+          status: response.status,
+        },
+        { cause: parsed.error },
+      );
+    }
+    return parsed.data;
+  }
+
+  return {
+    async getTokenInfo(network, address) {
+      return request(
+        `/onchain/networks/${segment(network)}/tokens/${segment(address)}/info`,
+        tokenInfoSchema,
+      );
+    },
+    async getTokenPools(network, address) {
+      return request(
+        `/onchain/networks/${segment(network)}/tokens/${segment(address)}/pools`,
+        tokenPoolsSchema,
+      );
+    },
+    async getPoolOhlcv(network, poolAddress, query) {
+      return request(
+        `/onchain/networks/${segment(network)}/pools/${segment(poolAddress)}/ohlcv/${segment(query.timeframe)}`,
+        ohlcvSchema,
+        {
+          aggregate: query.aggregate,
+          before_timestamp: query.beforeTimestamp,
+          limit: query.limit,
+          currency: 'usd',
+        },
+      );
+    },
+  };
+}

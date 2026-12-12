@@ -168,6 +168,25 @@ export function createBaseConfig({ rootDirectory }) {
     },
 
     {
+      // The Coingecko client carries the API key, so browser apps must go through apps/api.
+      name: 'notchx/server-only',
+      files: ['apps/web/**', 'apps/landing/**'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: [
+              {
+                group: ['@notchx/coingecko', '@notchx/coingecko/*'],
+                message: 'The Coingecko client is server-only. Fetch grades from apps/api instead.',
+              },
+            ],
+          },
+        ],
+      },
+    },
+
+    {
       name: 'notchx/env-readers',
       files: ENV_READERS,
       rules: { 'no-restricted-properties': 'off' },

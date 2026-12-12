@@ -12,7 +12,9 @@ apps/
   indexer/    Background worker that computes grades from Coingecko data
   web/        Product app (Next.js)
   landing/    Marketing site for notchx.site (Next.js)
-packages/     Shared libraries used by the apps
+packages/
+  coingecko/      Typed, server-only Coingecko Pro API client
+  eslint-config/  Shared lint policy
 ```
 
 ## Requirements

@@ -1,0 +1,13 @@
+# Extends the default gitleaks rules. Every allowlist entry must name a value that is public.
+title = "NotchX"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public Solana mint addresses in test fixtures (BONK and USDC). Fields like baseTokenAddress trip generic-api-key."
+regexTarget = "secret"
+regexes = [
+  '''^DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263$''',
+  '''^EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v$''',
+]

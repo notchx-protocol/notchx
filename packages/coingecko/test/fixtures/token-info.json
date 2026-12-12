@@ -1,0 +1,36 @@
+{
+  "data": {
+    "id": "solana_DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "type": "token",
+    "attributes": {
+      "address": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "name": "Bonk",
+      "symbol": "Bonk",
+      "decimals": 5,
+      "coingecko_coin_id": "bonk",
+      "gt_score": 59.32028571428572,
+      "gt_score_details": {
+        "pool": 62.857,
+        "transaction": 64,
+        "creation": 100,
+        "info": 100,
+        "holders": 75
+      },
+      "gt_verified": true,
+      "holders": {
+        "count": 1015303,
+        "distribution_percentage": {
+          "top_10": "40.3815",
+          "11_20": "9.804",
+          "21_40": "11.6331",
+          "rest": "38.1814"
+        },
+        "last_updated": "2026-12-12T16:50:18Z"
+      },
+      "mint_authority": "no",
+      "freeze_authority": "no",
+      "is_honeypot": "unknown",
+      "developer_holding_percentage": "0.0"
+    }
+  }
+}
