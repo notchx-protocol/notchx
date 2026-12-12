@@ -94,6 +94,9 @@ export function createBaseConfig({ rootDirectory }) {
         eqeqeq: ['error', 'always'],
         curly: ['error', 'all'],
         'no-console': 'error',
+        // Independent requests run concurrently; sequential ones use `for await` or recursion.
+        'no-await-in-loop': 'error',
+        '@typescript-eslint/no-base-to-string': ['error', { checkUnknown: true }],
         'no-param-reassign': 'error',
         'no-else-return': ['error', { allowElseIf: false }],
         'object-shorthand': 'error',

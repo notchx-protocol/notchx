@@ -51,6 +51,14 @@ describe('eslint policy', { timeout: 30_000 }, () => {
     );
   });
 
+  it('rejects await inside loops', async () => {
+    const code =
+      'export async function run(jobs) {\n  for (const job of jobs) {\n    await job();\n  }\n}\n';
+    await expect(ruleIds(code, 'packages/sample/src/index.js')).resolves.toContain(
+      'no-await-in-loop',
+    );
+  });
+
   it('requires descriptive names', async () => {
     await expect(
       ruleIds("export const dir = '.';\n", 'packages/sample/src/index.js'),
