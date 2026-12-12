@@ -9,11 +9,13 @@ import type { Linter } from 'eslint';
  * Guards the project-specific lint policy. Dependencies move to their latest versions
  * (`pnpm deps:update`), so a plugin release must not silently drop one of these rules.
  */
-const rootDir = path.resolve(import.meta.dirname, '../../../..');
-const eslint = new ESLint({ cwd: rootDir });
+const rootDirectory = path.resolve(import.meta.dirname, '../../../..');
+const eslint = new ESLint({ cwd: rootDirectory });
 
 async function lint(code: string, relativePath: string): Promise<Linter.LintMessage[]> {
-  const [result] = await eslint.lintText(code, { filePath: path.join(rootDir, relativePath) });
+  const [result] = await eslint.lintText(code, {
+    filePath: path.join(rootDirectory, relativePath),
+  });
   return result?.messages ?? [];
 }
 
@@ -46,6 +48,18 @@ describe('eslint policy', { timeout: 30_000 }, () => {
       "import path from 'node:path';\nimport fs from 'node:fs';\n\nexport { fs, path };\n";
     await expect(ruleIds(code, 'packages/sample/src/index.js')).resolves.toContain(
       'import-x/order',
+    );
+  });
+
+  it('requires descriptive names', async () => {
+    await expect(
+      ruleIds("export const dir = '.';\n", 'packages/sample/src/index.js'),
+    ).resolves.toContain('unicorn/name-replacements');
+  });
+
+  it('allows env as a name', async () => {
+    await expect(ruleIds('export const env = {};\n', 'apps/api/src/env.js')).resolves.not.toContain(
+      'unicorn/name-replacements',
     );
   });
 

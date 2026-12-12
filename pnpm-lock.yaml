@@ -14,6 +14,9 @@ importers:
       '@commitlint/config-conventional':
         specifier: ^21.3.0
         version: 21.3.0
+      '@commitlint/types':
+        specifier: ^21.3.0
+        version: 21.3.0
       '@notchx/eslint-config':
         specifier: workspace:*
         version: link:packages/eslint-config

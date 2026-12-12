@@ -29,9 +29,9 @@ const TEST_FILES = ['**/*.test.{ts,tsx}', '**/test/**/*.{ts,tsx}'];
 const ENV_READERS = ['**/src/env.ts', '**/*.config.{js,mjs,cjs,ts,mts}'];
 
 /**
- * @param {{ rootDir: string }} options `rootDir` is the monorepo root (pass `import.meta.dirname`).
+ * @param {{ rootDirectory: string }} options `rootDirectory` is the monorepo root (pass `import.meta.dirname`).
  */
-export function createBaseConfig({ rootDir }) {
+export function createBaseConfig({ rootDirectory }) {
   return defineConfig(
     globalIgnores([
       '**/node_modules/',
@@ -62,7 +62,7 @@ export function createBaseConfig({ rootDir }) {
         globals: { ...globals.node },
         parserOptions: {
           projectService: true,
-          tsconfigRootDir: rootDir,
+          tsconfigRootDir: rootDirectory,
         },
       },
     },
@@ -80,7 +80,12 @@ export function createBaseConfig({ rootDir }) {
         'import-x/resolver-next': [
           createTypeScriptImportResolver({
             alwaysTryTypes: true,
-            project: [`${rootDir}/apps/*/tsconfig.json`, `${rootDir}/packages/*/tsconfig.json`],
+            // One tsconfig per workspace is intentional, so the multiple-projects notice is noise.
+            noWarnOnMultipleProjects: true,
+            project: [
+              `${rootDirectory}/apps/*/tsconfig.json`,
+              `${rootDirectory}/packages/*/tsconfig.json`,
+            ],
           }),
         ],
       },
@@ -150,9 +155,8 @@ export function createBaseConfig({ rootDir }) {
         // Unicorn: keep the useful defaults, drop the ones that fight common TypeScript idioms.
         'unicorn/filename-case': ['error', { case: 'kebabCase' }],
         'unicorn/no-null': 'off', // JSON APIs and Coingecko payloads use null on purpose.
-        // Both flag standard names such as env, params, props and rootDir.
-        'unicorn/name-replacements': 'off',
-        'unicorn/prevent-abbreviations': 'off',
+        // Spell names out, except `env`: every app reads configuration through `src/env.ts`.
+        'unicorn/name-replacements': ['error', { replacements: { env: false } }],
         // These two reject the standard JSDoc/TSDoc layout (`/** ... */` with leading asterisks).
         'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
         'unicorn/single-line-block-comment-style': 'off',
@@ -176,9 +180,10 @@ export function createBaseConfig({ rootDir }) {
     },
 
     {
+      // The preset first: it carries its own `name` and `files`, which these override.
+      ...vitest.configs.recommended,
       name: 'notchx/tests',
       files: TEST_FILES,
-      ...vitest.configs.recommended,
       rules: {
         ...vitest.configs.recommended.rules,
         'vitest/consistent-test-it': ['error', { fn: 'it' }],
