@@ -2,10 +2,11 @@
   "name": "@notchx/grading",
   "version": "0.0.0",
   "private": true,
-  "description": "NotchX risk grading engine: pure functions from Coingecko onchain data to AAA–D grades.",
+  "description": "NotchX risk grading engine: pure functions from Coingecko onchain data to AAA\u2013D grades.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./test/builders.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
