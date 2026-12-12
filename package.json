@@ -23,7 +23,8 @@
     "test:integration": "vitest run --project integration --passWithNoTests",
     "test:regression": "vitest run --project regression --passWithNoTests",
     "test:coverage": "vitest run --coverage",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "indexer": "pnpm --filter @notchx/indexer start"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
