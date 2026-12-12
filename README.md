@@ -34,16 +34,21 @@ The API key is read only by server-side code (`apps/api`, `apps/indexer`). It ne
 
 ## Scripts
 
-| Command          | What it does                             |
-| ---------------- | ---------------------------------------- |
-| `pnpm dev`       | Runs every app in watch mode             |
-| `pnpm build`     | Builds every workspace through Turborepo |
-| `pnpm typecheck` | Type-checks every workspace              |
+| Command            | What it does                                                                       |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `pnpm dev`         | Runs every app in watch mode                                                       |
+| `pnpm build`       | Builds every workspace through Turborepo                                           |
+| `pnpm typecheck`   | Type-checks every workspace                                                        |
+| `pnpm lint`        | Lints the whole repo; any warning fails                                            |
+| `pnpm format`      | Formats the repo with Prettier                                                     |
+| `pnpm deps:check`  | Lists outdated dependencies                                                        |
+| `pnpm deps:update` | Updates dependencies to their latest versions (holds are explained in `.ncurc.js`) |
 
 ## Contributing
 
 - Every change starts from a labeled issue and lands through a labeled pull request that is squash-merged.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
+- Git hooks (installed by `pnpm install`): lint-staged and a gitleaks secret scan before each commit, commitlint on the message, typecheck before push.
 - Security issues: see [SECURITY.md](SECURITY.md).
 
 ## Attribution
