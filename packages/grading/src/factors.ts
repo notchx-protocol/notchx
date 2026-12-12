@@ -185,7 +185,8 @@ export function controlsFactor(token: TokenInfo): FactorResult {
 /** Age of the oldest pool: 1 day scores 0, 365 days scores 100. */
 export function ageFactor(pools: readonly TokenPool[], asOf: Date): FactorResult {
   const createdTimes = pools
-    .map((pool) => (pool.createdAt === null ? NaN : Date.parse(pool.createdAt)))
+    // Missing or invalid dates parse to NaN and are dropped.
+    .map((pool) => Date.parse(pool.createdAt ?? ''))
     .filter((time) => Number.isFinite(time));
   if (createdTimes.length === 0) {
     return factor('age', 0, { ageDays: null }, ['pool_age_unknown']);

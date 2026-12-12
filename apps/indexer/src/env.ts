@@ -20,7 +20,8 @@ const schema = z.object({
   SOLANA_RPC_URL: z.url().default('https://api.devnet.solana.com'),
   /** Defaults to SOLANA_RPC_URL with a ws(s) scheme. */
   SOLANA_WS_URL: optionalText.pipe(z.url().optional()),
-  INDEXER_TOKEN_LIMIT: z.coerce.number().int().min(1).max(200).default(40),
+  /** At most 100: a run makes about 3 calls per token, under the Analyst plan's 500 calls/min. */
+  INDEXER_TOKEN_LIMIT: z.coerce.number().int().min(1).max(100).default(40),
   /** Run on this interval instead of once. */
   INDEXER_INTERVAL_MINUTES: optionalText
     .transform((value) => (value === undefined ? undefined : Number(value)))

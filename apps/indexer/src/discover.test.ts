@@ -14,27 +14,29 @@ function fullPage(prefix: string) {
 
 describe('discoverTokens', () => {
   it('drops excluded mints and duplicates, keeping volume order', async () => {
-    const screenPools = vi.fn<CoingeckoClient['screenPools']>(() =>
-      Promise.resolve(poolsFor(['AAA', USDC, 'BBB', 'AAA'])),
+    const screenPools = vi.fn<CoingeckoClient['screenPools']>((query) =>
+      Promise.resolve(query.page === 1 ? poolsFor(['AAA', USDC, 'BBB', 'AAA']) : []),
     );
 
     await expect(discoverTokens(fakeClient({ screenPools }), 10)).resolves.toStrictEqual([
       'AAA',
       'BBB',
     ]);
-    expect(screenPools).toHaveBeenNthCalledWith(1, { ...SEGMENTS[0].filters, page: 1 });
-    expect(screenPools).toHaveBeenNthCalledWith(2, { ...SEGMENTS[1].filters, page: 1 });
+    for (const segment of SEGMENTS) {
+      expect(screenPools).toHaveBeenCalledWith({ ...segment.filters, page: 3 });
+    }
   });
 
   it('splits the limit evenly between segments', async () => {
-    const screenPools = vi
-      .fn<CoingeckoClient['screenPools']>()
-      .mockResolvedValueOnce(fullPage('old-'))
-      .mockResolvedValueOnce(fullPage('new-'));
+    const screenPools = vi.fn<CoingeckoClient['screenPools']>((query) =>
+      Promise.resolve(
+        fullPage(`${query.poolAgeHoursMin === undefined ? 'new' : 'old'}${query.page}-`),
+      ),
+    );
 
     const tokens = await discoverTokens(fakeClient({ screenPools }), 25);
 
-    expect(tokens.filter((address) => address.startsWith('old-'))).toHaveLength(13);
-    expect(tokens.filter((address) => address.startsWith('new-'))).toHaveLength(12);
+    expect(tokens.filter((address) => address.startsWith('old'))).toHaveLength(13);
+    expect(tokens.filter((address) => address.startsWith('new'))).toHaveLength(12);
   });
 });

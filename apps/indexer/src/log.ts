@@ -15,5 +15,5 @@ export function errorFields(error: unknown): Record<string, unknown> {
   if (error instanceof CoingeckoError) {
     return { error: error.message, kind: error.kind, status: error.status, path: error.path };
   }
-  return { error: error instanceof Error ? error.message : String(error) };
+  return { error: error instanceof Error ? error.message : JSON.stringify(error) };
 }
