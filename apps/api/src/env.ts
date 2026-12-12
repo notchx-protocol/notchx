@@ -1,0 +1,31 @@
+import path from 'node:path';
+
+import { z } from 'zod';
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
+
+const schema = z.object({
+  DATABASE_PATH: z.string().default(path.join(REPO_ROOT, 'data/notchx.db')),
+  PORT: z.coerce.number().int().min(1).max(65_535).default(8787),
+  /** Comma-separated browser origins allowed to call the API. */
+  CORS_ORIGINS: z
+    .string()
+    .default('http://localhost:3000,http://localhost:3001')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter((origin) => origin !== ''),
+    ),
+});
+
+export type Env = z.output<typeof schema>;
+
+/** Validates the environment. Error messages name variables, never their values. */
+export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
+  const result = schema.safeParse(source);
+  if (!result.success) {
+    throw new Error(`Invalid environment:\n${z.prettifyError(result.error)}`);
+  }
+  return result.data;
+}
