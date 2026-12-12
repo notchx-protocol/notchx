@@ -1,0 +1,24 @@
+{
+  "name": "@notchx/indexer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Finds Solana long-tail tokens, grades them and commits each run to Solana.",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=../../.env src/main.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@notchx/coingecko": "workspace:*",
+    "@notchx/grading": "workspace:*",
+    "@notchx/store": "workspace:*",
+    "@solana-program/memo": "^0.16.0",
+    "@solana/kit": "^8.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,39 @@
+import path from 'node:path';
+
+import { z } from 'zod';
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
+
+/** Blank values (as in a copied .env.example) count as unset. */
+const optionalText = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value === '' ? undefined : value));
+
+const schema = z.object({
+  COINGECKO_PRO_API_KEY: z.string().trim().min(1, 'Set COINGECKO_PRO_API_KEY (see .env.example).'),
+  DATABASE_PATH: z.string().default(path.join(REPO_ROOT, 'data/notchx.db')),
+  /** Signs the on-chain commitment of each run. Without it, runs are not committed. */
+  WALLET_PK: optionalText,
+  SOLANA_CLUSTER: z.enum(['devnet', 'testnet', 'mainnet-beta']).default('devnet'),
+  SOLANA_RPC_URL: z.url().default('https://api.devnet.solana.com'),
+  /** Defaults to SOLANA_RPC_URL with a ws(s) scheme. */
+  SOLANA_WS_URL: optionalText.pipe(z.url().optional()),
+  INDEXER_TOKEN_LIMIT: z.coerce.number().int().min(1).max(200).default(40),
+  /** Run on this interval instead of once. */
+  INDEXER_INTERVAL_MINUTES: optionalText
+    .transform((value) => (value === undefined ? undefined : Number(value)))
+    .pipe(z.number().int().min(5).optional()),
+});
+
+export type Env = z.output<typeof schema>;
+
+/** Validates the environment. Error messages name variables, never their values. */
+export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
+  const result = schema.safeParse(source);
+  if (!result.success) {
+    throw new Error(`Invalid environment:\n${z.prettifyError(result.error)}`);
+  }
+  return result.data;
+}

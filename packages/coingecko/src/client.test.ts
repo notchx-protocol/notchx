@@ -30,6 +30,23 @@ describe('createCoingeckoClient', () => {
     expect(new Headers(init?.headers).get('x-cg-pro-api-key')).toBe(API_KEY);
   });
 
+  it('screens pools with the megafilter', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ data: [] }));
+
+    await clientWith(fetchMock).screenPools({
+      network: 'solana',
+      reserveUsdMin: 25_000,
+      poolAgeHoursMin: 720,
+      sort: 'h24_volume_usd_desc',
+      page: 2,
+    });
+
+    expect(fetchMock.mock.calls[0]?.[0]).toHaveProperty(
+      'href',
+      `${BASE_URL}/onchain/pools/megafilter?networks=solana&reserve_in_usd_min=25000&pool_created_hour_min=720&sort=h24_volume_usd_desc&page=2`,
+    );
+  });
+
   it('maps 429 to a rate_limited error with Retry-After', async () => {
     const fetchMock = vi
       .fn<typeof fetch>()
