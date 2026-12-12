@@ -34,21 +34,34 @@ The API key is read only by server-side code (`apps/api`, `apps/indexer`). It ne
 
 ## Scripts
 
-| Command            | What it does                                                                       |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| `pnpm dev`         | Runs every app in watch mode                                                       |
-| `pnpm build`       | Builds every workspace through Turborepo                                           |
-| `pnpm typecheck`   | Type-checks every workspace                                                        |
-| `pnpm lint`        | Lints the whole repo; any warning fails                                            |
-| `pnpm format`      | Formats the repo with Prettier                                                     |
-| `pnpm deps:check`  | Lists outdated dependencies                                                        |
-| `pnpm deps:update` | Updates dependencies to their latest versions (holds are explained in `.ncurc.js`) |
+| Command                 | What it does                                                                       |
+| ----------------------- | ---------------------------------------------------------------------------------- |
+| `pnpm dev`              | Runs every app in watch mode                                                       |
+| `pnpm build`            | Builds every workspace through Turborepo                                           |
+| `pnpm typecheck`        | Type-checks every workspace                                                        |
+| `pnpm lint`             | Lints the whole repo; any warning fails                                            |
+| `pnpm test`             | Runs every test suite                                                              |
+| `pnpm test:unit`        | Unit tests (`src/**/*.test.ts`)                                                    |
+| `pnpm test:integration` | Integration tests (`test/integration/`)                                            |
+| `pnpm test:regression`  | Regression tests (`test/regression/`)                                              |
+| `pnpm test:coverage`    | All suites with coverage (`coverage/lcov.info`)                                    |
+| `pnpm format`           | Formats the repo with Prettier                                                     |
+| `pnpm deps:check`       | Lists outdated dependencies                                                        |
+| `pnpm deps:update`      | Updates dependencies to their latest versions (holds are explained in `.ncurc.js`) |
+
+## Testing
+
+Each workspace keeps its tests in three places, which map to three Vitest suites:
+
+- **Unit** — `src/**/*.test.ts`, next to the code. Pure logic, no I/O.
+- **Integration** — `test/integration/`. Real module wiring with fakes only at the edges (network, clock).
+- **Regression** — `test/regression/`. Pinned behaviour and recorded payloads that must not drift; every bug fix adds one.
 
 ## Contributing
 
 - Every change starts from a labeled issue and lands through a labeled pull request that is squash-merged.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
-- Git hooks (installed by `pnpm install`): lint-staged and a gitleaks secret scan before each commit, commitlint on the message, typecheck before push.
+- Git hooks (installed by `pnpm install`): lint-staged and a gitleaks secret scan before each commit, commitlint on the message, typecheck and unit tests before push.
 - Security issues: see [SECURITY.md](SECURITY.md).
 
 ## Attribution

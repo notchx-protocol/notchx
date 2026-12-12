@@ -6,10 +6,11 @@
  *   1. ESLint and typescript-eslint (strict, type-aware)
  *   2. Import hygiene and cycle detection (import-x)
  *   3. Code quality (unicorn, sonarjs, regexp) and security
- *   4. Project rules: configuration access, module boundaries
+ *   4. Project rules: configuration access, module boundaries, tests
  *   5. Prettier last, so formatting never conflicts with lint rules
  */
 import js from '@eslint/js';
+import vitest from '@vitest/eslint-plugin';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import prettier from 'eslint-config-prettier/flat';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
@@ -22,6 +23,7 @@ import globals from 'globals';
 import { configs as typescriptConfigs } from 'typescript-eslint';
 
 const JS_FILES = ['**/*.{js,mjs,cjs}'];
+const TEST_FILES = ['**/*.test.{ts,tsx}', '**/test/**/*.{ts,tsx}'];
 
 /** Files allowed to read `process.env` directly. Everything else imports the validated env module. */
 const ENV_READERS = ['**/src/env.ts', '**/*.config.{js,mjs,cjs,ts,mts}'];
@@ -148,7 +150,9 @@ export function createBaseConfig({ rootDir }) {
         // Unicorn: keep the useful defaults, drop the ones that fight common TypeScript idioms.
         'unicorn/filename-case': ['error', { case: 'kebabCase' }],
         'unicorn/no-null': 'off', // JSON APIs and Coingecko payloads use null on purpose.
-        'unicorn/prevent-abbreviations': 'off', // Flags standard names such as env, params and props.
+        // Both flag standard names such as env, params, props and rootDir.
+        'unicorn/name-replacements': 'off',
+        'unicorn/prevent-abbreviations': 'off',
         // These two reject the standard JSDoc/TSDoc layout (`/** ... */` with leading asterisks).
         'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
         'unicorn/single-line-block-comment-style': 'off',
@@ -169,6 +173,22 @@ export function createBaseConfig({ rootDir }) {
       name: 'notchx/package-boundaries',
       files: ['packages/**/*.ts'],
       rules: { '@typescript-eslint/explicit-module-boundary-types': 'error' },
+    },
+
+    {
+      name: 'notchx/tests',
+      files: TEST_FILES,
+      ...vitest.configs.recommended,
+      rules: {
+        ...vitest.configs.recommended.rules,
+        'vitest/consistent-test-it': ['error', { fn: 'it' }],
+        'vitest/max-nested-describe': ['error', { max: 3 }],
+        'vitest/no-disabled-tests': 'error',
+        'vitest/no-focused-tests': 'error',
+        'vitest/prefer-strict-equal': 'error',
+        'vitest/require-top-level-describe': 'error',
+        'sonarjs/no-duplicate-string': 'off', // Repeated literals are normal in test inputs.
+      },
     },
 
     {
