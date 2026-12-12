@@ -1,6 +1,13 @@
 import { z } from 'zod';
 
-import type { AuthorityStatus, Candle, HoneypotStatus, TokenInfo, TokenPool } from './types.ts';
+import type {
+  AuthorityStatus,
+  Candle,
+  HoneypotStatus,
+  ScreenedPool,
+  TokenInfo,
+  TokenPool,
+} from './types.ts';
 
 /** Characters of a plain or exponent decimal. `Number()` alone would also accept hex and blanks. */
 const DECIMAL_CHARACTERS = /^[\d+.e-]+$/i;
@@ -162,6 +169,30 @@ function toTokenPool({ attributes, relationships }: z.output<typeof pool>): Toke
 export const tokenPoolsSchema = z
   .object({ data: z.array(pool) })
   .transform(({ data }) => data.map((item) => toTokenPool(item)));
+
+/** `include=base_token` adds each base token, with its coin ID, under `included`. */
+const includedResource = z.object({
+  id: z.string(),
+  attributes: z.object({ coingecko_coin_id: z.string().nullish() }),
+});
+
+export const screenedPoolsSchema = z
+  .object({ data: z.array(pool), included: z.array(includedResource).default([]) })
+  .transform(({ data, included }): ScreenedPool[] => {
+    const coinIds = new Map(
+      included.map(({ id, attributes }) => [id, attributes.coingecko_coin_id]),
+    );
+    return data.map((item) => ({
+      ...toTokenPool(item),
+      baseTokenCoinId: coinIds.get(item.relationships.base_token.data.id) ?? null,
+    }));
+  });
+
+// Coins
+
+export const coinIdsSchema = z
+  .array(z.object({ id: z.string() }))
+  .transform((coins) => coins.map((coin) => coin.id));
 
 // Pool OHLCV
 

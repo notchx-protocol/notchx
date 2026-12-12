@@ -1,14 +1,32 @@
 import { z } from 'zod';
 
 import { CoingeckoError } from './errors.ts';
-import { errorBodySchema, ohlcvSchema, tokenInfoSchema, tokenPoolsSchema } from './schemas.ts';
+import {
+  coinIdsSchema,
+  errorBodySchema,
+  ohlcvSchema,
+  screenedPoolsSchema,
+  tokenInfoSchema,
+  tokenPoolsSchema,
+} from './schemas.ts';
 
-import type { Candle, OhlcvQuery, PoolScreenQuery, TokenInfo, TokenPool } from './types.ts';
+import type {
+  Candle,
+  OhlcvQuery,
+  PoolScreenQuery,
+  ScreenedPool,
+  TokenInfo,
+  TokenPool,
+} from './types.ts';
 
 const DEFAULT_BASE_URL = 'https://pro-api.coingecko.com/api/v3';
 const DEFAULT_TIMEOUT_MS = 10_000;
 /** Network IDs, addresses and timeframes. Rejects `/`, `..`, `?` and `#`. */
 const PATH_SEGMENT = /^[\w-]+$/;
+
+const MARKETS_PAGE_SIZE = 250;
+/** A guard: the largest category (tokenized assets) fits in 10 pages. */
+const MAX_MARKETS_PAGES = 40;
 
 export interface CoingeckoClientOptions {
   /** Coingecko Pro API key. Server-side only: never ship it to a browser. */
@@ -24,7 +42,9 @@ export interface CoingeckoClient {
   /** The token's top 20 pools by liquidity (first page). */
   getTokenPools(network: string, address: string): Promise<TokenPool[]>;
   /** Pools matching the filters across GeckoTerminal, 20 per page. */
-  screenPools(query: PoolScreenQuery): Promise<TokenPool[]>;
+  screenPools(query: PoolScreenQuery): Promise<ScreenedPool[]>;
+  /** IDs of every coin in a Coingecko category, e.g. `stablecoins`. */
+  getCategoryCoinIds(category: string): Promise<string[]>;
   /** USD candles for a pool, oldest first. */
   getPoolOhlcv(network: string, poolAddress: string, query: OhlcvQuery): Promise<Candle[]>;
 }
@@ -120,6 +140,19 @@ export function createCoingeckoClient(options: CoingeckoClientOptions): Coingeck
     return parsed.data;
   }
 
+  /** Pages through `/coins/markets` until a short page. */
+  async function categoryCoinIds(category: string, page: number): Promise<string[]> {
+    const ids = await request('/coins/markets', coinIdsSchema, {
+      vs_currency: 'usd',
+      category,
+      per_page: MARKETS_PAGE_SIZE,
+      page,
+    });
+    return ids.length < MARKETS_PAGE_SIZE || page >= MAX_MARKETS_PAGES
+      ? ids
+      : [...ids, ...(await categoryCoinIds(category, page + 1))];
+  }
+
   return {
     async getTokenInfo(network, address) {
       return request(
@@ -134,7 +167,7 @@ export function createCoingeckoClient(options: CoingeckoClientOptions): Coingeck
       );
     },
     async screenPools(query) {
-      return request('/onchain/pools/megafilter', tokenPoolsSchema, {
+      return request('/onchain/pools/megafilter', screenedPoolsSchema, {
         networks: segment(query.network),
         reserve_in_usd_min: query.reserveUsdMin,
         h24_volume_usd_min: query.volumeUsd24hMin,
@@ -143,7 +176,11 @@ export function createCoingeckoClient(options: CoingeckoClientOptions): Coingeck
         pool_created_hour_max: query.poolAgeHoursMax,
         sort: query.sort,
         page: query.page,
+        include: 'base_token',
       });
+    },
+    async getCategoryCoinIds(category) {
+      return categoryCoinIds(segment(category), 1);
     },
     async getPoolOhlcv(network, poolAddress, query) {
       return request(
