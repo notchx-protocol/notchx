@@ -16,6 +16,8 @@ const app = createApp({
   store,
   corsOrigins: env.CORS_ORIGINS,
   trackRecordFromRun: env.TRACK_RECORD_FROM_RUN,
+  appUrl: env.APP_URL,
+  publicUrl: env.PUBLIC_API_URL,
 });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, ({ port }) => {

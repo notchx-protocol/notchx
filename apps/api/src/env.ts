@@ -18,6 +18,9 @@ const schema = z.object({
   TRACK_RECORD_FROM_RUN: optionalText
     .transform((value) => (value === undefined ? 1 : Number(value)))
     .pipe(z.number().int().min(1)),
+  /** Public origins of the web app and of this API, for links in the Atom feed. */
+  APP_URL: z.url().default('http://localhost:3000'),
+  PUBLIC_API_URL: z.url().default('http://localhost:8787'),
   /** Comma-separated browser origins allowed to call the API. */
   CORS_ORIGINS: z
     .string()

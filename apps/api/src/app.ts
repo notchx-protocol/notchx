@@ -6,6 +6,8 @@ import { z } from 'zod';
 import { buildTrackRecord } from '@notchx/store';
 import type { RunRecord, Store } from '@notchx/store';
 
+import { gradeBadge } from './badge.ts';
+import { actionsFeed } from './feed.ts';
 import { methodology } from './methodology.ts';
 
 /** Base58 Solana address. */
@@ -49,12 +51,22 @@ export interface AppOptions {
   readonly corsOrigins: readonly string[];
   /** The first run the track record counts. Defaults to 1. */
   readonly trackRecordFromRun?: number;
+  /** Public origins of the web app and of this API, for links in the feed. */
+  readonly appUrl?: string;
+  readonly publicUrl?: string;
 }
 
-export function createApp({ store, corsOrigins, trackRecordFromRun = 1 }: AppOptions): Hono {
+export function createApp({
+  store,
+  corsOrigins,
+  trackRecordFromRun = 1,
+  appUrl = 'http://localhost:3000',
+  publicUrl = 'http://localhost:8787',
+}: AppOptions): Hono {
   const app = new Hono();
 
-  app.use(secureHeaders());
+  // Routes may set their own policy headers (the badge must load on other sites).
+  app.use(secureHeaders({ overwrite: false }));
   app.use('/v1/*', cors({ origin: [...corsOrigins], allowMethods: ['GET'] }));
   app.use('/v1/*', async (c, next) => {
     await next();
@@ -102,6 +114,32 @@ export function createApp({ store, corsOrigins, trackRecordFromRun = 1 }: AppOpt
     return limit.success
       ? c.json({ meta: META, actions: store.ratingActions(limit.data) })
       : c.json({ error: 'invalid_limit' }, 400);
+  });
+
+  app.get('/v1/actions/feed', (c) =>
+    c.body(
+      actionsFeed({
+        actions: store.ratingActions(100),
+        appUrl,
+        selfUrl: new URL('/v1/actions/feed', publicUrl).href,
+      }),
+      200,
+      { 'Content-Type': 'application/atom+xml; charset=utf-8' },
+    ),
+  );
+
+  /** An embeddable SVG of a token's current grade: `/v1/badges/{address}` or `{address}.svg`. */
+  app.get('/v1/badges/:file', (c) => {
+    const address = addressSchema.safeParse(c.req.param('file').replace(/\.svg$/, ''));
+    if (!address.success) {
+      return c.json({ error: 'invalid_address' }, 400);
+    }
+    const grade = store.latestRatings().find((rating) => rating.address === address.data)?.grade;
+    return c.body(gradeBadge(grade ?? null), 200, {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Content-Security-Policy': "default-src 'none'",
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
   });
 
   // ponytail: recomputed from every price observation per request (cached 60 s downstream).
