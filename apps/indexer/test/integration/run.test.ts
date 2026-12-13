@@ -124,7 +124,9 @@ describe('runIndexer', () => {
   it('keeps pricing tokens that left the universe', async () => {
     await run();
     const getTokenPrices = vi.fn<CoingeckoClient['getTokenPrices']>(() =>
-      Promise.resolve([{ address: 'GoodMint', priceUsd: 2 }]),
+      Promise.resolve([
+        { address: 'GoodMint', priceUsd: 2, imageUrl: 'https://coin-images.coingecko.com/g.png' },
+      ]),
     );
     client = {
       ...client,

@@ -16,7 +16,7 @@ export function fakeClient(overrides: Partial<CoingeckoClient> = {}): CoingeckoC
     ),
     getPoolOhlcv: vi.fn<CoingeckoClient['getPoolOhlcv']>(() => Promise.resolve(flatCandles(30))),
     getTokenPrices: vi.fn<CoingeckoClient['getTokenPrices']>((_network, addresses) =>
-      Promise.resolve(addresses.map((address) => ({ address, priceUsd: 2 }))),
+      Promise.resolve(addresses.map((address) => ({ address, priceUsd: 2, imageUrl: null }))),
     ),
     ...overrides,
   };
