@@ -8,6 +8,8 @@ import { GradeBadge } from '@/components/grade-badge';
 import { PercentChange } from '@/components/percent-change';
 import { TokenLogo } from '@/components/token-logo';
 import { env } from '@/env';
+import { GradeBounties } from '@/features/bounty/grade-bounties';
+import { teamWallets } from '@/features/bounty/team-wallets';
 import { RatingChange } from '@/features/ratings/rating-change';
 import { FactorList } from '@/features/token/factor-list';
 import { GradePath } from '@/features/token/grade-path';
@@ -18,6 +20,7 @@ import { getMethodology, getRatings, getToken } from '@/lib/api';
 import { formatDateTime, formatPrice, formatUsd, humanize, shortAddress } from '@/lib/format';
 import { gradeRank } from '@/lib/grades';
 import { sameTicker } from '@/lib/same-ticker';
+import { gradePath } from '@notchx/grading';
 
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
@@ -78,15 +81,17 @@ const SECTIONS = [
   { id: 'overview', label: 'Overview' },
   { id: 'factors', label: 'Factors' },
   { id: 'path', label: 'Upgrade path' },
+  { id: 'bounties', label: 'Bounties' },
   { id: 'history', label: 'History' },
 ] as const;
 
 export default async function TokenPage({ params }: Properties) {
   const { address } = await params;
-  const [data, methodology, latest] = await Promise.all([
+  const [data, methodology, latest, team] = await Promise.all([
     getToken(address),
     getMethodology(),
     getRatings(),
+    teamWallets(address),
   ]);
   if (data === undefined) {
     notFound();
@@ -102,6 +107,10 @@ export default async function TokenPage({ params }: Properties) {
   const shareText = `${token.symbol} is rated ${token.grade} by NotchX, risk grades for Solana's long tail.`;
   const shareUrl = `https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`;
   const isCapped = token.rating.grade !== token.rating.scoreGrade;
+  const path = gradePath(token.rating);
+  // Bounties default to what the team can reach: its fixes, or else the next notch.
+  const suggestedTarget =
+    path.fixed.grade === token.grade ? (path.next?.grade ?? null) : path.fixed.grade;
   const badgeUrl = new URL(`/v1/badges/${address}.svg`, env.NOTCHX_PUBLIC_API_URL).href;
   const embeds = [
     ['Markdown', `[![NotchX grade](${badgeUrl})](${pageUrl})`],
@@ -377,6 +386,23 @@ export default async function TokenPage({ params }: Properties) {
           What would raise this grade, and by how much.
         </p>
         <GradePath rating={token.rating} />
+      </section>
+
+      <section id="bounties" aria-labelledby="bounties-heading" className="scroll-mt-48 pt-16">
+        <h2 id="bounties-heading" className="display text-2xl font-normal">
+          Grade bounties
+        </h2>
+        <p className="mt-1 text-[13px] text-white/50">
+          Holders pay the team to reach a higher grade, and get their SOL back if it does not.
+        </p>
+        <GradeBounties
+          mint={address}
+          grade={token.grade}
+          suggestedTarget={suggestedTarget}
+          teamWallets={team}
+          rpcUrl={env.SOLANA_RPC_URL}
+          isAttested={attestation !== null}
+        />
       </section>
 
       <section id="history" aria-labelledby="history-heading" className="scroll-mt-48 pt-16">
