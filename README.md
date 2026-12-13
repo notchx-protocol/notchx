@@ -86,6 +86,7 @@ sudo deploy/nginx/install.sh   # once per server
 
 - **Public grades: free.** Grades, token reports, rating actions, methodology and proofs, at app.notchx.site.
 - **Ratings API: free in beta.** JSON grades, history and run payloads for wallets, bots and dashboards. Paid tiers with higher limits and grade-change webhooks are planned.
+- **Token teams: upgrade path live, reports planned.** Every token page works out from the methodology what would raise its grade: which authority to revoke, how much liquidity or how much less holder concentration reaches the next notch. The next run commits the new grade on Solana. Issuer-paid reports and priority re-ratings are planned, as at credit rating agencies.
 - **Integrations: badges live, licensing planned.** Any site can embed a token's current grade as an SVG badge today, free in beta. Licensed integrations for launchpads and token lists, and risk warnings inside wallets before a swap, are planned.
 
 The on-chain track record is the moat. A screener's risk score or AI summary cannot be checked later; a NotchX grade is committed before the prices that judge it exist, and its outcome is published. A rating agency is only worth paying for if its history can be audited.
