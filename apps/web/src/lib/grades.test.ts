@@ -1,12 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { gradeChange, gradeSegments, gradeTone, isInvestmentGrade, riskBand } from './grades.ts';
+import {
+  gradeChange,
+  gradeRank,
+  gradeSegments,
+  gradeTone,
+  isInvestmentGrade,
+  riskBand,
+} from './grades.ts';
 
 describe('grades', () => {
   it('maps grades to risk tones', () => {
     expect(['AAA', 'BBB', 'B', 'CCC', 'D'].map((grade) => gradeTone(grade as never))).toStrictEqual(
       ['prime', 'investment', 'speculative', 'distressed', 'default'],
     );
+  });
+
+  it('ranks safer grades higher', () => {
+    expect(gradeRank('AAA')).toBeGreaterThan(gradeRank('BBB'));
+    expect(gradeRank('D')).toBe(1);
   });
 
   it('lays grade counts end to end, best first', () => {

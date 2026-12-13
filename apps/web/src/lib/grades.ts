@@ -99,6 +99,11 @@ export function gradeSegments(grades: readonly Grade[]): GradeSegment[] {
 }
 
 /** BBB or better. */
+/** A number that grows with safety, for sorting: AAA is highest, D is 1. */
+export function gradeRank(grade: Grade): number {
+  return GRADE_ORDER.length - GRADE_ORDER.indexOf(grade);
+}
+
 export function isInvestmentGrade(grade: Grade): boolean {
   return GRADE_ORDER.indexOf(grade) <= GRADE_ORDER.indexOf('BBB');
 }
