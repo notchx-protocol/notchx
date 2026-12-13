@@ -22,7 +22,7 @@ const ENDPOINTS: readonly Endpoint[] = [
   {
     path: '/v1/ratings/{address}',
     description:
-      'One token’s latest rating: grade, score, factors, caps and flags, plus its grade history.',
+      'One token’s latest rating: grade, score, factors, caps and flags, plus its grade history and hourly prices since its first grade.',
   },
   {
     path: '/v1/actions?limit=50',
@@ -33,6 +33,10 @@ const ENDPOINTS: readonly Endpoint[] = [
     path: '/v1/track-record',
     description:
       'Outcomes after each token’s first committed grade by band, grade migrations, and every token’s result.',
+  },
+  {
+    path: '/v1/grade-mix?runs=168',
+    description: 'How many tokens held each grade, run by run. The runs are 1 to 720.',
   },
   {
     path: '/v1/runs/latest',

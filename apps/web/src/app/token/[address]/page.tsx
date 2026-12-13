@@ -5,6 +5,7 @@ import { GradeBadge } from '@/components/grade-badge';
 import { env } from '@/env';
 import { RatingChange } from '@/features/ratings/rating-change';
 import { FactorList } from '@/features/token/factor-list';
+import { PriceChart } from '@/features/token/price-chart';
 import { getMethodology, getToken } from '@/lib/api';
 import { formatDateTime, formatPercent, formatPrice, formatUsd, humanize } from '@/lib/format';
 
@@ -35,7 +36,7 @@ export default async function TokenPage({ params }: Properties) {
   if (data === undefined) {
     notFound();
   }
-  const { rating: token, run, history } = data;
+  const { rating: token, run, history, prices } = data;
   const capDescriptions = new Map(
     methodology?.methodology.caps.map((cap) => [cap.id, cap.description]),
   );
@@ -118,6 +119,17 @@ export default async function TokenPage({ params }: Properties) {
           </ul>
         </section>
       )}
+
+      <section aria-labelledby="price-heading" className="space-y-3">
+        <h2 id="price-heading" className="text-lg font-semibold">
+          Price since NotchX first graded it
+        </h2>
+        <PriceChart prices={prices} history={history} />
+        <p className="text-xs text-zinc-500">
+          Hourly prices from the token’s most liquid pool via GeckoTerminal, recorded with every
+          run, including after a token leaves the universe.
+        </p>
+      </section>
 
       <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
         <section aria-labelledby="factors-heading">
@@ -211,6 +223,7 @@ export default async function TokenPage({ params }: Properties) {
               src={badgeUrl}
               alt={`NotchX grade badge for ${token.symbol}`}
               height={20}
+              loading="lazy"
               className="mt-3 h-5 w-auto"
             />
             {embeds.map(([label, code]) => (

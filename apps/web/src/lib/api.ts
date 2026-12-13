@@ -2,7 +2,7 @@ import 'server-only';
 
 import { env } from '@/env';
 import type { Grade } from '@notchx/grading';
-import type { RatedToken, RatingAction, TrackRecord } from '@notchx/store';
+import type { GradeMix, RatedToken, RatingAction, TrackRecord } from '@notchx/store';
 
 export interface Meta {
   readonly source: string;
@@ -31,6 +31,12 @@ export interface HistoryPoint {
   readonly asOf: string;
   readonly grade: Grade;
   readonly score: number;
+}
+
+export interface PricePoint {
+  readonly runId: number;
+  readonly observedAt: string;
+  readonly priceUsd: number;
 }
 
 export interface Methodology {
@@ -72,9 +78,13 @@ export async function getRatings() {
 
 export async function getToken(address: string) {
   return SOLANA_ADDRESS.test(address)
-    ? get<{ meta: Meta; rating: RatedToken; run: RunSummary | null; history: HistoryPoint[] }>(
-        `/v1/ratings/${address}`,
-      )
+    ? get<{
+        meta: Meta;
+        rating: RatedToken;
+        run: RunSummary | null;
+        history: HistoryPoint[];
+        prices: PricePoint[];
+      }>(`/v1/ratings/${address}`)
     : undefined;
 }
 
@@ -92,4 +102,8 @@ export async function getMethodology() {
 
 export async function getTrackRecord() {
   return get<{ meta: Meta; trackRecord: TrackRecord }>('/v1/track-record');
+}
+
+export async function getGradeMix(runs: number) {
+  return get<{ runs: GradeMix[] }>(`/v1/grade-mix?runs=${String(runs)}`);
 }
