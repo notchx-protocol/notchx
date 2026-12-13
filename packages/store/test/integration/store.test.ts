@@ -1,3 +1,8 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { Grade, Rating } from '@notchx/grading';
@@ -115,5 +120,76 @@ describe('store', () => {
 
     expect(() => store.saveRun(duplicated)).toThrow(/UNIQUE/);
     expect(store.latestRun()?.asOf).toBe('2026-12-13T00:00:00Z');
+  });
+
+  it('lists every token by its first rating, oldest first', () => {
+    expect(
+      store.initialRatings().map(({ symbol, grade, runId }) => [symbol, grade, runId]),
+    ).toStrictEqual([
+      ['AAA1', 'BBB', 1],
+      ['BEE', 'B', 1],
+      ['SEA', 'CCC', 2],
+    ]);
+    expect(store.ratedAddresses()).toStrictEqual(['AAA1-mint', 'BEE-mint', 'SEA-mint']);
+    expect(
+      store.initialRatings(2).map(({ symbol, grade, runId }) => [symbol, grade, runId]),
+    ).toStrictEqual([
+      ['AAA1', 'A', 2],
+      ['BEE', 'B', 2],
+      ['SEA', 'CCC', 2],
+    ]);
+  });
+
+  it('observes the price of every rated token in its run', () => {
+    expect(
+      store.priceObservations().map(({ address, runId, priceUsd }) => [address, runId, priceUsd]),
+    ).toStrictEqual([
+      ['AAA1-mint', 1, 1],
+      ['AAA1-mint', 2, 1],
+      ['BEE-mint', 1, 1],
+      ['BEE-mint', 2, 1],
+      ['SEA-mint', 2, 1],
+    ]);
+  });
+
+  it('records prices of tokens outside a run and drops unusable ones', () => {
+    const runId = store.saveRun(run('2026-12-14T00:00:00Z', { AAA1: ['A', 72] }));
+
+    store.recordPrices(runId, '2026-12-14T00:00:00Z', [
+      { address: 'BEE-mint', priceUsd: 0.5 },
+      { address: 'SEA-mint', priceUsd: 0 },
+      { address: 'SEA-mint', priceUsd: -1 },
+    ]);
+
+    expect(
+      store
+        .priceObservations()
+        .filter((observation) => observation.runId === runId)
+        .map(({ address, priceUsd }) => [address, priceUsd]),
+    ).toStrictEqual([
+      ['AAA1-mint', 1],
+      ['BEE-mint', 0.5],
+    ]);
+  });
+});
+
+describe('store migration', () => {
+  it('backfills price observations for runs saved before they existed', () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'notchx-store-'));
+    const file = path.join(directory, 'notchx.db');
+    try {
+      const first = openStore(file);
+      first.saveRun(run('2026-12-12T00:00:00Z', { AAA1: ['BBB', 62] }));
+      first.close();
+      const raw = new DatabaseSync(file);
+      raw.exec('DELETE FROM price_observations');
+      raw.close();
+
+      const reopened = openStore(file);
+      expect(reopened.priceObservations()).toHaveLength(1);
+      reopened.close();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });
