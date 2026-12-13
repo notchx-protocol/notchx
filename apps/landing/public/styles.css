@@ -379,10 +379,12 @@ button:focus-visible {
 }
 
 .strip__track li {
-  display: grid;
+  display: flex;
   min-width: 10.875rem;
   height: 5.1875rem;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
   border-radius: 4px;
   background: var(--tile);
   padding: 0 1.5rem;
@@ -392,6 +394,41 @@ button:focus-visible {
   letter-spacing: 0.1em;
   color: rgb(255 255 255 / 80%);
   text-transform: uppercase;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.strip__logo {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border-radius: 4px;
+  fill: currentColor;
+}
+
+.strip__logo--solana {
+  color: #9945ff;
+}
+
+.strip__logo--nextjs {
+  color: #fff;
+}
+
+.strip__logo--hono {
+  color: #e36002;
+}
+
+.strip__logo--typescript {
+  color: #3178c6;
+}
+
+.strip__logo--nodejs {
+  color: #5fa04e;
 }
 
 @keyframes marquee {

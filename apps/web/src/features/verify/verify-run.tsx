@@ -43,11 +43,11 @@ export function VerifyRun(properties: VerificationInput) {
   }
 
   return (
-    <section aria-labelledby="verify-heading" className="surface p-6">
-      <h2 id="verify-heading" className="text-lg font-semibold">
+    <section aria-labelledby="verify-heading" className="surface-inset p-5">
+      <h2 id="verify-heading" className="text-[13px] text-white/65">
         Verify it yourself
       </h2>
-      <p className="mt-2 text-sm text-white/65">
+      <p className="mt-3 text-[13px] leading-5 text-white/80">
         Your browser downloads the run payload, hashes it with SHA-256, reads the memo straight from
         Solana and compares the two. Nothing here trusts NotchX.
       </p>
@@ -57,12 +57,12 @@ export function VerifyRun(properties: VerificationInput) {
           void run();
         }}
         disabled={state.status === 'running'}
-        className="mt-4 inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[15px] text-white transition hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+        className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-lg bg-accent px-5 text-[15px] text-white transition hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
       >
         {state.status === 'running' ? 'Verifying…' : 'Verify in your browser'}
       </button>
 
-      <div aria-live="polite" className="mt-6 text-sm">
+      <div aria-live="polite" className="mt-5 text-[13px]">
         {state.status === 'failed' && <p className="text-red-300">{state.message}</p>}
         {state.status === 'done' && (
           <div className="space-y-4">
