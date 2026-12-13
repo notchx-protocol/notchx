@@ -26,6 +26,7 @@ describe('priceChartData', () => {
     ]);
     expect(data?.path.startsWith('M0.0,')).toBe(true);
     expect(data?.path.split(' ')).toHaveLength(3);
+    expect(data?.area.endsWith(' Z')).toBe(true);
     expect(data?.changePercent).toBeCloseTo(100);
     expect(data?.worstFallPercent).toBeCloseTo(-50);
   });

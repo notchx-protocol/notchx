@@ -11,6 +11,8 @@ export interface PriceBand {
 
 export interface PriceChartData {
   readonly path: string;
+  /** The line closed along the bottom edge, for the area fill. */
+  readonly area: string;
   readonly bands: readonly PriceBand[];
   readonly first: PricePoint;
   readonly last: PricePoint;
@@ -61,6 +63,7 @@ export function priceChartData(
 
   return {
     path,
+    area: `${path} L${String(width)},${String(height)} L0,${String(height)} Z`,
     bands,
     first,
     last,

@@ -38,15 +38,43 @@ export function PriceChart({
   const summary = `${formatPercent(data.changePercent)} since ${formatDateTime(data.first.observedAt)}; worst fall ${formatPercent(data.worstFallPercent)}.`;
 
   return (
-    <figure className="space-y-2">
+    <figure className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-[13px] text-white/65">Price (USD)</p>
+          <p className="display mt-1 text-[2.375rem] leading-[2.75rem] font-normal tabular-nums">
+            {formatPrice(data.last.priceUsd)}
+          </p>
+        </div>
+        <ul className="flex flex-wrap items-center gap-1 rounded-lg bg-white/5 p-1 text-[11px] text-white/65">
+          {held.map((grade) => (
+            <li key={grade} className="flex items-center gap-1.5 rounded-md px-2 py-1">
+              <Swatch className={gradeClasses(grade).fill} />
+              {grade}
+            </li>
+          ))}
+          {hasLeft && (
+            <li className="flex items-center gap-1.5 rounded-md px-2 py-1">
+              <Swatch className={LEFT_FILL} />
+              Left the universe
+            </li>
+          )}
+        </ul>
+      </div>
       <div className="relative">
         <svg
           viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
           preserveAspectRatio="none"
-          className="h-56 w-full rounded-xl bg-white/[0.03]"
+          className="h-60 w-full overflow-visible"
           role="img"
           aria-label={`Price ${summary}`}
         >
+          <defs>
+            <linearGradient id="price-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#2973ff" stopOpacity={0.28} />
+              <stop offset="1" stopColor="#2973ff" stopOpacity={0} />
+            </linearGradient>
+          </defs>
           {data.bands.map((band) => (
             <rect
               key={band.x}
@@ -54,22 +82,23 @@ export function PriceChart({
               width={band.width}
               height={HEIGHT}
               className={band.grade === null ? LEFT_FILL : gradeClasses(band.grade).fill}
-              fillOpacity={band.grade === null ? 0.06 : 0.09}
+              fillOpacity={band.grade === null ? 0.04 : 0.05}
             />
           ))}
+          <path d={data.area} fill="url(#price-area)" />
           <path
             d={data.path}
             fill="none"
             stroke="currentColor"
-            strokeWidth={2}
+            strokeWidth={1.5}
             vectorEffect="non-scaling-stroke"
             className="text-accent"
           />
         </svg>
-        <span className="absolute top-2 right-3 rounded bg-black/70 px-1 text-[11px] text-white/65 tabular-nums">
+        <span className="absolute top-1 right-2 text-[11px] text-white/55 tabular-nums">
           {formatPrice(data.high)}
         </span>
-        <span className="absolute right-3 bottom-2 rounded bg-black/70 px-1 text-[11px] text-white/65 tabular-nums">
+        <span className="absolute right-2 bottom-1 text-[11px] text-white/55 tabular-nums">
           {formatPrice(data.low)}
         </span>
       </div>
@@ -77,23 +106,7 @@ export function PriceChart({
         <span>{formatDateTime(data.first.observedAt)}</span>
         <span>{formatDateTime(data.last.observedAt)}</span>
       </div>
-      <figcaption className="flex flex-wrap items-center justify-between gap-3 text-[13px]">
-        <span className="text-white/80">Price {summary}</span>
-        <ul className="flex flex-wrap gap-3 text-[11px] text-white/55">
-          {held.map((grade) => (
-            <li key={grade} className="flex items-center gap-1.5">
-              <Swatch className={gradeClasses(grade).fill} />
-              {grade}
-            </li>
-          ))}
-          {hasLeft && (
-            <li className="flex items-center gap-1.5">
-              <Swatch className={LEFT_FILL} />
-              Left the universe
-            </li>
-          )}
-        </ul>
-      </figcaption>
+      <figcaption className="text-[13px] text-white/65">Price {summary}</figcaption>
     </figure>
   );
 }
