@@ -48,6 +48,8 @@ export function createBaseConfig({ rootDirectory }) {
       '**/coverage/',
       '**/next-env.d.ts',
       'docs/',
+      // Rust and Anchor build output (programs/), including generated TypeScript types.
+      'target/',
     ]),
 
     {

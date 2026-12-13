@@ -40,3 +40,6 @@ test-results/
 
 # Private research notes, kept locally only
 /docs/
+
+# Rust build output (programs/)
+target/
