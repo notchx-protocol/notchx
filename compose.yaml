@@ -10,6 +10,9 @@ services:
       DATABASE_PATH: /data/notchx.db
       PORT: '8787'
       CORS_ORIGINS: https://notchx.site,https://app.notchx.site
+      # Runs 1-4 were test runs made before the universe filter excluded stablecoins,
+      # wrapped and tokenized assets.
+      TRACK_RECORD_FROM_RUN: '5'
     volumes: [data:/data]
     ports: ['127.0.0.1:3702:8787']
 

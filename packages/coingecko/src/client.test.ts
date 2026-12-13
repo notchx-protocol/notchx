@@ -67,6 +67,40 @@ describe('createCoingeckoClient', () => {
     );
   });
 
+  it('fetches token prices 50 addresses at a time', async () => {
+    const addresses = Array.from({ length: 51 }, (_, index) => `Mint${String(index)}`);
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json({ data: [{ attributes: { address: 'Mint0', price_usd: '0.5' } }] }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ data: [{ attributes: { address: 'Mint50', price_usd: null } }] }),
+      );
+
+    const prices = await clientWith(fetchMock).getTokenPrices('solana', addresses);
+
+    expect(prices).toStrictEqual([
+      { address: 'Mint0', priceUsd: 0.5 },
+      { address: 'Mint50', priceUsd: null },
+    ]);
+    expect(fetchMock.mock.calls[0]?.[0]).toHaveProperty(
+      'href',
+      `${BASE_URL}/onchain/networks/solana/tokens/multi/${addresses.slice(0, 50).join(',')}`,
+    );
+    expect(fetchMock.mock.calls[1]?.[0]).toHaveProperty(
+      'href',
+      `${BASE_URL}/onchain/networks/solana/tokens/multi/Mint50`,
+    );
+  });
+
+  it('sends no request for an empty list of token prices', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+
+    await expect(clientWith(fetchMock).getTokenPrices('solana', [])).resolves.toStrictEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('maps 429 to a rate_limited error with Retry-After', async () => {
     const fetchMock = vi
       .fn<typeof fetch>()

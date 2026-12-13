@@ -7,6 +7,8 @@ import type {
   Commitment,
   MarketSnapshot,
   NewRun,
+  PriceObservation,
+  PriceQuote,
   RatedToken,
   RatingAction,
   RunRecord,
@@ -45,6 +47,14 @@ const SCHEMA = `
     UNIQUE (run_id, token_address)
   );
   CREATE INDEX IF NOT EXISTS ratings_by_token ON ratings (token_address, as_of);
+  -- Prices of every token ever rated, one per run: the evidence for the track record.
+  CREATE TABLE IF NOT EXISTS price_observations (
+    token_address TEXT NOT NULL REFERENCES tokens (address),
+    run_id INTEGER NOT NULL REFERENCES runs (id),
+    observed_at TEXT NOT NULL,
+    price_usd REAL NOT NULL,
+    PRIMARY KEY (token_address, run_id)
+  );
   -- Every rating with the grade of the same token's previous rating.
   CREATE VIEW IF NOT EXISTS ratings_with_previous AS
     SELECT r.*, t.name, t.symbol,
@@ -52,6 +62,12 @@ const SCHEMA = `
       ROW_NUMBER() OVER (PARTITION BY r.token_address ORDER BY r.as_of DESC, r.id DESC) AS recency
     FROM ratings r JOIN tokens t ON t.address = r.token_address;
 `;
+
+/** Rated tokens' prices come from their rating's market snapshot. Run IDs from `?` up. */
+const OBSERVE_RATED_PRICES = `
+  INSERT OR IGNORE INTO price_observations (token_address, run_id, observed_at, price_usd)
+  SELECT token_address, run_id, as_of, json_extract(market_json, '$.priceUsd') FROM ratings
+  WHERE run_id >= ? AND json_extract(market_json, '$.priceUsd') > 0`;
 
 function text(row: Row, column: string): string {
   return String(row[column]);
@@ -129,6 +145,14 @@ export interface Store {
   latestRatings(): RatedToken[];
   /** A token's ratings, newest first. */
   tokenHistory(address: string, limit?: number): RatedToken[];
+  /** Every token's first rating in run `fromRunId` or later, oldest first. */
+  initialRatings(fromRunId?: number): RatedToken[];
+  /** Addresses of every token ever rated. */
+  ratedAddresses(): string[];
+  /** Saves prices observed during a run; non-positive and non-finite prices are dropped. */
+  recordPrices(runId: number, observedAt: string, quotes: readonly PriceQuote[]): void;
+  /** Every price observation, by token and then oldest first. */
+  priceObservations(): PriceObservation[];
   /** First ratings and grade changes, newest first. */
   ratingActions(limit?: number): RatingAction[];
   getRun(id: number): RunRecord | undefined;
@@ -141,6 +165,9 @@ export function openStore(path: string): Store {
   const database = new DatabaseSync(path);
   database.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   database.exec(SCHEMA);
+  const observeRatedPrices = database.prepare(OBSERVE_RATED_PRICES);
+  // Backfills databases created before price observations existed.
+  observeRatedPrices.run(0);
 
   const insertRun = database.prepare(
     `INSERT INTO runs (started_at, as_of, methodology, token_count, payload, payload_sha256)
@@ -180,6 +207,7 @@ export function openStore(path: string): Store {
             JSON.stringify(market),
           );
         }
+        observeRatedPrices.run(runId);
         database.exec('COMMIT');
         return runId;
       } catch (error) {
@@ -213,6 +241,56 @@ export function openStore(path: string): Store {
         )
         .all(address, limit)
         .map((row) => toRatedToken(row));
+    },
+
+    initialRatings(fromRunId = 1) {
+      return database
+        .prepare(
+          `SELECT * FROM (
+             SELECT *, ROW_NUMBER() OVER (PARTITION BY token_address ORDER BY as_of, id) AS position
+             FROM ratings_with_previous WHERE run_id >= ?
+           ) WHERE position = 1 ORDER BY as_of, id`,
+        )
+        .all(fromRunId)
+        .map((row) => toRatedToken(row));
+    },
+
+    ratedAddresses() {
+      return database
+        .prepare('SELECT address FROM tokens ORDER BY address')
+        .all()
+        .map((row) => text(row, 'address'));
+    },
+
+    recordPrices(runId, observedAt, quotes) {
+      const insert = database.prepare(
+        `INSERT OR IGNORE INTO price_observations (token_address, run_id, observed_at, price_usd)
+         VALUES (?, ?, ?, ?)`,
+      );
+      database.exec('BEGIN');
+      try {
+        for (const { address, priceUsd } of quotes) {
+          if (Number.isFinite(priceUsd) && priceUsd > 0) {
+            insert.run(address, runId, observedAt, priceUsd);
+          }
+        }
+        database.exec('COMMIT');
+      } catch (error) {
+        database.exec('ROLLBACK');
+        throw error;
+      }
+    },
+
+    priceObservations() {
+      return database
+        .prepare('SELECT * FROM price_observations ORDER BY token_address, run_id')
+        .all()
+        .map((row) => ({
+          address: text(row, 'token_address'),
+          runId: Number(row.run_id),
+          observedAt: text(row, 'observed_at'),
+          priceUsd: Number(row.price_usd),
+        }));
     },
 
     ratingActions(limit = 50) {

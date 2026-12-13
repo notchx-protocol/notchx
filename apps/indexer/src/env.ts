@@ -13,7 +13,7 @@ const optionalText = z
 
 const schema = z.object({
   COINGECKO_PRO_API_KEY: z.string().trim().min(1, 'Set COINGECKO_PRO_API_KEY (see .env.example).'),
-  DATABASE_PATH: z.string().default(path.join(REPO_ROOT, 'data/notchx.db')),
+  DATABASE_PATH: optionalText.transform((value) => value ?? path.join(REPO_ROOT, 'data/notchx.db')),
   /** Signs the on-chain commitment of each run. Without it, runs are not committed. */
   WALLET_PK: optionalText,
   SOLANA_CLUSTER: z.enum(['devnet', 'testnet', 'mainnet-beta']).default('devnet'),

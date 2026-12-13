@@ -74,3 +74,14 @@ export interface RunRecord {
   readonly payloadSha256: string;
   readonly commitment: Commitment | null;
 }
+
+export interface PriceQuote {
+  readonly address: string;
+  readonly priceUsd: number;
+}
+
+export interface PriceObservation extends PriceQuote {
+  readonly runId: number;
+  /** ISO timestamp of the run that observed the price. */
+  readonly observedAt: string;
+}

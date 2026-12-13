@@ -127,6 +127,22 @@ describe('api', () => {
     await expect(getJson(path)).resolves.toMatchObject({ response: { status }, body: { error } });
   });
 
+  it('serves the track record from committed grades and observed prices', async () => {
+    saveRun(store, true);
+
+    const { response, body } = await getJson('/v1/track-record');
+
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({
+      meta: { source: expect.stringContaining('Coingecko') as unknown },
+      trackRecord: {
+        horizonHours: 24,
+        transitions: [{ from: 'AAA', to: 'AAA', count: 1 }],
+        tokens: [{ symbol: 'ONE', initial: { grade: 'AAA', priceUsd: 1 }, horizon: null }],
+      },
+    });
+  });
+
   it('allows only configured origins and sets security headers', async () => {
     const allowed = await app.request('/v1/ratings', { headers: { Origin: ORIGIN } });
     const denied = await app.request('/v1/ratings', { headers: { Origin: 'https://evil.test' } });

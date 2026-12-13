@@ -8,6 +8,7 @@ import {
   screenedPoolsSchema,
   tokenInfoSchema,
   tokenPoolsSchema,
+  tokenPricesSchema,
 } from './schemas.ts';
 
 import type {
@@ -17,6 +18,7 @@ import type {
   ScreenedPool,
   TokenInfo,
   TokenPool,
+  TokenPrice,
 } from './types.ts';
 
 const DEFAULT_BASE_URL = 'https://pro-api.coingecko.com/api/v3';
@@ -27,6 +29,8 @@ const PATH_SEGMENT = /^[\w-]+$/;
 const MARKETS_PAGE_SIZE = 250;
 /** A guard: the largest category (tokenized assets) fits in 10 pages. */
 const MAX_MARKETS_PAGES = 40;
+/** Addresses per tokens/multi request on the Analyst plan. */
+const TOKENS_PER_REQUEST = 50;
 
 export interface CoingeckoClientOptions {
   /** Coingecko Pro API key. Server-side only: never ship it to a browser. */
@@ -39,6 +43,8 @@ export interface CoingeckoClientOptions {
 
 export interface CoingeckoClient {
   getTokenInfo(network: string, address: string): Promise<TokenInfo>;
+  /** Prices for any number of tokens, 50 per request. Addresses GeckoTerminal lacks are left out. */
+  getTokenPrices(network: string, addresses: readonly string[]): Promise<TokenPrice[]>;
   /** The token's top 20 pools by liquidity (first page). */
   getTokenPools(network: string, address: string): Promise<TokenPool[]>;
   /** Pools matching the filters across GeckoTerminal, 20 per page. */
@@ -159,6 +165,23 @@ export function createCoingeckoClient(options: CoingeckoClientOptions): Coingeck
         `/onchain/networks/${segment(network)}/tokens/${segment(address)}/info`,
         tokenInfoSchema,
       );
+    },
+    async getTokenPrices(network, addresses) {
+      const batches: string[][] = [];
+      for (let start = 0; start < addresses.length; start += TOKENS_PER_REQUEST) {
+        batches.push(
+          addresses.slice(start, start + TOKENS_PER_REQUEST).map((item) => segment(item)),
+        );
+      }
+      const pages = await Promise.all(
+        batches.map((batch) =>
+          request(
+            `/onchain/networks/${segment(network)}/tokens/multi/${batch.join(',')}`,
+            tokenPricesSchema,
+          ),
+        ),
+      );
+      return pages.flat();
     },
     async getTokenPools(network, address) {
       return request(

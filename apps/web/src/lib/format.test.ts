@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   formatDateTime,
+  formatHours,
   formatPercent,
   formatPrice,
+  formatShare,
   formatUsd,
   humanize,
   shortAddress,
@@ -23,6 +25,19 @@ describe('format', () => {
       '+12.3%',
       '-3%',
       '0%',
+    ]);
+  });
+
+  it('formats shares and tracked durations', () => {
+    expect([formatShare(1 / 3), formatShare(0), formatShare(null)]).toStrictEqual([
+      '33%',
+      '0%',
+      '—',
+    ]);
+    expect([formatHours(8.6), formatHours(47.4), formatHours(60)]).toStrictEqual([
+      '9 h',
+      '47 h',
+      '2.5 d',
     ]);
   });
 

@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 
+import { buildTrackRecord } from '@notchx/store';
 import type { RunRecord, Store } from '@notchx/store';
 
 import { methodology } from './methodology.ts';
@@ -46,9 +47,11 @@ function runSummary(run: RunRecord) {
 export interface AppOptions {
   readonly store: Store;
   readonly corsOrigins: readonly string[];
+  /** The first run the track record counts. Defaults to 1. */
+  readonly trackRecordFromRun?: number;
 }
 
-export function createApp({ store, corsOrigins }: AppOptions): Hono {
+export function createApp({ store, corsOrigins, trackRecordFromRun = 1 }: AppOptions): Hono {
   const app = new Hono();
 
   app.use(secureHeaders());
@@ -100,6 +103,20 @@ export function createApp({ store, corsOrigins }: AppOptions): Hono {
       ? c.json({ meta: META, actions: store.ratingActions(limit.data) })
       : c.json({ error: 'invalid_limit' }, 400);
   });
+
+  // ponytail: recomputed from every price observation per request (cached 60 s downstream).
+  // Precompute it once per run if the observations table grows past a few hundred thousand rows.
+  app.get('/v1/track-record', (c) =>
+    c.json({
+      meta: META,
+      trackRecord: buildTrackRecord({
+        fromRunId: trackRecordFromRun,
+        initial: store.initialRatings(trackRecordFromRun),
+        current: store.latestRatings(),
+        observations: store.priceObservations(),
+      }),
+    }),
+  );
 
   app.get('/v1/runs/latest', (c) => {
     const run = store.latestRun();

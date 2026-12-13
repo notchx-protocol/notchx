@@ -57,6 +57,12 @@ export interface TokenPool {
   readonly transactions24h: TradeCounts;
 }
 
+/** A token's USD price from its most liquid pool. */
+export interface TokenPrice {
+  readonly address: string;
+  readonly priceUsd: number | null;
+}
+
 /** A pool from the megafilter, with the Coingecko coin ID of its base token if it has one. */
 export interface ScreenedPool extends TokenPool {
   readonly baseTokenCoinId: string | null;
