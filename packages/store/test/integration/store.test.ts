@@ -152,6 +152,18 @@ describe('store', () => {
     ]);
   });
 
+  it("lists one token's prices and the grade mix of recent runs", () => {
+    expect(store.tokenPrices('AAA1-mint').map(({ runId }) => runId)).toStrictEqual([1, 2]);
+    expect(store.tokenPrices('AAA1-mint', 2).map(({ runId }) => runId)).toStrictEqual([2]);
+
+    expect(store.gradeMix(10)).toStrictEqual([
+      { runId: 1, asOf: '2026-12-12T00:00:00Z', counts: { BBB: 1, B: 1 } },
+      { runId: 2, asOf: '2026-12-13T00:00:00Z', counts: { A: 1, B: 1, CCC: 1 } },
+    ]);
+    expect(store.gradeMix(1).map(({ runId }) => runId)).toStrictEqual([2]);
+    expect(store.gradeMix(10, 2).map(({ runId }) => runId)).toStrictEqual([2]);
+  });
+
   it('records prices of tokens outside a run and drops unusable ones', () => {
     const runId = store.saveRun(run('2026-12-14T00:00:00Z', { AAA1: ['A', 72] }));
 

@@ -5,6 +5,7 @@ import type { Grade, Rating } from '@notchx/grading';
 
 import type {
   Commitment,
+  GradeMix,
   MarketSnapshot,
   NewRun,
   PriceObservation,
@@ -153,6 +154,10 @@ export interface Store {
   recordPrices(runId: number, observedAt: string, quotes: readonly PriceQuote[]): void;
   /** Every price observation, by token and then oldest first. */
   priceObservations(): PriceObservation[];
+  /** One token's price observations from run `fromRunId` on, oldest first. */
+  tokenPrices(address: string, fromRunId?: number): PriceObservation[];
+  /** Grade counts of the last `runs` runs, never before run `fromRunId`, oldest first. */
+  gradeMix(runs: number, fromRunId?: number): GradeMix[];
   /** First ratings and grade changes, newest first. */
   ratingActions(limit?: number): RatingAction[];
   getRun(id: number): RunRecord | undefined;
@@ -290,6 +295,38 @@ export function openStore(path: string): Store {
           runId: Number(row.run_id),
           observedAt: text(row, 'observed_at'),
           priceUsd: Number(row.price_usd),
+        }));
+    },
+
+    tokenPrices(address, fromRunId = 1) {
+      return database
+        .prepare(
+          'SELECT * FROM price_observations WHERE token_address = ? AND run_id >= ? ORDER BY run_id',
+        )
+        .all(address, fromRunId)
+        .map((row) => ({
+          address: text(row, 'token_address'),
+          runId: Number(row.run_id),
+          observedAt: text(row, 'observed_at'),
+          priceUsd: Number(row.price_usd),
+        }));
+    },
+
+    gradeMix(runs, fromRunId = 1) {
+      return database
+        .prepare(
+          `SELECT run_id, as_of, json_group_object(grade, count) AS counts FROM (
+             SELECT r.run_id, runs.as_of, r.grade, COUNT(*) AS count
+             FROM ratings r JOIN runs ON runs.id = r.run_id
+             WHERE r.run_id > (SELECT MAX(id) FROM runs) - ? AND r.run_id >= ?
+             GROUP BY r.run_id, r.grade
+           ) GROUP BY run_id ORDER BY run_id`,
+        )
+        .all(runs, fromRunId)
+        .map((row) => ({
+          runId: Number(row.run_id),
+          asOf: text(row, 'as_of'),
+          counts: JSON.parse(text(row, 'counts')) as GradeMix['counts'],
         }));
     },
 
