@@ -164,6 +164,45 @@ describe('store', () => {
     expect(store.gradeMix(10, 2).map(({ runId }) => runId)).toStrictEqual([2]);
   });
 
+  it('keeps the latest metadata and fills logos only for tokens without any', () => {
+    const metadata = {
+      imageUrl: 'https://coin-images.coingecko.com/a/small.png',
+      largeImageUrl: null,
+      websites: ['https://aaa.example/'],
+      twitterHandle: 'aaa',
+      telegramHandle: null,
+      discordUrl: null,
+      farcasterUrl: null,
+      description: 'A token.',
+      categories: ['Meme'],
+      coingeckoCoinId: null,
+      gtVerified: true,
+    };
+    const next = run('2026-12-14T00:00:00Z', { AAA1: ['A', 72] });
+    store.saveRun({
+      ...next,
+      entries: next.entries.map((entry) => ({ ...entry, metadata })),
+    });
+    store.recordLogos([
+      { address: 'AAA1-mint', imageUrl: 'https://coin-images.coingecko.com/other.png' },
+      { address: 'BEE-mint', imageUrl: 'https://coin-images.coingecko.com/bee.png' },
+      { address: 'SEA-mint', imageUrl: null },
+      { address: 'unknown-mint', imageUrl: 'https://coin-images.coingecko.com/x.png' },
+    ]);
+
+    expect(store.tokenHistory('AAA1-mint')[0]?.metadata).toStrictEqual(metadata);
+    expect(
+      store.initialRatings().map((token) => [token.symbol, token.metadata?.imageUrl]),
+    ).toStrictEqual([
+      ['AAA1', metadata.imageUrl],
+      ['BEE', 'https://coin-images.coingecko.com/bee.png'],
+      ['SEA', undefined],
+    ]);
+    expect(store.ratingActions().find((action) => action.symbol === 'AAA1')?.imageUrl).toBe(
+      metadata.imageUrl,
+    );
+  });
+
   it('replaces the attestations with those of the latest run', () => {
     const written = { cluster: 'devnet', credential: 'cred', schema: 'schema' };
     store.replaceAttestations(1, {

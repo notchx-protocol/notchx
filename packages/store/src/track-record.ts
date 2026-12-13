@@ -39,6 +39,7 @@ export interface TrackedToken {
   readonly address: string;
   readonly name: string;
   readonly symbol: string;
+  readonly imageUrl: string | null;
   readonly initial: {
     readonly runId: number;
     readonly asOf: string;
@@ -143,6 +144,7 @@ function trackToken(
     address: rating.address,
     name: rating.name,
     symbol: rating.symbol,
+    imageUrl: rating.metadata?.imageUrl ?? null,
     initial: {
       runId: rating.runId,
       asOf: rating.asOf,

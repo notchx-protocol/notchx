@@ -18,10 +18,27 @@ export interface TokenIdentity {
   readonly symbol: string;
 }
 
+/** Token metadata from GeckoTerminal. Unvetted unless `gtVerified`; links are https only. */
+export interface TokenMetadata {
+  readonly imageUrl: string | null;
+  readonly largeImageUrl: string | null;
+  readonly websites: readonly string[];
+  readonly twitterHandle: string | null;
+  readonly telegramHandle: string | null;
+  readonly discordUrl: string | null;
+  readonly farcasterUrl: string | null;
+  readonly description: string | null;
+  readonly categories: readonly string[];
+  readonly coingeckoCoinId: string | null;
+  readonly gtVerified: boolean;
+}
+
 export interface RatingEntry {
   readonly token: TokenIdentity;
   readonly rating: Rating;
   readonly market: MarketSnapshot;
+  /** Not part of the committed payload. */
+  readonly metadata?: TokenMetadata;
 }
 
 export interface NewRun {
@@ -51,6 +68,7 @@ export interface RatedToken extends TokenIdentity {
   readonly score: number;
   readonly rating: Rating;
   readonly market: MarketSnapshot;
+  readonly metadata: TokenMetadata | null;
 }
 
 export type RatingActionKind = 'initial' | 'upgrade' | 'downgrade';
@@ -62,6 +80,7 @@ export interface RatingAction extends TokenIdentity {
   readonly grade: Grade;
   readonly previousGrade: Grade | null;
   readonly score: number;
+  readonly imageUrl: string | null;
 }
 
 export interface RunRecord {
