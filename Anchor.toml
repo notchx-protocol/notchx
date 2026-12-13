@@ -5,7 +5,7 @@ resolution = true
 skip-lint = false
 
 [programs.devnet]
-notchx_bounty = "Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx"
+notchx_receipts = "Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx"
 
 [provider]
 cluster = "devnet"

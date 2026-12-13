@@ -9,6 +9,7 @@ const COLUMNS = [
       { href: '/', label: 'Latest grades' },
       { href: '/actions', label: 'Rating actions' },
       { href: '/track-record', label: 'Track record' },
+      { href: '/callers', label: 'Callers' },
     ],
   },
   {

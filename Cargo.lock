@@ -1817,7 +1817,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "notchx-bounty"
+name = "notchx-receipts"
 version = "0.1.0"
 dependencies = [
  "anchor-lang",

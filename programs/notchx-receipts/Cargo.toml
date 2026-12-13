@@ -1,13 +1,13 @@
 [package]
-name = "notchx-bounty"
+name = "notchx-receipts"
 version = "0.1.0"
-description = "Escrow that pays a token team once its mint shows a fix"
+description = "Permanent, public token calls stamped with the NotchX grade of the day"
 edition.workspace = true
 rust-version.workspace = true
 
 [lib]
 crate-type = ["cdylib", "lib"]
-name = "notchx_bounty"
+name = "notchx_receipts"
 
 [features]
 default = []
@@ -20,7 +20,7 @@ custom-heap = []
 custom-panic = []
 
 [dependencies]
-anchor-lang = { version = "1.2.1", features = ["init-if-needed"] }
+anchor-lang = "1.2.1"
 
 [dev-dependencies]
 # litesvm 0.17+ pulls agave 4.3+, which needs rustc 1.97; the solana-* crates match litesvm.
