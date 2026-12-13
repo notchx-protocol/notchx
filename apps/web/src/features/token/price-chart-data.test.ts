@@ -1,43 +1,65 @@
 import { describe, expect, it } from 'vitest';
 
-import { priceChartData } from './price-chart-data.ts';
+import { chartGeometry, niceTicks, priceSummary } from './price-chart-data.ts';
 
-const at = (hours: number) => new Date(Date.UTC(2026, 11, 12) + hours * 3_600_000).toISOString();
+const HOUR = 3_600_000;
+const start = Date.UTC(2026, 11, 12);
+const at = (hours: number) => new Date(start + hours * HOUR).toISOString();
 
-describe('priceChartData', () => {
-  it('scales prices into the box and colors bands by the grade held in each run', () => {
-    const data = priceChartData(
-      [
-        { runId: 1, observedAt: at(0), priceUsd: 1 },
-        { runId: 2, observedAt: at(1), priceUsd: 0.5 },
-        { runId: 3, observedAt: at(2), priceUsd: 2 },
-      ],
-      [
-        { runId: 2, asOf: at(1), grade: 'BB', score: 55 },
-        { runId: 1, asOf: at(0), grade: 'A', score: 72 },
-      ],
-      100,
-      50,
-    );
-
-    expect(data?.bands).toStrictEqual([
-      { x: 0, width: 50, grade: 'A' },
-      { x: 50, width: 50, grade: 'BB' },
+describe('niceTicks', () => {
+  it('covers the data with round steps', () => {
+    expect(niceTicks(0.52, 1.93)).toStrictEqual([0.5, 1, 1.5, 2]);
+    expect(niceTicks(0.001389, 0.001461)).toStrictEqual([
+      0.00138, 0.0014, 0.00142, 0.00144, 0.00146, 0.00148,
     ]);
-    expect(data?.path.startsWith('M0.0,')).toBe(true);
-    expect(data?.path.split(' ')).toHaveLength(3);
-    expect(data?.area.endsWith(' Z')).toBe(true);
-    expect(data?.changePercent).toBeCloseTo(100);
-    expect(data?.worstFallPercent).toBeCloseTo(-50);
   });
 
-  it('marks runs after the token left the universe and needs two prices', () => {
-    const prices = [
-      { runId: 1, observedAt: at(0), priceUsd: 1 },
-      { runId: 2, observedAt: at(1), priceUsd: 1 },
-    ];
+  it('opens a flat series around its value', () => {
+    expect(niceTicks(5, 5).length).toBeGreaterThan(1);
+  });
+});
 
-    expect(priceChartData(prices, [], 100, 50)?.bands[0]?.grade).toBeNull();
-    expect(priceChartData(prices.slice(0, 1), [], 100, 50)).toBeNull();
+describe('chartGeometry', () => {
+  const series = [
+    { t: start, value: 1 },
+    { t: start + HOUR, value: 0.5 },
+    { t: start + 2 * HOUR, value: 2 },
+  ];
+
+  it('scales points into the box on round gridlines', () => {
+    const geometry = chartGeometry(series, 100, 50);
+
+    expect(geometry?.points.map((point) => point.x)).toStrictEqual([0, 50, 100]);
+    expect(geometry?.points.map((point) => Math.round(point.y))).toStrictEqual([33, 50, 0]);
+    expect(geometry?.yTicks.map((tick) => tick.value)).toStrictEqual([0.5, 1, 1.5, 2]);
+    expect(geometry?.line.startsWith('M0.0,33.3 C')).toBe(true);
+    expect(geometry?.area.endsWith('L100,50 L0,50 Z')).toBe(true);
+    expect(geometry?.average.value).toBeCloseTo(7 / 6);
+  });
+
+  it('puts time ticks on whole hours and honors a fixed domain', () => {
+    const geometry = chartGeometry(series, 100, 50, [0, 100]);
+
+    expect(geometry?.xStep).toBe(HOUR);
+    expect(geometry?.xTicks.map((tick) => tick.x)).toStrictEqual([0, 50, 100]);
+    expect(geometry?.yTicks.map((tick) => tick.value)).toStrictEqual([0, 25, 50, 75, 100]);
+    expect(geometry?.points[2]?.y).toBeCloseTo(49);
+  });
+
+  it('needs two points', () => {
+    expect(chartGeometry(series.slice(0, 1), 100, 50)).toBeNull();
+  });
+});
+
+describe('priceSummary', () => {
+  it('reports the change and the worst fall since the first price', () => {
+    const summary = priceSummary([
+      { runId: 1, observedAt: at(0), priceUsd: 1 },
+      { runId: 2, observedAt: at(1), priceUsd: 0.5 },
+      { runId: 3, observedAt: at(2), priceUsd: 2 },
+    ]);
+
+    expect(summary?.changePercent).toBeCloseTo(100);
+    expect(summary?.worstFallPercent).toBeCloseTo(-50);
   });
 });
