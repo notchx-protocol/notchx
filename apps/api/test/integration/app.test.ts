@@ -183,6 +183,33 @@ describe('api', () => {
     });
   });
 
+  it('links each token to its attestation on Solana', async () => {
+    saveRun(store, true);
+
+    await expect(getJson(`/v1/ratings/${MINT}`)).resolves.toMatchObject({
+      body: { attestation: null },
+    });
+
+    store.replaceAttestations(1, {
+      cluster: 'devnet',
+      credential: 'cred',
+      schema: 'schema',
+      attested: [{ tokenAddress: MINT, address: 'att', signature: 'sig' }],
+    });
+
+    await expect(getJson(`/v1/ratings/${MINT}`)).resolves.toMatchObject({
+      body: { attestation: { address: 'att', runId: 1, credential: 'cred', schema: 'schema' } },
+    });
+    await expect(getJson('/v1/attestations')).resolves.toMatchObject({
+      body: {
+        cluster: 'devnet',
+        credential: 'cred',
+        schema: 'schema',
+        attestations: [{ tokenAddress: MINT, address: 'att', runId: 1, signature: 'sig' }],
+      },
+    });
+  });
+
   it('publishes rating actions as an Atom feed', async () => {
     saveRun(store, true);
 
