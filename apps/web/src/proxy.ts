@@ -4,10 +4,9 @@ import { env } from '@/env';
 
 import type { NextRequest } from 'next/server';
 
+const API_ORIGIN = new URL(env.NOTCHX_PUBLIC_API_URL).origin;
 /** Origins the browser may call: the API (run payloads) and Solana RPC (commitments). */
-const CONNECT_SOURCES = [env.NOTCHX_PUBLIC_API_URL, env.SOLANA_RPC_URL]
-  .map((url) => new URL(url).origin)
-  .join(' ');
+const CONNECT_SOURCES = `${API_ORIGIN} ${new URL(env.SOLANA_RPC_URL).origin}`;
 
 function contentSecurityPolicy(nonce: string): string {
   const isDevelopment = env.NODE_ENV === 'development';
@@ -15,7 +14,8 @@ function contentSecurityPolicy(nonce: string): string {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ''}`,
     `style-src 'self' 'nonce-${nonce}'`,
-    "img-src 'self' data: blob:",
+    // The API serves grade badges, previewed on token pages.
+    `img-src 'self' data: blob: ${API_ORIGIN}`,
     "font-src 'self'",
     `connect-src 'self' ${CONNECT_SOURCES}`,
     "object-src 'none'",
