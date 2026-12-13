@@ -28,8 +28,8 @@ const POST = [223, 96, 234, 236, 158, 106, 145, 94];
 
 /** Discriminator, mint, caller, grade, run id, posting time and bump. */
 export const RECEIPT_SIZE = 8 + 32 + 32 + 1 + 4 + 8 + 1;
-export const MINT_OFFSET = 8;
-export const CALLER_OFFSET = 40;
+const MINT_OFFSET = 8;
+const CALLER_OFFSET = 40;
 
 /** A wallet's permanent call on a token, stamped with the token's grade at the time. */
 export interface Receipt {

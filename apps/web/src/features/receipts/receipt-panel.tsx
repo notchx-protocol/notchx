@@ -77,8 +77,10 @@ export function ReceiptPanel({
   const [connection, setConnection] = useState<Connection>();
   const [notice, setNotice] = useState<Notice>();
   const [isBusy, setIsBusy] = useState(false);
+  /** Wallets that posted here, before the server's list catches up. */
+  const [postedBy, setPostedBy] = useState<readonly string[]>([]);
   const caller = connection?.account.address;
-  const hasPosted = caller !== undefined && (callers ?? []).includes(caller);
+  const hasPosted = caller !== undefined && [...(callers ?? []), ...postedBy].includes(caller);
   const shareText = `I called $${symbol} at NotchX grade ${grade}. The receipt is on Solana: no edits, no deletes.`;
 
   async function connectTo(wallet: SigningWallet) {
@@ -103,6 +105,7 @@ export function ReceiptPanel({
       });
       const signature = await signAndSend(current, rpcUrl, [instruction]);
       setNotice({ isError: false, text: `Receipt posted at ${grade}.`, signature });
+      setPostedBy((wallets) => [...wallets, owner]);
       router.refresh();
     } catch (error) {
       setNotice({ isError: true, text: describeError(error) });
@@ -167,8 +170,8 @@ export function ReceiptPanel({
           <GradeBadge grade={grade} />
         </p>
         <p className="mt-3 text-[13px] leading-5 text-white/65">
-          A public call on Solana, stamped with the token’s NotchX grade right now. Nobody can edit
-          or delete it, so a caller’s misses stay next to their hits.
+          A public call on Solana, stamped with the token’s NotchX grade right now. The program has
+          no way to edit or delete it, so a caller’s misses stay next to their hits.
         </p>
       </div>
 
@@ -176,7 +179,7 @@ export function ReceiptPanel({
         <dl className="divide-y divide-white/[0.06]">
           <Row label="Grade on Solana">{isAttested ? grade : 'None live'}</Row>
           <Row label={`Receipts on ${symbol}`}>{callers?.length ?? '—'}</Row>
-          <Row label="Change counts from">The next hourly price</Row>
+          <Row label="Change counts from">An hourly price 5+ min later</Row>
           <Row label="Cost">≈0.0015 devnet SOL rent</Row>
         </dl>
       </div>
