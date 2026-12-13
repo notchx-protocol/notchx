@@ -6,6 +6,7 @@ import { PercentChange } from '@/components/percent-change';
 import { TokenLogo } from '@/components/token-logo';
 import { formatUsd } from '@/lib/format';
 import { gradeChange, gradeRank, riskBand } from '@/lib/grades';
+import { sameTicker } from '@/lib/same-ticker';
 import type { RatedToken } from '@notchx/store';
 
 import { RatingChange } from './rating-change.tsx';
@@ -58,6 +59,14 @@ export function RatingsTable({ ratings }: { readonly ratings: readonly RatedToke
               {token.symbol}
               <span className="ml-1.5 text-white/50">{token.name}</span>
             </span>
+            {sameTicker(ratings, token).length > 0 && (
+              <span
+                className="chip"
+                title="Another rated token uses this ticker. Copycats reuse tickers, so check the address."
+              >
+                Shared ticker
+              </span>
+            )}
           </Link>
         </th>
         <td>
