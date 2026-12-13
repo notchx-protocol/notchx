@@ -2,7 +2,7 @@ import 'server-only';
 
 import { env } from '@/env';
 import type { Grade } from '@notchx/grading';
-import type { RatedToken, RatingAction } from '@notchx/store';
+import type { RatedToken, RatingAction, TrackRecord } from '@notchx/store';
 
 export interface Meta {
   readonly source: string;
@@ -88,4 +88,8 @@ export async function getRun(id: number) {
 
 export async function getMethodology() {
   return get<{ methodology: Methodology }>('/v1/methodology');
+}
+
+export async function getTrackRecord() {
+  return get<{ meta: Meta; trackRecord: TrackRecord }>('/v1/track-record');
 }
