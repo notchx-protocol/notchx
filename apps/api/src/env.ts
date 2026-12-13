@@ -14,6 +14,10 @@ const optionalText = z
 const schema = z.object({
   DATABASE_PATH: optionalText.transform((value) => value ?? path.join(REPO_ROOT, 'data/notchx.db')),
   PORT: z.coerce.number().int().min(1).max(65_535).default(8787),
+  /** The first run the track record counts; earlier runs can be excluded as test runs. */
+  TRACK_RECORD_FROM_RUN: optionalText
+    .transform((value) => (value === undefined ? 1 : Number(value)))
+    .pipe(z.number().int().min(1)),
   /** Comma-separated browser origins allowed to call the API. */
   CORS_ORIGINS: z
     .string()
