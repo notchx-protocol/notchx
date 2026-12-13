@@ -1,4 +1,4 @@
-import type { CoingeckoClient } from '@notchx/coingecko';
+import type { CoingeckoClient, TokenPrice } from '@notchx/coingecko';
 import { METHODOLOGY_VERSION } from '@notchx/grading';
 import type { PriceQuote, RatingEntry, Store } from '@notchx/store';
 
@@ -51,9 +51,11 @@ async function observeOthers(
   try {
     const quotes = await options.client.getTokenPrices(NETWORK, [...others]);
     const usable = quotes.filter(
-      (quote): quote is PriceQuote => quote.priceUsd !== null && others.has(quote.address),
+      (quote): quote is TokenPrice & PriceQuote =>
+        quote.priceUsd !== null && others.has(quote.address),
     );
     options.store.recordPrices(runId, asOf, usable);
+    options.store.recordLogos(quotes.filter((quote) => others.has(quote.address)));
     return usable.length;
   } catch (error) {
     log('warn', 'Could not price tokens outside the run', { runId, ...errorFields(error) });

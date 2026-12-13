@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { GradeBadge } from '@/components/grade-badge';
+import { TokenLogo } from '@/components/token-logo';
 import { formatHours, shortAddress } from '@/lib/format';
 import type { TrackedToken } from '@notchx/store';
 
@@ -43,11 +44,14 @@ export function TrackedTokensTable({
               <th scope="row" className="px-4 py-3 font-normal">
                 <Link
                   href={`/token/${token.address}`}
-                  className="group block rounded focus-visible:outline-2 focus-visible:outline-white"
+                  className="group flex items-center gap-3 rounded focus-visible:outline-2 focus-visible:outline-white"
                 >
-                  <span className="font-semibold group-hover:underline">{token.symbol}</span>
-                  <span className="block font-mono text-xs text-zinc-600">
-                    {shortAddress(token.address)}
+                  <TokenLogo src={token.imageUrl} symbol={token.symbol} size="md" />
+                  <span>
+                    <span className="font-semibold group-hover:underline">{token.symbol}</span>
+                    <span className="block font-mono text-xs text-zinc-600">
+                      {shortAddress(token.address)}
+                    </span>
                   </span>
                 </Link>
               </th>

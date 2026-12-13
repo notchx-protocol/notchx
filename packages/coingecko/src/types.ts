@@ -20,6 +20,17 @@ export interface TokenInfo {
   readonly symbol: string;
   readonly decimals: number | null;
   readonly coingeckoCoinId: string | null;
+  /** Logos, from Coingecko's image hosts only: small for lists, large for headers. */
+  readonly imageUrl: string | null;
+  readonly largeImageUrl: string | null;
+  /** http(s) URLs only. */
+  readonly websites: readonly string[];
+  readonly twitterHandle: string | null;
+  readonly telegramHandle: string | null;
+  readonly discordUrl: string | null;
+  readonly farcasterUrl: string | null;
+  readonly description: string | null;
+  readonly categories: readonly string[];
   /** GeckoTerminal trust score, 0–100. */
   readonly gtScore: number | null;
   readonly gtScoreDetails: GtScoreDetails | null;
@@ -61,6 +72,7 @@ export interface TokenPool {
 export interface TokenPrice {
   readonly address: string;
   readonly priceUsd: number | null;
+  readonly imageUrl: string | null;
 }
 
 /** A pool from the megafilter, with the Coingecko coin ID of its base token if it has one. */

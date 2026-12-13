@@ -14,6 +14,7 @@ const ACTION: RatingAction = {
   grade: 'BBB',
   previousGrade: 'A',
   score: 64.25,
+  imageUrl: null,
 };
 
 describe('xmlText', () => {

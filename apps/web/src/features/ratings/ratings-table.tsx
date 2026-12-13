@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { GradeBadge } from '@/components/grade-badge';
+import { TokenLogo } from '@/components/token-logo';
 import { formatPercent, formatUsd, shortAddress } from '@/lib/format';
 import type { RatedToken } from '@notchx/store';
 
@@ -39,12 +40,19 @@ export function RatingsTable({ ratings }: { readonly ratings: readonly RatedToke
               <th scope="row" className="px-4 py-3 font-normal">
                 <Link
                   href={`/token/${token.address}`}
-                  className="group block rounded focus-visible:outline-2 focus-visible:outline-white"
+                  className="group flex items-center gap-3 rounded focus-visible:outline-2 focus-visible:outline-white"
                 >
-                  <span className="font-semibold group-hover:underline">{token.symbol}</span>
-                  <span className="ml-2 text-zinc-500">{token.name}</span>
-                  <span className="block font-mono text-xs text-zinc-600">
-                    {shortAddress(token.address)}
+                  <TokenLogo
+                    src={token.metadata?.imageUrl ?? null}
+                    symbol={token.symbol}
+                    size="md"
+                  />
+                  <span>
+                    <span className="font-semibold group-hover:underline">{token.symbol}</span>
+                    <span className="ml-2 text-zinc-500">{token.name}</span>
+                    <span className="block font-mono text-xs text-zinc-600">
+                      {shortAddress(token.address)}
+                    </span>
                   </span>
                 </Link>
               </th>

@@ -6,19 +6,48 @@ export const alt = 'NotchX risk grade';
 
 export const contentType = 'image/png';
 
+/** Formats the share image renderer reads; anything else is skipped rather than failing it. */
+const LOGO_TYPES = new Set(['image/png', 'image/jpeg']);
+const LOGO_MAX_BYTES = 512 * 1024;
+
+/** The logo as a data URL, or null if it cannot be fetched quickly as a small PNG or JPEG. */
+async function logoDataUrl(url: string | null): Promise<string | null> {
+  if (url === null) {
+    return null;
+  }
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(3000) });
+    const type = response.headers.get('content-type')?.split(';', 1)[0] ?? '';
+    if (!response.ok || !LOGO_TYPES.has(type)) {
+      return null;
+    }
+    const bytes = Buffer.from(await response.arrayBuffer());
+    return bytes.length > LOGO_MAX_BYTES ? null : `data:${type};base64,${bytes.toString('base64')}`;
+  } catch {
+    return null;
+  }
+}
+
 export default async function Image({ params }: { readonly params: Promise<{ address: string }> }) {
   const { address } = await params;
   const data = await getToken(address);
   if (data === undefined) {
     return shareImage(<div style={{ display: 'flex', fontSize: 64 }}>Token not rated</div>);
   }
-  const { symbol, name, grade, score } = data.rating;
+  const { symbol, name, grade, score, metadata } = data.rating;
   const color = GRADE_HEX[gradeTone(grade)];
+  const logo = await logoDataUrl(metadata?.largeImageUrl ?? metadata?.imageUrl ?? null);
 
   return shareImage(
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 680 }}>
-        <div style={{ fontSize: 88, fontWeight: 700 }}>{symbol}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
+          {logo !== null && (
+            // eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain img.
+            <img src={logo} width={104} height={104} alt="" style={{ borderRadius: 52 }} />
+          )}
+          <div style={{ fontSize: 88, fontWeight: 700 }}>{symbol}</div>
+        </div>
         <div style={{ fontSize: 34, color: '#a1a1aa' }}>{name}</div>
         <div style={{ fontSize: 30, color: '#a1a1aa' }}>{`Score ${score.toFixed(1)} / 100`}</div>
       </div>

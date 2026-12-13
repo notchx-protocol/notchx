@@ -41,6 +41,7 @@ function rated(symbol: string, grade: Grade, score: number, runId = 1, hours = 0
       mainPoolAddress: null,
       dexId: null,
     },
+    metadata: null,
   };
 }
 

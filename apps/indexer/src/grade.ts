@@ -33,6 +33,19 @@ export async function gradeToken(
 
   return {
     token: { address, name: token.name, symbol: token.symbol },
+    metadata: {
+      imageUrl: token.imageUrl,
+      largeImageUrl: token.largeImageUrl,
+      websites: token.websites,
+      twitterHandle: token.twitterHandle,
+      telegramHandle: token.telegramHandle,
+      discordUrl: token.discordUrl,
+      farcasterUrl: token.farcasterUrl,
+      description: token.description,
+      categories: token.categories,
+      coingeckoCoinId: token.coingeckoCoinId,
+      gtVerified: token.gtVerified,
+    },
     rating: rateToken({ token, pools, candles, asOf }),
     market: {
       priceUsd: main?.baseTokenPriceUsd ?? null,

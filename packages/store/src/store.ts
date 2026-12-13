@@ -8,6 +8,7 @@ import type {
   GradeMix,
   NewAttestations,
   StoredAttestation,
+  TokenMetadata,
   MarketSnapshot,
   NewRun,
   PriceObservation,
@@ -68,12 +69,20 @@ const SCHEMA = `
     credential TEXT NOT NULL,
     schema_address TEXT NOT NULL
   );
-  -- Every rating with the grade of the same token's previous rating.
-  CREATE VIEW IF NOT EXISTS ratings_with_previous AS
-    SELECT r.*, t.name, t.symbol,
+  -- Each token's latest metadata from GeckoTerminal: logo, links, description, categories.
+  CREATE TABLE IF NOT EXISTS token_metadata (
+    token_address TEXT PRIMARY KEY REFERENCES tokens (address),
+    metadata_json TEXT NOT NULL
+  );
+  -- Every rating with the grade of the same token's previous rating. Recreated on every open,
+  -- so a changed definition reaches existing databases.
+  DROP VIEW IF EXISTS ratings_with_previous;
+  CREATE VIEW ratings_with_previous AS
+    SELECT r.*, t.name, t.symbol, m.metadata_json,
       LAG(r.grade) OVER (PARTITION BY r.token_address ORDER BY r.as_of, r.id) AS previous_grade,
       ROW_NUMBER() OVER (PARTITION BY r.token_address ORDER BY r.as_of DESC, r.id DESC) AS recency
-    FROM ratings r JOIN tokens t ON t.address = r.token_address;
+    FROM ratings r JOIN tokens t ON t.address = r.token_address
+    LEFT JOIN token_metadata m ON m.token_address = r.token_address;
 `;
 
 /** Rated tokens' prices come from their rating's market snapshot. Run IDs from `?` up. */
@@ -103,6 +112,29 @@ function toRatedToken(row: Row): RatedToken {
     score: Number(row.score),
     rating: JSON.parse(text(row, 'rating_json')) as Rating,
     market: JSON.parse(text(row, 'market_json')) as MarketSnapshot,
+    metadata: metadataOf(row),
+  };
+}
+
+function metadataOf(row: Row): TokenMetadata | null {
+  const json = optionalText(row, 'metadata_json');
+  return json === null ? null : (JSON.parse(json) as TokenMetadata);
+}
+
+/** Metadata that knows only a logo, for tokens priced after they left the universe. */
+function logoOnly(imageUrl: string): TokenMetadata {
+  return {
+    imageUrl,
+    largeImageUrl: null,
+    websites: [],
+    twitterHandle: null,
+    telegramHandle: null,
+    discordUrl: null,
+    farcasterUrl: null,
+    description: null,
+    categories: [],
+    coingeckoCoinId: null,
+    gtVerified: false,
   };
 }
 
@@ -123,6 +155,7 @@ function toRatingAction(row: Row): RatingAction {
     grade,
     previousGrade,
     score: Number(row.score),
+    imageUrl: metadataOf(row)?.imageUrl ?? null,
   };
 }
 
@@ -172,6 +205,8 @@ export interface Store {
   gradeMix(runs: number, fromRunId?: number): GradeMix[];
   /** First ratings and grade changes, newest first. */
   ratingActions(limit?: number): RatingAction[];
+  /** Saves logos of tokens that have no metadata yet; full metadata comes with a rating. */
+  recordLogos(logos: readonly { address: string; imageUrl: string | null }[]): void;
   /** Replaces every attestation with the ones a run just wrote. */
   replaceAttestations(runId: number, written: NewAttestations): void;
   attestations(): StoredAttestation[];
@@ -197,6 +232,10 @@ export function openStore(path: string): Store {
     `INSERT INTO tokens (address, name, symbol) VALUES (?, ?, ?)
      ON CONFLICT (address) DO UPDATE SET name = excluded.name, symbol = excluded.symbol`,
   );
+  const upsertMetadata = database.prepare(
+    `INSERT INTO token_metadata (token_address, metadata_json) VALUES (?, ?)
+     ON CONFLICT (token_address) DO UPDATE SET metadata_json = excluded.metadata_json`,
+  );
   const insertRating = database.prepare(
     `INSERT INTO ratings (run_id, token_address, as_of, grade, score, rating_json, market_json)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -215,8 +254,11 @@ export function openStore(path: string): Store {
           run.payloadSha256,
         );
         const runId = Number(lastInsertRowid);
-        for (const { token, rating, market } of run.entries) {
+        for (const { token, rating, market, metadata } of run.entries) {
           upsertToken.run(token.address, token.name, token.symbol);
+          if (metadata !== undefined) {
+            upsertMetadata.run(token.address, JSON.stringify(metadata));
+          }
           insertRating.run(
             runId,
             token.address,
@@ -298,6 +340,18 @@ export function openStore(path: string): Store {
       } catch (error) {
         database.exec('ROLLBACK');
         throw error;
+      }
+    },
+
+    recordLogos(logos) {
+      const insert = database.prepare(
+        `INSERT OR IGNORE INTO token_metadata (token_address, metadata_json)
+         SELECT address, ? FROM tokens WHERE address = ?`,
+      );
+      for (const { address, imageUrl } of logos) {
+        if (imageUrl !== null) {
+          insert.run(JSON.stringify(logoOnly(imageUrl)), address);
+        }
       }
     },
 

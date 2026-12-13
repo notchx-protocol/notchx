@@ -14,9 +14,16 @@ describe('recorded coingecko payloads', () => {
     expect(tokenInfoSchema.parse(tokenInfo)).toMatchInlineSnapshot(`
       {
         "address": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "categories": [
+          "Bonk Flippers",
+          "Charms Character",
+        ],
         "coingeckoCoinId": "bonk",
         "decimals": 5,
+        "description": "Bonk is a dog-themed memecoin on the Solana blockchain.",
         "developerHoldingPercent": 0,
+        "discordUrl": "https://discord.gg/ubqvDDFUhf",
+        "farcasterUrl": null,
         "freezeAuthority": "revoked",
         "gtScore": 59.32028571428572,
         "gtScoreDetails": {
@@ -30,10 +37,17 @@ describe('recorded coingecko payloads', () => {
         "holderCount": 1015303,
         "holdersUpdatedAt": "2026-12-12T16:50:18Z",
         "honeypot": "unknown",
+        "imageUrl": "https://coin-images.coingecko.com/coins/images/28600/small/bonk.jpg?1696527587",
+        "largeImageUrl": "https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587",
         "mintAuthority": "revoked",
         "name": "Bonk",
         "symbol": "Bonk",
+        "telegramHandle": null,
         "top10HolderPercent": 40.3815,
+        "twitterHandle": "bonk_inu",
+        "websites": [
+          "https://www.bonkcoin.com/",
+        ],
       }
     `);
   });

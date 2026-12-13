@@ -69,12 +69,67 @@ const holders = z.object({
   last_updated: z.string().nullish(),
 });
 
+// Token metadata is unvetted unless the token is GT Verified, so links and logos are filtered.
+
+/** Hosts Coingecko serves token logos from. Others could track visitors or serve anything. */
+const IMAGE_HOSTS = new Set([
+  'coin-images.coingecko.com',
+  'assets.coingecko.com',
+  'assets.geckoterminal.com',
+]);
+const HANDLE = /^\w{1,64}$/;
+const DESCRIPTION_MAX_LENGTH = 2000;
+
+/** An https logo URL on a Coingecko image host, or null. */
+export function safeImageUrl(value: string | null | undefined): string | null {
+  const url = URL.parse(value?.trim() ?? '');
+  return url?.protocol === 'https:' && IMAGE_HOSTS.has(url.hostname) ? url.href : null;
+}
+
+/** An https URL, or null: no `javascript:`, plain http or other schemes reach an `href`. */
+export function safeLinkUrl(value: string | null | undefined): string | null {
+  const url = URL.parse(value?.trim() ?? '');
+  return url?.protocol === 'https:' ? url.href : null;
+}
+
+/** A bare X or Telegram handle, also from `@name` or a profile URL's last segment, or null. */
+export function safeHandle(value: string | null | undefined): string | null {
+  const handle = value
+    ?.trim()
+    .split('/')
+    .findLast((part) => part !== '')
+    ?.replace(/^@/, '');
+  return handle !== undefined && HANDLE.test(handle) ? handle : null;
+}
+
+function safeDescription(value: string | null | undefined): string | null {
+  const description = value?.trim();
+  return description === undefined || description === ''
+    ? null
+    : description.slice(0, DESCRIPTION_MAX_LENGTH);
+}
+
+const imageSizes = z.object({
+  thumb: z.string().nullish(),
+  small: z.string().nullish(),
+  large: z.string().nullish(),
+});
+
 const tokenAttributes = z.object({
   address: z.string(),
   name: z.string(),
   symbol: z.string(),
   decimals: z.number().int().nullish(),
   coingecko_coin_id: z.string().nullish(),
+  image_url: z.string().nullish(),
+  image: imageSizes.nullish(),
+  websites: z.array(z.string()).nullish(),
+  twitter_handle: z.string().nullish(),
+  telegram_handle: z.string().nullish(),
+  discord_url: z.string().nullish(),
+  farcaster_url: z.string().nullish(),
+  description: z.string().nullish(),
+  categories: z.array(z.string()).nullish(),
   gt_score: z.number().nullish(),
   gt_score_details: gtScoreDetails.nullish(),
   gt_verified: z.boolean().nullish(),
@@ -92,6 +147,15 @@ function toTokenInfo(attributes: z.output<typeof tokenAttributes>): TokenInfo {
     symbol: attributes.symbol,
     decimals: attributes.decimals ?? null,
     coingeckoCoinId: attributes.coingecko_coin_id ?? null,
+    imageUrl: safeImageUrl(attributes.image?.small ?? attributes.image_url),
+    largeImageUrl: safeImageUrl(attributes.image?.large ?? attributes.image_url),
+    websites: (attributes.websites ?? []).flatMap((website) => safeLinkUrl(website) ?? []),
+    twitterHandle: safeHandle(attributes.twitter_handle),
+    telegramHandle: safeHandle(attributes.telegram_handle),
+    discordUrl: safeLinkUrl(attributes.discord_url),
+    farcasterUrl: safeLinkUrl(attributes.farcaster_url),
+    description: safeDescription(attributes.description),
+    categories: attributes.categories ?? [],
     gtScore: attributes.gt_score ?? null,
     gtScoreDetails: attributes.gt_score_details ?? null,
     gtVerified: attributes.gt_verified ?? false,
@@ -192,13 +256,21 @@ export const screenedPoolsSchema = z
 // Token prices (tokens/multi)
 
 const tokenPrice = z.object({
-  attributes: z.object({ address: z.string(), price_usd: decimal }),
+  attributes: z.object({
+    address: z.string(),
+    price_usd: decimal,
+    image_url: z.string().nullish(),
+  }),
 });
 
 export const tokenPricesSchema = z
   .object({ data: z.array(tokenPrice) })
   .transform(({ data }): TokenPrice[] =>
-    data.map(({ attributes }) => ({ address: attributes.address, priceUsd: attributes.price_usd })),
+    data.map(({ attributes }) => ({
+      address: attributes.address,
+      priceUsd: attributes.price_usd,
+      imageUrl: safeImageUrl(attributes.image_url),
+    })),
   );
 
 // Coins

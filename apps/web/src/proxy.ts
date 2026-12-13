@@ -6,6 +6,14 @@ import type { NextRequest } from 'next/server';
 
 const API_ORIGIN = new URL(env.NOTCHX_PUBLIC_API_URL).origin;
 /** Origins the browser may call: the API (run payloads) and Solana RPC (commitments). */
+/** Token logos (Coingecko's image hosts) and the GeckoTerminal and CoinGecko link icons. */
+const IMAGE_SOURCES = [
+  'https://coin-images.coingecko.com',
+  'https://assets.coingecko.com',
+  'https://assets.geckoterminal.com',
+  'https://www.geckoterminal.com',
+  'https://www.coingecko.com',
+].join(' ');
 const CONNECT_SOURCES = `${API_ORIGIN} ${new URL(env.SOLANA_RPC_URL).origin}`;
 
 function contentSecurityPolicy(nonce: string): string {
@@ -15,7 +23,7 @@ function contentSecurityPolicy(nonce: string): string {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ''}`,
     `style-src 'self' 'nonce-${nonce}'`,
     // The API serves grade badges, previewed on token pages.
-    `img-src 'self' data: blob: ${API_ORIGIN}`,
+    `img-src 'self' data: blob: ${API_ORIGIN} ${IMAGE_SOURCES}`,
     "font-src 'self'",
     `connect-src 'self' ${CONNECT_SOURCES}`,
     "object-src 'none'",

@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   decimal,
   ohlcvSchema,
+  safeHandle,
+  safeImageUrl,
+  safeLinkUrl,
   screenedPoolsSchema,
   tokenInfoSchema,
   tokenPoolsSchema,
@@ -52,6 +55,15 @@ describe('tokenInfoSchema', () => {
       symbol: 'TKN',
       decimals: null,
       coingeckoCoinId: null,
+      imageUrl: null,
+      largeImageUrl: null,
+      websites: [],
+      twitterHandle: null,
+      telegramHandle: null,
+      discordUrl: null,
+      farcasterUrl: null,
+      description: null,
+      categories: [],
       gtScore: null,
       gtScoreDetails: null,
       gtVerified: false,
@@ -63,6 +75,65 @@ describe('tokenInfoSchema', () => {
       honeypot: 'unknown',
       developerHoldingPercent: null,
     });
+  });
+});
+
+describe('token metadata', () => {
+  it('keeps safe logos, links and handles and drops the rest', () => {
+    const info = tokenInfoSchema.parse(
+      tokenResponse({
+        image_url: 'missing.png',
+        image: {
+          small: 'https://coin-images.coingecko.com/coins/images/1/small/a.png?1',
+          large: 'https://tracker.example/pixel.png',
+        },
+        websites: ['https://token.example', 'javascript:alert(1)', 'mailto:team@token.example'],
+        twitter_handle: '@token_x',
+        telegram_handle: 'https://t.me/token_chat',
+        discord_url: 'javascript:alert(1)',
+        farcaster_url: 'https://farcaster.xyz/token',
+        description: '  A token.  ',
+        categories: ['Pump Fun'],
+      }),
+    );
+
+    expect(info).toMatchObject({
+      imageUrl: 'https://coin-images.coingecko.com/coins/images/1/small/a.png?1',
+      largeImageUrl: null,
+      websites: ['https://token.example/'],
+      twitterHandle: 'token_x',
+      telegramHandle: 'token_chat',
+      discordUrl: null,
+      farcasterUrl: 'https://farcaster.xyz/token',
+      description: 'A token.',
+      categories: ['Pump Fun'],
+    });
+  });
+
+  it.each([
+    ['https://assets.geckoterminal.com/abc', 'https://assets.geckoterminal.com/abc'],
+    ['data:image/png;base64,AAAA', null],
+    ['https://coin-images.coingecko.com.evil.example/a.png', null],
+    [null, null],
+  ])('accepts %j as a logo: %j', (input, expected) => {
+    expect(safeImageUrl(input)).toBe(expected);
+  });
+
+  it.each([
+    ['token.example', null],
+    ['https://token.example/a', 'https://token.example/a'],
+    ['mailto:team@token.example', null],
+    ['data:text/html,x', null],
+  ])('accepts %j as a link: %j', (input, expected) => {
+    expect(safeLinkUrl(input)).toBe(expected);
+  });
+
+  it.each([
+    ['https://x.com/token/', 'token'],
+    ['bad handle', null],
+    ['', null],
+  ])('accepts %j as a handle: %j', (input, expected) => {
+    expect(safeHandle(input)).toBe(expected);
   });
 });
 
