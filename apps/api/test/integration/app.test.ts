@@ -162,6 +162,27 @@ describe('api', () => {
     expect(ratings.headers.get('cross-origin-resource-policy')).toBe('same-origin');
   });
 
+  it('serves token prices for charts and the grade mix of recent runs', async () => {
+    saveRun(store, true);
+    saveRun(store, false);
+
+    await expect(getJson(`/v1/ratings/${MINT}`)).resolves.toMatchObject({
+      body: {
+        prices: [
+          { runId: 1, priceUsd: 1 },
+          { runId: 2, priceUsd: 1 },
+        ],
+      },
+    });
+    await expect(getJson('/v1/grade-mix?runs=1')).resolves.toMatchObject({
+      body: { runs: [{ runId: 2, counts: { D: 1 } }] },
+    });
+    await expect(getJson('/v1/grade-mix?runs=0')).resolves.toMatchObject({
+      response: { status: 400 },
+      body: { error: 'invalid_runs' },
+    });
+  });
+
   it('publishes rating actions as an Atom feed', async () => {
     saveRun(store, true);
 

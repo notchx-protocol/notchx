@@ -1,13 +1,14 @@
 import Link from 'next/link';
 
 import { GradeDistribution } from '@/features/ratings/grade-distribution';
+import { GradeMixChart } from '@/features/ratings/grade-mix-chart';
 import { RatingsTable } from '@/features/ratings/ratings-table';
-import { getRatings } from '@/lib/api';
+import { getGradeMix, getRatings } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { isInvestmentGrade } from '@/lib/grades';
 
 export default async function RatingsPage() {
-  const data = await getRatings();
+  const [data, mix] = await Promise.all([getRatings(), getGradeMix(168)]);
   if (data === undefined || data.run === null) {
     return <p className="text-zinc-400">No ratings yet. The first run will appear here.</p>;
   }
@@ -53,6 +54,14 @@ export default async function RatingsPage() {
       </dl>
 
       <GradeDistribution grades={ratings.map((token) => token.grade)} />
+      {mix !== undefined && mix.runs.length > 1 && (
+        <section aria-labelledby="mix-heading" className="space-y-3">
+          <h2 id="mix-heading" className="text-sm font-medium text-zinc-400">
+            Grade mix by run, last {mix.runs.length} runs
+          </h2>
+          <GradeMixChart runs={mix.runs} />
+        </section>
+      )}
       <RatingsTable ratings={ratings} />
       <p className="text-xs text-zinc-500">{meta.source}.</p>
     </div>

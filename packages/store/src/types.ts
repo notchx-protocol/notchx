@@ -85,3 +85,10 @@ export interface PriceObservation extends PriceQuote {
   /** ISO timestamp of the run that observed the price. */
   readonly observedAt: string;
 }
+
+/** How many tokens held each grade in one run. */
+export interface GradeMix {
+  readonly runId: number;
+  readonly asOf: string;
+  readonly counts: Readonly<Partial<Record<Grade, number>>>;
+}
