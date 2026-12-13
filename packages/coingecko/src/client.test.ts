@@ -81,8 +81,8 @@ describe('createCoingeckoClient', () => {
     const prices = await clientWith(fetchMock).getTokenPrices('solana', addresses);
 
     expect(prices).toStrictEqual([
-      { address: 'Mint0', priceUsd: 0.5 },
-      { address: 'Mint50', priceUsd: null },
+      { address: 'Mint0', priceUsd: 0.5, imageUrl: null },
+      { address: 'Mint50', priceUsd: null, imageUrl: null },
     ]);
     expect(fetchMock.mock.calls[0]?.[0]).toHaveProperty(
       'href',

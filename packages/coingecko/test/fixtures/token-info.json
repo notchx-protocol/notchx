@@ -8,6 +8,19 @@
       "symbol": "Bonk",
       "decimals": 5,
       "coingecko_coin_id": "bonk",
+      "image_url": "https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587",
+      "image": {
+        "thumb": "https://coin-images.coingecko.com/coins/images/28600/thumb/bonk.jpg?1696527587",
+        "small": "https://coin-images.coingecko.com/coins/images/28600/small/bonk.jpg?1696527587",
+        "large": "https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587"
+      },
+      "websites": ["https://www.bonkcoin.com"],
+      "twitter_handle": "bonk_inu",
+      "telegram_handle": null,
+      "discord_url": "https://discord.gg/ubqvDDFUhf",
+      "farcaster_url": null,
+      "description": "Bonk is a dog-themed memecoin on the Solana blockchain.",
+      "categories": ["Bonk Flippers", "Charms Character"],
       "gt_score": 59.32028571428572,
       "gt_score_details": {
         "pool": 62.857,
