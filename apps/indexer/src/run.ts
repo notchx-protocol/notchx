@@ -7,6 +7,7 @@ import { gradeToken, NETWORK } from './grade.ts';
 import { errorFields, log } from './log.ts';
 import { buildPayload, memoText } from './payload.ts';
 
+import type { Attester } from './attest.ts';
 import type { Committer } from './commit.ts';
 
 export interface RunOptions {
@@ -16,6 +17,8 @@ export interface RunOptions {
   readonly cluster: string;
   /** Without a committer the run is saved but not committed on Solana. */
   readonly commit: Committer | undefined;
+  /** Without an attester, grades are not published as attestations. */
+  readonly attest: Attester | undefined;
   readonly now?: () => Date;
 }
 
@@ -27,6 +30,8 @@ export interface RunSummary {
   readonly observed: number;
   readonly sha256: string;
   readonly signature: string | null;
+  /** Grades published as attestations, or null when attestations are off or failed. */
+  readonly attested: number | null;
 }
 
 /**
@@ -53,6 +58,32 @@ async function observeOthers(
   } catch (error) {
     log('warn', 'Could not price tokens outside the run', { runId, ...errorFields(error) });
     return 0;
+  }
+}
+
+/** Publishes the run's grades as attestations. A failure here never fails the run. */
+async function attestGrades(
+  options: RunOptions,
+  run: { runId: number; asOf: string; sha256: string },
+  entries: readonly RatingEntry[],
+): Promise<number | null> {
+  if (options.attest === undefined) {
+    return null;
+  }
+  try {
+    const result = await options.attest(
+      { ...run, methodology: METHODOLOGY_VERSION },
+      entries.map(({ token, rating }) => ({
+        address: token.address,
+        grade: rating.grade,
+        score: rating.score,
+      })),
+    );
+    options.store.replaceAttestations(run.runId, { cluster: options.cluster, ...result });
+    return result.attested.length;
+  } catch (error) {
+    log('warn', 'Could not publish attestations', { runId: run.runId, ...errorFields(error) });
+    return null;
   }
 }
 
@@ -113,8 +144,11 @@ export async function runIndexer(options: RunOptions): Promise<RunSummary> {
     }
   }
 
+  const attested = await attestGrades(options, { runId, asOf, sha256 }, entries);
+
   return {
     runId,
+    attested,
     rated: entries.length,
     skipped: addresses.length - entries.length,
     observed,
