@@ -214,32 +214,27 @@ export function createAttester(connection: SolanaConnection, send: Sender): Atte
       }));
 
     const batches = chunks([...updates, ...closes], OPERATIONS_PER_TRANSACTION);
-    const results = await Promise.allSettled(
-      batches.map((batch) => send(batch.flatMap(({ instructions }) => instructions))),
-    );
     const attested: AttestationRecord[] = [];
     let closed = 0;
     let failed = 0;
-    for (const [index, result] of results.entries()) {
-      const batch = batches[index] ?? [];
-      if (result.status === 'rejected') {
+    for (const batch of batches) {
+      try {
+        // One at a time: public RPC nodes answer 429 to a burst of transactions.
+        // eslint-disable-next-line no-await-in-loop -- sequential on purpose, see above.
+        const signature = await send(batch.flatMap(({ instructions }) => instructions));
+        for (const { claim, attestation } of batch) {
+          if (claim === undefined) {
+            closed += 1;
+          } else {
+            attested.push({ tokenAddress: claim.address, address: attestation, signature });
+          }
+        }
+      } catch (error) {
         failed += batch.length;
         log('warn', 'An attestation transaction failed', {
           runId: run.runId,
-          ...errorFields(result.reason),
+          ...errorFields(error),
         });
-        continue;
-      }
-      for (const { claim, attestation } of batch) {
-        if (claim === undefined) {
-          closed += 1;
-        } else {
-          attested.push({
-            tokenAddress: claim.address,
-            address: attestation,
-            signature: result.value,
-          });
-        }
       }
     }
     return { credential, schema, attested, closed, failed };
