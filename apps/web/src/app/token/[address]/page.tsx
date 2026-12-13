@@ -1,11 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { BrandIcon } from '@/components/brand-icon';
 import { GradeBadge } from '@/components/grade-badge';
+import { TokenLogo } from '@/components/token-logo';
 import { env } from '@/env';
 import { RatingChange } from '@/features/ratings/rating-change';
 import { FactorList } from '@/features/token/factor-list';
 import { PriceChart } from '@/features/token/price-chart';
+import { TokenLinks, tokenLinks } from '@/features/token/token-links';
 import { getMethodology, getToken } from '@/lib/api';
 import { formatDateTime, formatPercent, formatPrice, formatUsd, humanize } from '@/lib/format';
 
@@ -28,8 +31,6 @@ export async function generateMetadata({ params }: Properties): Promise<Metadata
   };
 }
 
-const EXTERNAL = 'text-zinc-300 underline-offset-4 hover:underline';
-
 export default async function TokenPage({ params }: Properties) {
   const { address } = await params;
   const [data, methodology] = await Promise.all([getToken(address), getMethodology()]);
@@ -37,6 +38,8 @@ export default async function TokenPage({ params }: Properties) {
     notFound();
   }
   const { rating: token, run, history, prices, attestation } = data;
+  const { metadata } = token;
+  const description = metadata?.description ?? null;
   const capDescriptions = new Map(
     methodology?.methodology.caps.map((cap) => [cap.id, cap.description]),
   );
@@ -56,29 +59,50 @@ export default async function TokenPage({ params }: Properties) {
       </Link>
 
       <section className="flex flex-wrap items-start justify-between gap-6">
-        <div className="space-y-2">
-          <h1 className="text-4xl font-semibold tracking-tight">
-            {token.symbol} <span className="text-zinc-500">{token.name}</span>
-          </h1>
-          <p className="font-mono text-xs break-all text-zinc-500">{token.address}</p>
-          <p className="flex flex-wrap gap-4 text-sm">
-            {token.market.mainPoolAddress !== null && (
-              <a
-                href={`https://www.geckoterminal.com/solana/pools/${token.market.mainPoolAddress}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={EXTERNAL}
-              >
-                Main pool on GeckoTerminal ↗
-              </a>
-            )}
+        <div className="max-w-3xl space-y-4">
+          <div className="flex items-center gap-4">
+            <TokenLogo
+              src={metadata?.largeImageUrl ?? metadata?.imageUrl ?? null}
+              symbol={token.symbol}
+              size="lg"
+            />
+            <div className="min-w-0 space-y-1">
+              <h1 className="text-4xl font-semibold tracking-tight">
+                {token.symbol} <span className="text-zinc-500">{token.name}</span>
+              </h1>
+              <p className="font-mono text-xs break-all text-zinc-500">{token.address}</p>
+            </div>
+          </div>
+          {description !== null && (
+            <p className="line-clamp-4 text-sm text-zinc-400">{description}</p>
+          )}
+          {metadata !== null && metadata.categories.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
+              {metadata.categories.map((category) => (
+                <li
+                  key={category}
+                  className="rounded-full bg-white/5 px-2.5 py-0.5 text-xs text-zinc-400"
+                >
+                  {category}
+                </li>
+              ))}
+            </ul>
+          )}
+          <TokenLinks links={tokenLinks(token.address, metadata, token.market.mainPoolAddress)} />
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-zinc-500">
+            <span>
+              {metadata?.gtVerified === true
+                ? 'Project details verified by GeckoTerminal.'
+                : 'Project details and links come from the project via GeckoTerminal and are not verified.'}
+            </span>
             <a
               href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className={EXTERNAL}
+              className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white"
             >
-              Share on X ↗
+              <BrandIcon brand="x" />
+              Share this grade
             </a>
           </p>
         </div>

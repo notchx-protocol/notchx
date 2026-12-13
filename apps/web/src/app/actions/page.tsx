@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { GradeBadge } from '@/components/grade-badge';
+import { TokenLogo } from '@/components/token-logo';
 import { env } from '@/env';
 import { getActions } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
@@ -53,9 +54,12 @@ export default async function ActionsPage() {
               <span className="w-44 text-zinc-500">{formatDateTime(action.asOf)}</span>
               <Link
                 href={`/token/${action.address}`}
-                className="w-40 font-semibold hover:underline"
+                className="flex w-52 items-center gap-2.5 font-semibold hover:underline"
               >
-                {action.symbol} <span className="font-normal text-zinc-500">{action.name}</span>
+                <TokenLogo src={action.imageUrl} symbol={action.symbol} />
+                <span className="truncate">
+                  {action.symbol} <span className="font-normal text-zinc-500">{action.name}</span>
+                </span>
               </Link>
               <span className={`w-32 ${KIND_CLASSES[action.kind]}`}>
                 {KIND_LABELS[action.kind]}
