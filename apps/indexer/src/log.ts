@@ -1,3 +1,5 @@
+import { isSolanaError } from '@solana/kit';
+
 import { CoingeckoError } from '@notchx/coingecko';
 
 type Level = 'info' | 'warn' | 'error';
@@ -14,6 +16,12 @@ export function log(level: Level, message: string, fields: Record<string, unknow
 export function errorFields(error: unknown): Record<string, unknown> {
   if (error instanceof CoingeckoError) {
     return { error: error.message, kind: error.kind, status: error.status, path: error.path };
+  }
+  if (isSolanaError(error)) {
+    // Production builds of @solana/kit reduce messages to a code; the context says what happened.
+    // Only these two fields: the rest can carry RPC headers.
+    const { __code: code, statusCode } = error.context as { __code: number; statusCode?: number };
+    return { error: error.message, code, statusCode };
   }
   return { error: error instanceof Error ? error.message : JSON.stringify(error) };
 }
