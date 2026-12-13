@@ -4,7 +4,12 @@ import { loadEnv } from './env.ts';
 
 describe('loadEnv', () => {
   it('applies defaults and treats blank values as unset', () => {
-    const env = loadEnv({ COINGECKO_PRO_API_KEY: 'key', WALLET_PK: '', SOLANA_WS_URL: '' });
+    const env = loadEnv({
+      COINGECKO_PRO_API_KEY: 'key',
+      DATABASE_PATH: '',
+      WALLET_PK: '',
+      SOLANA_WS_URL: '',
+    });
 
     expect(env).toMatchObject({
       SOLANA_CLUSTER: 'devnet',
@@ -16,6 +21,7 @@ describe('loadEnv', () => {
       undefined,
       undefined,
     ]);
+    expect(env.DATABASE_PATH).toMatch(/data[/\\]notchx\.db$/);
   });
 
   it('names invalid variables without echoing any value', () => {

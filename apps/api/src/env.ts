@@ -4,8 +4,15 @@ import { z } from 'zod';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
 
+/** Blank values (as in a copied .env.example) count as unset. */
+const optionalText = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value === '' ? undefined : value));
+
 const schema = z.object({
-  DATABASE_PATH: z.string().default(path.join(REPO_ROOT, 'data/notchx.db')),
+  DATABASE_PATH: optionalText.transform((value) => value ?? path.join(REPO_ROOT, 'data/notchx.db')),
   PORT: z.coerce.number().int().min(1).max(65_535).default(8787),
   /** Comma-separated browser origins allowed to call the API. */
   CORS_ORIGINS: z
