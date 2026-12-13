@@ -5,6 +5,7 @@ const NAV = [
   { href: '/actions', label: 'Rating actions' },
   { href: '/track-record', label: 'Track record' },
   { href: '/methodology', label: 'Methodology' },
+  { href: '/developers', label: 'API' },
 ] as const;
 
 export function SiteHeader() {

@@ -143,6 +143,36 @@ describe('api', () => {
     });
   });
 
+  it('serves an embeddable grade badge that other sites may load', async () => {
+    saveRun(store, true);
+
+    const rated = await app.request(`/v1/badges/${MINT}.svg`);
+    const unknown = await app.request(`/v1/badges/${'Unrated'.padEnd(32, '1')}`);
+
+    expect(rated.headers.get('content-type')).toBe('image/svg+xml; charset=utf-8');
+    expect(rated.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+    expect(rated.headers.get('content-security-policy')).toBe("default-src 'none'");
+    await expect(rated.text()).resolves.toContain('NotchX grade: AAA');
+    await expect(unknown.text()).resolves.toContain('NotchX grade: not rated');
+    await expect(getJson('/v1/badges/not-an-address')).resolves.toMatchObject({
+      response: { status: 400 },
+      body: { error: 'invalid_address' },
+    });
+    const ratings = await app.request('/v1/ratings');
+    expect(ratings.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+  });
+
+  it('publishes rating actions as an Atom feed', async () => {
+    saveRun(store, true);
+
+    const response = await app.request('/v1/actions/feed');
+    const feed = await response.text();
+
+    expect(response.headers.get('content-type')).toBe('application/atom+xml; charset=utf-8');
+    expect(feed).toContain('<link rel="self" href="http://localhost:8787/v1/actions/feed"/>');
+    expect(feed).toContain('<title>ONE rated AAA</title>');
+  });
+
   it('allows only configured origins and sets security headers', async () => {
     const allowed = await app.request('/v1/ratings', { headers: { Origin: ORIGIN } });
     const denied = await app.request('/v1/ratings', { headers: { Origin: 'https://evil.test' } });

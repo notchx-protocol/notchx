@@ -54,6 +54,10 @@ One run makes about 150 calls (3 per rated token, plus discovery and one or two 
 - **Trustless verification.** The run page (`/runs/<id>`) needs only the public payload and a Solana RPC node. It checks that the transaction exists and succeeded, that its memo names the run, and that the memo's hash equals the SHA-256 the browser computed.
 - **Solana-native risk signals.** Mint and freeze authorities (SPL Token controls) feed the grade and its caps.
 
+## Public API
+
+Read-only and keyless during the beta, documented at [app.notchx.site/developers](https://app.notchx.site/developers): the latest ratings, a token's rating and history, rating actions (also as an [Atom feed](https://api.notchx.site/v1/actions/feed)), the track record, every run with its exact committed payload, the methodology, and SVG grade badges (`/v1/badges/{address}.svg`). Every data response carries the Coingecko attribution and the NotchX disclaimer.
+
 ## Run it locally
 
 Requirements: Node.js 24, pnpm 10 (pinned in `package.json`), and a Coingecko Pro API key (Analyst plan or higher, for the megafilter).
@@ -81,7 +85,7 @@ sudo deploy/nginx/install.sh   # once per server
 
 - **Public grades: free.** Grades, token reports, rating actions, methodology and proofs, at app.notchx.site.
 - **Ratings API: free in beta.** JSON grades, history and run payloads for wallets, bots and dashboards. Paid tiers with higher limits and grade-change webhooks are planned.
-- **Integrations: planned.** Licensed grade badges for launchpads and token lists, and risk warnings inside wallets before a swap.
+- **Integrations: badges live, licensing planned.** Any site can embed a token's current grade as an SVG badge today, free in beta. Licensed integrations for launchpads and token lists, and risk warnings inside wallets before a swap, are planned.
 
 The on-chain track record is the moat. A screener's risk score or AI summary cannot be checked later; a NotchX grade is committed before the prices that judge it exist, and its outcome is published. A rating agency is only worth paying for if its history can be audited.
 

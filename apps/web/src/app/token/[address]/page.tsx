@@ -42,6 +42,11 @@ export default async function TokenPage({ params }: Properties) {
   const pageUrl = new URL(`/token/${address}`, env.SITE_URL).href;
   const shareText = `${token.symbol} is rated ${token.grade} by NotchX, risk grades for Solana's long tail.`;
   const isCapped = token.rating.grade !== token.rating.scoreGrade;
+  const badgeUrl = new URL(`/v1/badges/${address}.svg`, env.NOTCHX_PUBLIC_API_URL).href;
+  const embeds = [
+    ['Markdown', `[![NotchX grade](${badgeUrl})](${pageUrl})`],
+    ['HTML', `<a href="${pageUrl}"><img src="${badgeUrl}" alt="NotchX grade" height="20"></a>`],
+  ] as const;
 
   return (
     <div className="space-y-10">
@@ -190,6 +195,33 @@ export default async function TokenPage({ params }: Properties) {
               </Link>
             </section>
           )}
+
+          <section
+            aria-labelledby="embed-heading"
+            className="rounded-2xl border border-white/10 p-5 text-sm"
+          >
+            <h2 id="embed-heading" className="font-semibold">
+              Embed this grade
+            </h2>
+            <p className="mt-2 text-zinc-400">
+              The badge always shows the grade from the latest run.
+            </p>
+            {/* eslint-disable-next-line @next/next/no-img-element -- An SVG from the API; next/image adds an inline style that the strict CSP blocks. */}
+            <img
+              src={badgeUrl}
+              alt={`NotchX grade badge for ${token.symbol}`}
+              height={20}
+              className="mt-3 h-5 w-auto"
+            />
+            {embeds.map(([label, code]) => (
+              <div key={label} className="mt-3">
+                <p className="text-xs text-zinc-500">{label}</p>
+                <pre className="mt-1 rounded-lg bg-white/5 p-2 font-mono text-[11px] break-all whitespace-pre-wrap text-zinc-300 select-all">
+                  <code>{code}</code>
+                </pre>
+              </div>
+            ))}
+          </section>
         </aside>
       </div>
     </div>

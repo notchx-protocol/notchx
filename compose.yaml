@@ -13,6 +13,8 @@ services:
       # Runs 1-4 were test runs made before the universe filter excluded stablecoins,
       # wrapped and tokenized assets.
       TRACK_RECORD_FROM_RUN: '5'
+      APP_URL: https://app.notchx.site
+      PUBLIC_API_URL: https://api.notchx.site
     volumes: [data:/data]
     ports: ['127.0.0.1:3702:8787']
 
