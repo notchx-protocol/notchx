@@ -37,14 +37,14 @@ Built for the Coingecko API × Solana **Long Tail** hackathon (Analytics, Data &
 
 Coingecko data is the only market input: every grade is computed from it. The Pro API is called server-side only, by `apps/indexer` through the typed client in `packages/coingecko` (zod-validated responses; rate-limit errors carry `Retry-After`). An ESLint rule stops the browser apps from importing that client.
 
-| Endpoint                                                | Used for                                                                                                                        |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /onchain/pools/megafilter` (`include=base_token`)  | Discovering candidate Solana pools by liquidity, volume, FDV and pool age, with each base token's Coingecko coin ID             |
-| `GET /coins/markets?category=…`                         | Coin IDs in the stablecoin, wrapped, bridged, tokenized-products and liquid-staking categories, to exclude non-long-tail assets |
-| `GET /onchain/networks/solana/tokens/{address}/info`    | Holder count and top-10 share, mint and freeze authorities, developer holdings, honeypot flag                                   |
-| `GET /onchain/networks/solana/tokens/{address}/pools`   | Liquidity across pools, 24h traders and volume, pool ages, price, FDV and market cap                                            |
-| `GET /onchain/networks/solana/pools/{pool}/ohlcv/day`   | 30 daily candles of the main pool for volatility and drawdown                                                                   |
-| `GET /onchain/networks/solana/tokens/multi/{addresses}` | Hourly prices, 50 tokens per call, of graded tokens that have left the universe, for the track record                           |
+| Endpoint                                                | Used for                                                                                                                            |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /onchain/pools/megafilter` (`include=base_token`)  | Discovering candidate Solana pools by liquidity, volume, FDV and pool age, with each base token's Coingecko coin ID                 |
+| `GET /coins/markets?category=…`                         | Coin IDs in the stablecoin, wrapped, bridged, tokenized-products and liquid-staking categories, to exclude non-long-tail assets     |
+| `GET /onchain/networks/solana/tokens/{address}/info`    | Holder count and top-10 share, mint and freeze authorities, developer holdings, honeypot flag; logo, links, description, categories |
+| `GET /onchain/networks/solana/tokens/{address}/pools`   | Liquidity across pools, 24h traders and volume, pool ages, price, FDV and market cap                                                |
+| `GET /onchain/networks/solana/pools/{pool}/ohlcv/day`   | 30 daily candles of the main pool for volatility and drawdown                                                                       |
+| `GET /onchain/networks/solana/tokens/multi/{addresses}` | Hourly prices and logos, 50 tokens per call, of graded tokens that have left the universe, for the track record                     |
 
 One run makes about 150 calls (3 per rated token, plus discovery and one or two price batches) and finishes in under 20 seconds. Wherever market data is shown, the app and landing page say "via GeckoTerminal" and link "Powered by Coingecko API". Grades, scores and rating actions are NotchX's own computations and are labeled as such.
 
