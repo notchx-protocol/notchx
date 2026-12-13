@@ -32,37 +32,37 @@ export default async function RunPage({ params }: Properties) {
 
   return (
     <div className="max-w-3xl space-y-8">
-      <Link href="/" className="text-sm text-zinc-400 hover:text-white">
+      <Link href="/" className="text-sm text-white/65 hover:text-white">
         ← All ratings
       </Link>
       <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Run {run.id}</h1>
-        <p className="text-zinc-400">
+        <h1 className="display text-[2.375rem] leading-[2.75rem] font-normal">Run {run.id}</h1>
+        <p className="text-white/65">
           {run.tokenCount} tokens rated as of {formatDateTime(run.asOf)}, methodology{' '}
           <span className="font-mono">{run.methodology}</span>.
         </p>
       </header>
 
-      <dl className="grid gap-4 rounded-2xl border border-white/10 p-6 text-sm">
+      <dl className="grid gap-4 surface p-6 text-sm">
         <div>
-          <dt className="text-xs text-zinc-500">Payload SHA-256</dt>
+          <dt className="text-xs text-white/50">Payload SHA-256</dt>
           <dd className="font-mono break-all">{run.payloadSha256}</dd>
         </div>
         <div>
-          <dt className="text-xs text-zinc-500">Payload</dt>
+          <dt className="text-xs text-white/50">Payload</dt>
           <dd>
             <a
               href={payloadUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="break-all text-zinc-300 underline-offset-4 hover:underline"
+              className="break-all text-white/80 underline-offset-4 hover:underline"
             >
               {payloadUrl}
             </a>
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-zinc-500">Solana commitment</dt>
+          <dt className="text-xs text-white/50">Solana commitment</dt>
           <dd>
             {run.commitment === null ? (
               'Not committed yet'
@@ -71,7 +71,7 @@ export default async function RunPage({ params }: Properties) {
                 href={run.commitment.explorerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono break-all text-emerald-300 underline-offset-4 hover:underline"
+                className="font-mono break-all text-accent underline-offset-4 hover:underline"
               >
                 {run.commitment.signature} ({run.commitment.cluster}) ↗
               </a>

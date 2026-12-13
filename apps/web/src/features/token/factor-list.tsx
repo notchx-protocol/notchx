@@ -13,23 +13,25 @@ function scoreFill(score: number): string {
 
 export function FactorList({ factors }: { readonly factors: readonly FactorResult[] }) {
   return (
-    <ul className="divide-y divide-white/5">
+    <ul className="divide-y divide-white/[0.06]">
       {factors.map((factor) => (
         <li key={factor.id} className="grid gap-3 py-4 sm:grid-cols-[12rem_1fr]">
           <div>
-            <p className="font-medium">{FACTOR_LABELS[factor.id] ?? factor.id}</p>
-            <p className="text-xs text-zinc-500">Weight {Math.round(factor.weight * 100)}%</p>
+            <p className="text-[15px]">{FACTOR_LABELS[factor.id] ?? factor.id}</p>
+            <p className="text-xs text-white/50">Weight {Math.round(factor.weight * 100)}%</p>
           </div>
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <ScoreBar score={factor.score} fillClass={scoreFill(factor.score)} />
-              <span className="w-12 text-right font-mono text-sm">{factor.score.toFixed(0)}</span>
+              <span className="w-10 text-right text-[13px] tabular-nums">
+                {factor.score.toFixed(0)}
+              </span>
             </div>
-            <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-zinc-400">
+            <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-white/60">
               {Object.entries(factor.metrics).map(([key, value]) => (
                 <div key={key} className="flex gap-1.5">
-                  <dt className="text-zinc-500">{metricLabel(key)}</dt>
-                  <dd className="font-mono text-zinc-300">{formatMetric(key, value)}</dd>
+                  <dt className="text-white/45">{metricLabel(key)}</dt>
+                  <dd className="text-white/85 tabular-nums">{formatMetric(key, value)}</dd>
                 </div>
               ))}
             </dl>

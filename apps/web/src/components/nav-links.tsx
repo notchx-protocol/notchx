@@ -1,0 +1,50 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+const NAV = [
+  { href: '/', label: 'Ratings' },
+  { href: '/actions', label: 'Rating actions' },
+  { href: '/track-record', label: 'Track record' },
+  { href: '/methodology', label: 'Methodology' },
+  { href: '/developers', label: 'API' },
+] as const;
+
+/** Token and run pages belong to the ratings. */
+function isActive(pathname: string, href: string): boolean {
+  return href === '/'
+    ? pathname === '/' || pathname.startsWith('/token/') || pathname.startsWith('/runs/')
+    : pathname.startsWith(href);
+}
+
+export function NavLinks() {
+  const pathname = usePathname();
+  return (
+    <nav
+      aria-label="Main"
+      className="order-last -mx-4 w-full overflow-x-auto px-4 no-scrollbar sm:-mx-6 sm:px-6 md:order-none md:mx-0 md:w-auto md:px-0"
+    >
+      <ul className="flex gap-1 text-[13px] whitespace-nowrap">
+        {NAV.map((item) => {
+          const isCurrent = isActive(pathname, item.href);
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={isCurrent ? 'page' : undefined}
+                className={`flex h-9 items-center rounded-lg px-4 transition focus-visible:outline-2 focus-visible:outline-white ${
+                  isCurrent
+                    ? 'bg-white/10 text-white'
+                    : 'text-white/80 hover:bg-white/5 hover:text-white'
+                }`}
+              >
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

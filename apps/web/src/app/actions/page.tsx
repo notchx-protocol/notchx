@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { GradeBadge } from '@/components/grade-badge';
+import { PageIntro } from '@/components/page-intro';
 import { TokenLogo } from '@/components/token-logo';
 import { env } from '@/env';
 import { getActions } from '@/lib/api';
@@ -22,7 +23,7 @@ const KIND_LABELS = {
   downgrade: '▼ Downgrade',
 } as const;
 const KIND_CLASSES = {
-  initial: 'text-zinc-400',
+  initial: 'text-white/65',
   upgrade: 'text-emerald-300',
   downgrade: 'text-red-300',
 } as const;
@@ -33,52 +34,69 @@ export default async function ActionsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight">Rating actions</h1>
-      <p className="max-w-2xl text-zinc-400">
-        A grade changes only when a new run says so. Each action below comes from a run committed on
-        Solana. Follow them in a feed reader with the{' '}
-        <a href={FEED_URL} className="text-zinc-200 underline-offset-4 hover:underline">
-          Atom feed
-        </a>
-        .
-      </p>
+      <PageIntro
+        title="Rating actions"
+        aside={
+          <a href={FEED_URL} className="pill transition hover:bg-white/[0.12]">
+            <span className="text-white/65">Follow</span> Atom feed ↗
+          </a>
+        }
+      >
+        <p>
+          A grade changes only when a new run says so. Every upgrade, downgrade and initial rating
+          below comes from a run committed on Solana.
+        </p>
+      </PageIntro>
       {actions.length === 0 ? (
-        <p className="text-zinc-400">No rating actions yet.</p>
+        <p className="text-white/65">No rating actions yet.</p>
       ) : (
-        <ol className="divide-y divide-white/5 rounded-2xl border border-white/10">
-          {actions.map((action) => (
-            <li
-              key={`${String(action.runId)}-${action.address}`}
-              className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 text-sm"
-            >
-              <span className="w-44 text-zinc-500">{formatDateTime(action.asOf)}</span>
-              <Link
-                href={`/token/${action.address}`}
-                className="flex w-52 items-center gap-2.5 font-semibold hover:underline"
-              >
-                <TokenLogo src={action.imageUrl} symbol={action.symbol} />
-                <span className="truncate">
-                  {action.symbol} <span className="font-normal text-zinc-500">{action.name}</span>
-                </span>
-              </Link>
-              <span className={`w-32 ${KIND_CLASSES[action.kind]}`}>
-                {KIND_LABELS[action.kind]}
-              </span>
-              <span className="flex items-center gap-2">
-                {action.previousGrade !== null && (
-                  <>
-                    <GradeBadge grade={action.previousGrade} />
-                    <span aria-hidden="true" className="text-zinc-600">
-                      →
+        <div className="overflow-x-auto surface">
+          <table className="data-table min-w-[44rem]">
+            <caption className="sr-only">Rating actions, newest first</caption>
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col">Token</th>
+                <th scope="col">Action</th>
+                <th scope="col">Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {actions.map((action) => (
+                <tr key={`${String(action.runId)}-${action.address}`} className="relative">
+                  <td className="text-white/65">{formatDateTime(action.asOf)}</td>
+                  <th scope="row">
+                    <Link
+                      href={`/token/${action.address}`}
+                      className="flex items-center gap-3 after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-white"
+                    >
+                      <TokenLogo src={action.imageUrl} symbol={action.symbol} size="md" />
+                      <span className="block max-w-64 truncate">
+                        <span className="font-medium">{action.symbol}</span>
+                        <span className="ml-1.5 text-white/55">{action.name}</span>
+                      </span>
+                    </Link>
+                  </th>
+                  <td className={KIND_CLASSES[action.kind]}>{KIND_LABELS[action.kind]}</td>
+                  <td>
+                    <span className="flex items-center gap-2">
+                      {action.previousGrade !== null && (
+                        <>
+                          <GradeBadge grade={action.previousGrade} />
+                          <span aria-hidden="true" className="text-white/35">
+                            →
+                          </span>
+                          <span className="sr-only">to</span>
+                        </>
+                      )}
+                      <GradeBadge grade={action.grade} />
                     </span>
-                    <span className="sr-only">to</span>
-                  </>
-                )}
-                <GradeBadge grade={action.grade} />
-              </span>
-            </li>
-          ))}
-        </ol>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

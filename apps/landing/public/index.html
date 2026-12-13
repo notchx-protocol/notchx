@@ -8,7 +8,7 @@
       name="description"
       content="Independent AAA to D risk grades for actively traded Solana tokens, built on Coingecko onchain data. Every run is hashed and committed on Solana."
     />
-    <meta name="theme-color" content="#020202" />
+    <meta name="theme-color" content="#15181a" />
     <link rel="canonical" href="https://notchx.site/" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -29,7 +29,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Figtree:wght@500&family=Instrument+Sans:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400&family=Geist+Mono:wght@500&family=Inter:wght@400;500&display=swap"
     />
     <link rel="stylesheet" href="/styles.css" />
     <script type="module" src="/main.js"></script>
@@ -37,307 +37,287 @@
   <body data-api="https://api.notchx.site" data-app="https://app.notchx.site">
     <a class="skip" href="#main">Skip to content</a>
 
-    <svg class="svg-defs" aria-hidden="true" focusable="false" width="0" height="0">
-      <defs>
-        <linearGradient id="ringDown" x1="0" y1="0" x2="0" y2="1">
-          <stop offset=".5436" stop-color="#999" stop-opacity="0" />
-          <stop offset="1" stop-color="#fff" stop-opacity=".14" />
-        </linearGradient>
-        <linearGradient id="ringUp" x1="0" y1="1" x2="0" y2="0">
-          <stop offset=".5436" stop-color="#999" stop-opacity="0" />
-          <stop offset="1" stop-color="#fff" stop-opacity=".14" />
-        </linearGradient>
-      </defs>
-    </svg>
-
     <header class="topbar">
-      <a class="brand" href="/" aria-label="NotchX home">
-        <img src="/logo-white.png" alt="" width="36" height="36" />
-        <span>NotchX</span>
-      </a>
-      <nav class="navlinks" aria-label="Sections">
-        <a class="pill" href="#how">How it works</a>
-        <a class="pill" href="#grades">Grades</a>
-        <a class="pill" href="#verify">Verify</a>
-        <a class="pill" href="#access">Access</a>
-      </nav>
-      <a class="btn-white" href="https://app.notchx.site">Open the app</a>
+      <div class="topbar__inner">
+        <a class="brand" href="/" aria-label="NotchX home">
+          <img src="/logo-white.png" alt="" width="24" height="24" />
+          <span>NotchX</span>
+        </a>
+        <nav class="navlinks" aria-label="Sections">
+          <a href="#how">How it works</a>
+          <a href="#grades">Grades</a>
+          <a href="#verify">Verify</a>
+          <a href="#access">Access</a>
+        </nav>
+        <a class="btn-nav" href="https://app.notchx.site">Open the app</a>
+      </div>
     </header>
 
     <main id="main">
-      <!-- Hero: two panes, copy on the left, live rating card on the right -->
       <section class="hero" aria-labelledby="hero-title">
-        <div class="hero__pane hero__pane--left">
-          <h1 class="hero__title" id="hero-title">
-            <span class="hero__line">Risk grades</span>
-            <span class="hero__line">for the</span>
-            <span class="hero__line">long tail</span>
-          </h1>
-          <p class="hero__lede">
-            Independent AAA to D grades for actively traded Solana tokens, built on Coingecko
-            onchain data. Every run is hashed and committed on Solana.
-          </p>
-          <a class="cta" href="https://app.notchx.site">
-            <span class="cta__label">See the grades</span>
-            <span class="cta__arrow" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </span>
-          </a>
-        </div>
-
-        <div class="hero__pane hero__pane--right showcase">
-          <video
-            class="showcase__video"
-            autoplay
-            muted
-            loop
-            playsinline
-            preload="metadata"
-            aria-hidden="true"
-            poster="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260826_235213_406a82ca-a782-471c-8a1c-184a9176c232.png"
-            src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260826_235157_a2db1448-9c00-4add-bb3b-5a1e74991a32.mp4"
-          ></video>
-          <p class="showcase__eyebrow">Proofs on Solana devnet</p>
-
-          <a class="rcard" id="rating-card" href="https://app.notchx.site">
-            <span class="rcard__top">
-              <img src="/logo-black.png" alt="" width="34" height="34" />
-              <span class="rcard__method">notchx-v1</span>
-            </span>
-            <span class="rcard__grade rcard__grade--scale" data-field="grade">AAA–D</span>
-            <span class="rcard__meta">
-              <span class="rcard__symbol" data-field="symbol">Ten notches</span>
-              <span class="rcard__score" data-field="score">Score 0–100</span>
-            </span>
-          </a>
-
-          <div class="showcase__copy">
-            <h2 class="showcase__title">Live<br />grades</h2>
-            <p class="showcase__sub" data-field="run" aria-live="polite">
-              Graded from Coingecko data,<br />committed on Solana
-            </p>
-          </div>
-          <div class="dots" role="group" aria-label="Top-rated tokens" hidden>
-            <button
-              class="dot is-active"
-              type="button"
-              aria-pressed="true"
-              aria-label="Show token 1"
-            ></button>
-            <button
-              class="dot"
-              type="button"
-              aria-pressed="false"
-              aria-label="Show token 2"
-            ></button>
-            <button
-              class="dot"
-              type="button"
-              aria-pressed="false"
-              aria-label="Show token 3"
-            ></button>
+        <div class="frame">
+          <span class="corner corner--tl" aria-hidden="true"></span>
+          <span class="corner corner--tr" aria-hidden="true"></span>
+          <span class="corner corner--bl" aria-hidden="true"></span>
+          <span class="corner corner--br" aria-hidden="true"></span>
+          <div class="hero__grid">
+            <div class="hero__copy">
+              <h1 class="hero__title" id="hero-title">Risk grades for Solana's long tail</h1>
+              <p class="hero__lede">
+                Independent AAA to D grades for actively traded Solana tokens, built on Coingecko
+                onchain data. Every run is hashed and committed on Solana.
+              </p>
+              <a class="btn" href="https://app.notchx.site">
+                See the grades
+                <span class="btn__icon" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="M4 8h8M8.5 4.5 12 8l-3.5 3.5" /></svg>
+                </span>
+              </a>
+            </div>
+            <dl class="hero__stats" aria-live="polite">
+              <div>
+                <dt>Tokens rated</dt>
+                <dd data-field="stat-count">–</dd>
+              </div>
+              <div>
+                <dt>Investment grade</dt>
+                <dd data-field="stat-ig">–</dd>
+              </div>
+              <div>
+                <dt>Latest run</dt>
+                <dd data-field="stat-run">–</dd>
+              </div>
+            </dl>
           </div>
         </div>
       </section>
 
-      <!-- How it works: data, grade, proof -->
-      <section class="panel" id="how" aria-labelledby="how-title">
-        <h2 class="section-title" id="how-title">Data in,<br />proof out</h2>
-        <div class="lgrid">
-          <article class="lcard">
-            <div class="art art--data" aria-hidden="true">
-              <svg class="lring" viewBox="0 0 481 481">
-                <circle cx="240.5" cy="240.5" r="240" />
-              </svg>
-              <span class="ltag art__tag-top">via GeckoTerminal</span>
-              <span class="keyplate"
-                ><span class="keyplate__well">
-                  <svg viewBox="0 0 48 48" class="keyplate__icon">
-                    <path
-                      d="M10 8v32M10 14h-3v14h6V14zM24 12v28M24 20h-3v12h6V20zM38 6v30M38 10h-3v16h6V10z"
-                    />
-                  </svg> </span
-              ></span>
-            </div>
-            <h3 class="lcard__title">Coingecko<br />data</h3>
-            <p class="lcard__desc">
+      <section class="strip" aria-label="Built on">
+        <ul class="strip__track">
+          <li>Coingecko API</li>
+          <li>GeckoTerminal</li>
+          <li>Solana</li>
+          <li>Solana Attestation Service</li>
+          <li>SHA-256 memo proofs</li>
+          <li>Coingecko API</li>
+          <li>GeckoTerminal</li>
+          <li>Solana</li>
+          <li>Solana Attestation Service</li>
+          <li>SHA-256 memo proofs</li>
+        </ul>
+      </section>
+
+      <div class="features" id="how">
+        <section class="feature" aria-labelledby="data-title">
+          <div class="art art--data" aria-hidden="true">
+            <span class="art__grid"></span>
+            <span class="glass glass--bar glass--bar1"></span>
+            <span class="glass glass--bar glass--bar2"></span>
+            <span class="glass glass--bar glass--bar3"></span>
+          </div>
+          <div class="feature__copy">
+            <p class="tag">Data</p>
+            <h2 class="feature__title" id="data-title">Coingecko onchain data in</h2>
+            <p class="feature__text">
               Pools, liquidity, traders, holders, token controls and 30 daily candles for every
-              candidate, from the Coingecko API.
+              candidate, from the Coingecko API. Stablecoins, wrapped and tokenized assets are
+              screened out first.
             </p>
-          </article>
+            <a class="btn" href="https://app.notchx.site/methodology">
+              How grades are made
+              <span class="btn__icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16"><path d="M4 8h8M8.5 4.5 12 8l-3.5 3.5" /></svg>
+              </span>
+            </a>
+          </div>
+        </section>
 
-          <article class="lcard">
-            <div class="art art--grade" aria-hidden="true">
-              <svg class="lring lring--outer" viewBox="0 0 505 505">
-                <circle cx="252.5" cy="252.5" r="252" />
-              </svg>
-              <svg class="lring lring--inner" viewBox="0 0 265 265">
-                <circle cx="132.5" cy="132.5" r="132" />
-              </svg>
-              <span class="ltag art__tag-top">6 factors · 6 caps</span>
-              <span class="badge"><span class="badge__inner">AAA</span></span>
-            </div>
-            <h3 class="lcard__title">Graded<br />AAA to D</h3>
-            <p class="lcard__desc">
-              Liquidity, activity, stability, holders, token controls and market age. Red flags cap
-              the grade.
+        <section class="feature feature--flip" id="grades" aria-labelledby="grades-title">
+          <div class="art art--grades" aria-hidden="true">
+            <span class="art__grid"></span>
+            <span class="glass glass--chip">AAA</span>
+            <span class="glass glass--ring"></span>
+          </div>
+          <div class="feature__copy">
+            <p class="tag">Grades</p>
+            <h2 class="feature__title" id="grades-title">Ten notches, AAA to D</h2>
+            <p class="feature__text">
+              Six weighted factors make a score from 0 to 100: liquidity, activity, stability,
+              holders, token controls and market age. BBB and above is investment grade, as in
+              credit ratings. Red flags cap the grade, whatever the score.
             </p>
-          </article>
+            <ol class="scale">
+              <li><b>AAA</b>90+</li>
+              <li><b>AA</b>80+</li>
+              <li><b>A</b>70+</li>
+              <li><b>BBB</b>60+</li>
+              <li><b>BB</b>50+</li>
+              <li><b>B</b>40+</li>
+              <li><b>CCC</b>30+</li>
+              <li><b>CC</b>20+</li>
+              <li><b>C</b>10+</li>
+              <li><b>D</b>&lt;10</li>
+            </ol>
+          </div>
+        </section>
 
-          <article class="lcard">
-            <div class="art art--proof" aria-hidden="true">
-              <img
-                class="globe"
-                src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260826_235401_49d061b8-bc92-4b9d-98e7-57142c5b5b77.png"
-                alt=""
-                width="1024"
-                height="1024"
-                loading="lazy"
-              />
-              <span class="globe-fade"></span>
-              <svg class="transfer" viewBox="0 0 548 400">
-                <circle class="transfer__ring" cx="274" cy="330" r="240" />
-                <circle class="transfer__dot" r="4.5">
-                  <animateMotion
-                    dur="5s"
-                    repeatCount="indefinite"
-                    path="M 62 218 A 240 240 0 0 1 486 218"
-                  />
-                </circle>
-              </svg>
-              <span class="ltag art__tag-left">Run payload</span>
-              <span class="ltag art__tag-right">Solana memo</span>
-            </div>
-            <h3 class="lcard__title">Committed<br />on Solana</h3>
-            <p class="lcard__desc">
+        <section class="feature" aria-labelledby="proof-title">
+          <div class="art art--proof" aria-hidden="true">
+            <span class="art__grid"></span>
+            <span class="glass glass--circle glass--circle1"></span>
+            <span class="glass glass--circle glass--circle2"></span>
+          </div>
+          <div class="feature__copy">
+            <p class="tag">Proof</p>
+            <h2 class="feature__title" id="proof-title">Committed on Solana, readable on-chain</h2>
+            <p class="feature__text">
               Each run's SHA-256 goes into a memo transaction, so past grades cannot be quietly
-              rewritten. Every current grade is also a Solana Attestation Service attestation that
-              wallets and programs can read on-chain.
+              rewritten. Every current grade is also a Solana Attestation Service attestation, keyed
+              by the token's mint, that wallets and programs read without the NotchX API.
             </p>
-          </article>
+            <a class="btn" href="https://app.notchx.site/developers#onchain">
+              Read a grade on-chain
+              <span class="btn__icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16"><path d="M4 8h8M8.5 4.5 12 8l-3.5 3.5" /></svg>
+              </span>
+            </a>
+          </div>
+        </section>
+
+        <section class="feature feature--flip" aria-labelledby="record-title">
+          <div class="art art--record" aria-hidden="true">
+            <span class="art__grid"></span>
+            <svg class="art__line" viewBox="0 0 200 120" preserveAspectRatio="none">
+              <path d="M0 80 L30 70 L55 88 L85 46 L115 58 L140 30 L170 40 L200 18" />
+            </svg>
+            <span class="glass glass--dot"></span>
+          </div>
+          <div class="feature__copy">
+            <p class="tag">Track record</p>
+            <h2 class="feature__title" id="record-title">Every grade gets scored</h2>
+            <p class="feature__text">
+              Every graded token is priced each hour, even after it leaves the rated universe, so
+              failures stay in the record. The track record shows what followed each grade, by band,
+              and where every grade went.
+            </p>
+            <a class="btn" href="https://app.notchx.site/track-record">
+              See the track record
+              <span class="btn__icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16"><path d="M4 8h8M8.5 4.5 12 8l-3.5 3.5" /></svg>
+              </span>
+            </a>
+          </div>
+        </section>
+      </div>
+
+      <section class="band" id="verify" aria-labelledby="verify-title">
+        <div class="frame">
+          <span class="corner corner--tl" aria-hidden="true"></span>
+          <span class="corner corner--tr" aria-hidden="true"></span>
+          <span class="corner corner--bl" aria-hidden="true"></span>
+          <span class="corner corner--br" aria-hidden="true"></span>
+          <h2 class="band__title" id="verify-title">Don't trust, verify</h2>
+          <p class="band__lede">
+            Your browser hashes the run's published ratings and reads its memo straight from a
+            Solana RPC node. The two hashes match, or the page tells you they don't. NotchX is not
+            in the loop.
+          </p>
+
+          <figure class="code">
+            <figcaption class="code__bar">
+              <span data-field="receipt-status">Latest run</span>
+              <span>api.notchx.site</span>
+            </figcaption>
+            <ol class="code__lines">
+              <li><span class="code__key">run</span> <span data-field="receipt-run">–</span></li>
+              <li>
+                <span class="code__key">tokens</span> <span data-field="receipt-count">–</span>
+              </li>
+              <li><span class="code__key">as_of</span> <span data-field="receipt-date">–</span></li>
+              <li>
+                <span class="code__key">sha256</span>
+                <span class="code__value" data-field="receipt-sha">–</span>
+              </li>
+              <li>
+                <span class="code__key">memo</span>
+                <span class="code__string">"notchx-run-v1 run=&lt;id&gt; sha256=&lt;hex&gt;"</span>
+              </li>
+            </ol>
+            <div class="code__actions">
+              <a class="btn" data-field="receipt-verify" href="https://app.notchx.site">
+                Verify in your browser
+                <span class="btn__icon" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="M4 8h8M8.5 4.5 12 8l-3.5 3.5" /></svg>
+                </span>
+              </a>
+              <a
+                class="code__link"
+                data-field="receipt-explorer"
+                href="https://explorer.solana.com/?cluster=devnet"
+                rel="noopener"
+                target="_blank"
+                >Solana Explorer ↗</a
+              >
+            </div>
+          </figure>
+
+          <ul class="pillars">
+            <li>
+              <h3>Hashed every run</h3>
+              <p>SHA-256 of the full payload</p>
+              <a href="https://app.notchx.site/developers#verify">Read more →</a>
+            </li>
+            <li>
+              <h3>Attested per mint</h3>
+              <p>Solana Attestation Service</p>
+              <a href="https://app.notchx.site/developers#onchain">Read more →</a>
+            </li>
+            <li>
+              <h3>Scored afterwards</h3>
+              <p>Hourly prices, even after exit</p>
+              <a href="https://app.notchx.site/track-record">Read more →</a>
+            </li>
+          </ul>
         </div>
       </section>
 
-      <!-- The scale and the caps -->
-      <section class="panel" id="grades" aria-labelledby="grades-title">
-        <h2 class="section-title" id="grades-title">Ten<br />notches</h2>
-        <p class="section-lede">
-          Six weighted factors make a score from 0 to 100, and the score maps to a grade. BBB and
-          above is investment grade, as in credit ratings.
-        </p>
-        <ol class="scale">
-          <li><b>AAA</b><span>90+</span></li>
-          <li><b>AA</b><span>80+</span></li>
-          <li><b>A</b><span>70+</span></li>
-          <li><b>BBB</b><span>60+</span></li>
-          <li><b>BB</b><span>50+</span></li>
-          <li><b>B</b><span>40+</span></li>
-          <li><b>CCC</b><span>30+</span></li>
-          <li><b>CC</b><span>20+</span></li>
-          <li><b>C</b><span>10+</span></li>
-          <li><b>D</b><span>below 10</span></li>
-        </ol>
-        <div class="bands" aria-hidden="true">
-          <span class="bands__ig">Investment grade</span>
-          <span class="bands__spec">Speculative</span>
-          <span class="bands__dist">Distressed</span>
-        </div>
-
-        <h3 class="sub-title">Red flags cap the grade</h3>
-        <ul class="caps">
+      <section class="caps" aria-labelledby="caps-title">
+        <h2 class="section-title" id="caps-title">Red flags cap the grade</h2>
+        <ul class="caps__grid">
           <li>
-            <span class="ltag">at most D</span>Flagged as a honeypot: holders may be unable to sell.
-          </li>
-          <li><span class="ltag">at most D</span>No pool trades the token.</li>
-          <li>
-            <span class="ltag">at most CCC</span>An active freeze authority can freeze any holder's
-            tokens.
-          </li>
-          <li><span class="ltag">at most CCC</span>Less than $10,000 of pooled liquidity.</li>
-          <li>
-            <span class="ltag">at most B</span>An active mint authority can create new supply at any
-            time.
+            <span class="tag">at most D</span>
+            <p>Flagged as a honeypot: holders may be unable to sell.</p>
           </li>
           <li>
-            <span class="ltag">at most BB</span>Fewer than 7 days of prices: stability cannot be
-            measured.
+            <span class="tag">at most D</span>
+            <p>No pool trades the token.</p>
+          </li>
+          <li>
+            <span class="tag">at most CCC</span>
+            <p>An active freeze authority can freeze any holder's tokens.</p>
+          </li>
+          <li>
+            <span class="tag">at most CCC</span>
+            <p>Less than $10,000 of pooled liquidity.</p>
+          </li>
+          <li>
+            <span class="tag">at most B</span>
+            <p>An active mint authority can create new supply at any time.</p>
+          </li>
+          <li>
+            <span class="tag">at most BB</span>
+            <p>Fewer than 7 days of prices: stability cannot be measured.</p>
           </li>
         </ul>
-        <a class="link" href="https://app.notchx.site/methodology">Read the full methodology →</a>
+        <a class="text-link" href="https://app.notchx.site/methodology"
+          >Read the full methodology →</a
+        >
       </section>
 
-      <!-- Verification -->
-      <section class="panel panel--split" id="verify" aria-labelledby="verify-title">
-        <div>
-          <h2 class="section-title section-title--left" id="verify-title">
-            Don't trust,<br />verify
-          </h2>
-          <ol class="steps">
-            <li>
-              Your browser downloads the run's published ratings and hashes them with SHA-256.
-            </li>
-            <li>It reads the run's memo transaction straight from a Solana RPC node.</li>
-            <li>
-              The two hashes match, or the page tells you they don't. NotchX is not in the loop.
-            </li>
-            <li>
-              Then the grade is scored: every graded token is priced each hour, even after it leaves
-              the universe, and the
-              <a href="https://app.notchx.site/track-record">track record</a> shows what happened
-              next.
-            </li>
-          </ol>
-        </div>
-        <div class="receipt" aria-live="polite">
-          <p class="receipt__eyebrow" data-field="receipt-status">Latest run</p>
-          <dl>
-            <div>
-              <dt>Run</dt>
-              <dd data-field="receipt-run">–</dd>
-            </div>
-            <div>
-              <dt>Tokens rated</dt>
-              <dd data-field="receipt-count">–</dd>
-            </div>
-            <div>
-              <dt>As of</dt>
-              <dd data-field="receipt-date">–</dd>
-            </div>
-            <div>
-              <dt>Payload SHA-256</dt>
-              <dd class="mono" data-field="receipt-sha">–</dd>
-            </div>
-            <div>
-              <dt>Memo</dt>
-              <dd class="mono">notchx-run-v1 run=&lt;id&gt; sha256=&lt;hex&gt;</dd>
-            </div>
-          </dl>
-          <div class="receipt__actions">
-            <a
-              class="btn-white btn-white--inline"
-              data-field="receipt-verify"
-              href="https://app.notchx.site"
-              >Verify in your browser</a
-            >
-            <a
-              class="link"
-              data-field="receipt-explorer"
-              href="https://explorer.solana.com/?cluster=devnet"
-              rel="noopener"
-              target="_blank"
-              >Solana Explorer ↗</a
-            >
-          </div>
-        </div>
-      </section>
-
-      <!-- Business model -->
-      <section class="panel" id="access" aria-labelledby="access-title">
-        <h2 class="section-title" id="access-title">Free to read,<br />built to integrate</h2>
-        <div class="lgrid lgrid--plans">
-          <article class="plan">
+      <section class="access" id="access" aria-labelledby="access-title">
+        <h2 class="section-title" id="access-title">Free to read, built to integrate</h2>
+        <div class="plans">
+          <article class="plan plan--light">
             <p class="plan__status">Live</p>
             <h3 class="plan__name">Public grades</h3>
             <p class="plan__price">Free</p>
@@ -347,7 +327,7 @@
               <li>Methodology and every run's proof</li>
             </ul>
           </article>
-          <article class="plan plan--featured">
+          <article class="plan plan--blue">
             <p class="plan__status">Live in beta</p>
             <h3 class="plan__name">Ratings API</h3>
             <p class="plan__price">Free in beta</p>
@@ -357,7 +337,7 @@
               <li>Paid tiers with higher limits and grade-change webhooks planned</li>
             </ul>
           </article>
-          <article class="plan">
+          <article class="plan plan--navy">
             <p class="plan__status">Badges live</p>
             <h3 class="plan__name">Integrations</h3>
             <p class="plan__price">Licensed, planned</p>
@@ -369,34 +349,69 @@
           </article>
         </div>
       </section>
-
-      <section class="final" aria-labelledby="final-title">
-        <h2 class="section-title" id="final-title">Check a token<br />before you buy</h2>
-        <a class="cta cta--center" href="https://app.notchx.site">
-          <span class="cta__label">Open the app</span>
-          <span class="cta__arrow" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-          </span>
-        </a>
-      </section>
     </main>
 
     <footer class="footer">
-      <a class="brand" href="/" aria-label="NotchX home">
-        <img src="/logo-white.png" alt="" width="28" height="28" />
-        <span>NotchX</span>
-      </a>
-      <nav class="footer__links" aria-label="Footer">
-        <a href="https://app.notchx.site">App</a>
-        <a href="https://app.notchx.site/methodology">Methodology</a>
-        <a href="https://github.com/notchx-protocol/notchx" rel="noopener">GitHub</a>
-      </nav>
-      <p class="footer__note">
-        Onchain market data via GeckoTerminal.
-        <a href="https://www.coingecko.com/en/api/" rel="noopener">Powered by Coingecko API</a>.
-        Grades are computed by NotchX and are not investment advice. Background art from
-        MotionSites.
-      </p>
+      <div class="footer__inner">
+        <div class="footer__cta">
+          <p class="footer__title">Check a token<br />before you buy.</p>
+          <a class="btn-blue" href="https://app.notchx.site">Open the app</a>
+        </div>
+        <nav class="footer__cols" aria-label="Footer">
+          <div>
+            <h2>Ratings</h2>
+            <ul>
+              <li><a href="https://app.notchx.site">Latest grades</a></li>
+              <li><a href="https://app.notchx.site/actions">Rating actions</a></li>
+              <li><a href="https://app.notchx.site/track-record">Track record</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2>Trust</h2>
+            <ul>
+              <li><a href="https://app.notchx.site/methodology">Methodology</a></li>
+              <li><a href="https://app.notchx.site/developers#verify">Verify a run</a></li>
+              <li><a href="https://app.notchx.site/developers#onchain">Grades on Solana</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2>Build</h2>
+            <ul>
+              <li><a href="https://app.notchx.site/developers">Ratings API</a></li>
+              <li><a href="https://app.notchx.site/developers#embed">Grade badges</a></li>
+              <li>
+                <a href="https://github.com/notchx-protocol/notchx" rel="noopener">GitHub ↗</a>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h2>Data</h2>
+            <ul>
+              <li>
+                <a href="https://www.coingecko.com/en/api/" rel="noopener"
+                  >Powered by Coingecko API ↗</a
+                >
+              </li>
+              <li>
+                <a href="https://www.geckoterminal.com/solana/pools" rel="noopener"
+                  >GeckoTerminal ↗</a
+                >
+              </li>
+            </ul>
+          </div>
+        </nav>
+        <div class="footer__base">
+          <p class="footer__brand">
+            <img src="/logo-white.png" alt="" width="20" height="20" />
+            Risk grades for Solana's long tail
+          </p>
+          <p class="footer__note">
+            Onchain market data via GeckoTerminal. Grades are computed by NotchX and are not
+            Coingecko data or investment advice.
+          </p>
+        </div>
+      </div>
+      <p class="wordmark" aria-hidden="true">NOTCHX</p>
     </footer>
   </body>
 </html>

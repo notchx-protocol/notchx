@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { gradeChange, gradeSegments, gradeTone, isInvestmentGrade } from './grades.ts';
+import { gradeChange, gradeSegments, gradeTone, isInvestmentGrade, riskBand } from './grades.ts';
 
 describe('grades', () => {
   it('maps grades to risk tones', () => {
@@ -19,6 +19,16 @@ describe('grades', () => {
 
   it('draws the investment-grade line at BBB', () => {
     expect([isInvestmentGrade('BBB'), isInvestmentGrade('BB')]).toStrictEqual([true, false]);
+    expect(
+      (['AAA', 'BBB', 'BB', 'B', 'CCC', 'D'] as const).map((grade) => riskBand(grade)),
+    ).toStrictEqual([
+      'investment',
+      'investment',
+      'speculative',
+      'speculative',
+      'high-risk',
+      'high-risk',
+    ]);
   });
 
   it('signs grade changes', () => {

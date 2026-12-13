@@ -107,3 +107,13 @@ export function isInvestmentGrade(grade: Grade): boolean {
 export function gradeChange(from: Grade, to: Grade): number {
   return GRADE_ORDER.indexOf(from) - GRADE_ORDER.indexOf(to);
 }
+
+export type RiskBand = 'investment' | 'speculative' | 'high-risk';
+
+/** AAA–BBB, BB–B, or CCC–D, as on the track record. */
+export function riskBand(grade: Grade): RiskBand {
+  if (isInvestmentGrade(grade)) {
+    return 'investment';
+  }
+  return gradeTone(grade) === 'speculative' ? 'speculative' : 'high-risk';
+}

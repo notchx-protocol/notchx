@@ -17,7 +17,7 @@ export function GradeMixChart({ runs }: { readonly runs: readonly GradeMix[] }) 
       <svg
         viewBox={`0 0 ${String(runs.length)} 100`}
         preserveAspectRatio="none"
-        className="h-24 w-full overflow-hidden rounded-lg"
+        className="h-16 w-full overflow-hidden rounded-md"
         role="img"
         aria-label={`Share of tokens in each grade over the last ${String(runs.length)} runs, from ${formatDateTime(first.asOf)} to ${formatDateTime(last.asOf)}. Best grades on top.`}
       >
@@ -32,7 +32,7 @@ export function GradeMixChart({ runs }: { readonly runs: readonly GradeMix[] }) 
           />
         ))}
       </svg>
-      <figcaption className="flex justify-between text-xs text-zinc-500">
+      <figcaption className="flex justify-between gap-4 text-[11px] text-white/45">
         <span>
           Run {first.runId} · {formatDateTime(first.asOf)}
         </span>

@@ -10,7 +10,7 @@ export function GradeDistribution({ grades }: { readonly grades: readonly Grade[
       <svg
         viewBox="0 0 100 3"
         preserveAspectRatio="none"
-        className="h-3 w-full overflow-hidden rounded-full"
+        className="h-2 w-full overflow-hidden rounded-full"
         aria-hidden="true"
       >
         {segments.map((segment) => (
@@ -24,10 +24,10 @@ export function GradeDistribution({ grades }: { readonly grades: readonly Grade[
         ))}
       </svg>
       <figcaption>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/55">
           {segments.map((segment) => (
             <li key={segment.grade}>
-              <span className={`font-mono font-semibold ${gradeClasses(segment.grade).text}`}>
+              <span className={`font-semibold ${gradeClasses(segment.grade).text}`}>
                 {segment.grade}
               </span>{' '}
               {segment.count}

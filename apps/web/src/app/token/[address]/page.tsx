@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { BrandIcon } from '@/components/brand-icon';
 import { GradeBadge } from '@/components/grade-badge';
+import { PercentChange } from '@/components/percent-change';
 import { TokenLogo } from '@/components/token-logo';
 import { env } from '@/env';
 import { RatingChange } from '@/features/ratings/rating-change';
@@ -10,9 +11,10 @@ import { FactorList } from '@/features/token/factor-list';
 import { PriceChart } from '@/features/token/price-chart';
 import { TokenLinks, tokenLinks } from '@/features/token/token-links';
 import { getMethodology, getToken } from '@/lib/api';
-import { formatDateTime, formatPercent, formatPrice, formatUsd, humanize } from '@/lib/format';
+import { formatDateTime, formatPrice, formatUsd, humanize, shortAddress } from '@/lib/format';
 
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 
 interface Properties {
   readonly params: Promise<{ address: string }>;
@@ -31,6 +33,39 @@ export async function generateMetadata({ params }: Properties): Promise<Metadata
   };
 }
 
+const CARD_HEADING = 'text-[13px] text-white/65';
+
+/** A label and value on one line, as in Morpho's side panel. */
+function Row({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-2.5">
+      <dt className="text-xs text-white/65">{label}</dt>
+      <dd className="text-right text-[13px] tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+/** A headline figure under a small label. */
+function Stat({
+  label,
+  value,
+  note,
+}: {
+  readonly label: string;
+  readonly value: ReactNode;
+  readonly note?: ReactNode;
+}) {
+  return (
+    <div className="space-y-1">
+      <dt className="text-[13px] text-white/65">{label}</dt>
+      <dd className="display truncate text-[1.75rem] leading-9 font-normal tabular-nums xl:text-[2rem]">
+        {value}
+      </dd>
+      {note !== undefined && <dd className="text-[13px] text-white/80">{note}</dd>}
+    </div>
+  );
+}
+
 export default async function TokenPage({ params }: Properties) {
   const { address } = await params;
   const [data, methodology] = await Promise.all([getToken(address), getMethodology()]);
@@ -38,13 +73,14 @@ export default async function TokenPage({ params }: Properties) {
     notFound();
   }
   const { rating: token, run, history, prices, attestation } = data;
-  const { metadata } = token;
+  const { metadata, market } = token;
   const description = metadata?.description ?? null;
   const capDescriptions = new Map(
     methodology?.methodology.caps.map((cap) => [cap.id, cap.description]),
   );
   const pageUrl = new URL(`/token/${address}`, env.SITE_URL).href;
   const shareText = `${token.symbol} is rated ${token.grade} by NotchX, risk grades for Solana's long tail.`;
+  const shareUrl = `https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`;
   const isCapped = token.rating.grade !== token.rating.scoreGrade;
   const badgeUrl = new URL(`/v1/badges/${address}.svg`, env.NOTCHX_PUBLIC_API_URL).href;
   const embeds = [
@@ -53,248 +89,284 @@ export default async function TokenPage({ params }: Properties) {
   ] as const;
 
   return (
-    <div className="space-y-10">
-      <Link href="/" className="text-sm text-zinc-400 hover:text-white">
-        ← All ratings
-      </Link>
+    <div className="surface px-5 py-8 sm:px-10 sm:py-12 lg:px-14">
+      <nav aria-label="Breadcrumb" className="text-[13px] text-white/50">
+        <Link href="/" className="hover:text-white">
+          Ratings
+        </Link>
+        <span aria-hidden="true"> / </span>
+        <span className="text-white/80">{token.symbol}</span>
+      </nav>
 
-      <section className="flex flex-wrap items-start justify-between gap-6">
-        <div className="max-w-3xl space-y-4">
-          <div className="flex items-center gap-4">
-            <TokenLogo
-              src={metadata?.largeImageUrl ?? metadata?.imageUrl ?? null}
-              symbol={token.symbol}
-              size="lg"
-            />
-            <div className="min-w-0 space-y-1">
-              <h1 className="text-4xl font-semibold tracking-tight">
-                {token.symbol} <span className="text-zinc-500">{token.name}</span>
+      <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-12">
+          <section className="space-y-6">
+            <div className="flex items-center gap-5">
+              <TokenLogo
+                src={metadata?.largeImageUrl ?? metadata?.imageUrl ?? null}
+                symbol={token.symbol}
+                size="lg"
+              />
+              <h1 className="display min-w-0 text-5xl leading-[1.1] break-words sm:text-6xl">
+                {token.symbol} <span className="text-white/60">{token.name}</span>
               </h1>
-              <p className="font-mono text-xs break-all text-zinc-500">{token.address}</p>
             </div>
-          </div>
-          {description !== null && (
-            <p className="line-clamp-4 text-sm text-zinc-400">{description}</p>
-          )}
-          {metadata !== null && metadata.categories.length > 0 && (
-            <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
-              {metadata.categories.map((category) => (
-                <li
-                  key={category}
-                  className="rounded-full bg-white/5 px-2.5 py-0.5 text-xs text-zinc-400"
+
+            <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-white/80">
+              <li>
+                <a
+                  href={`https://explorer.solana.com/address/${token.address}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono hover:text-white"
+                  title={token.address}
                 >
+                  {shortAddress(token.address)} ↗
+                </a>
+              </li>
+              <li className="flex items-center gap-1.5">
+                <BrandIcon brand="solana" />
+                Solana
+              </li>
+              <li className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`size-1.5 rounded-full ${metadata?.gtVerified === true ? 'bg-emerald-400' : 'bg-white/30'}`}
+                />
+                {metadata?.gtVerified === true ? 'Verified by GeckoTerminal' : 'Unverified project'}
+              </li>
+              {metadata?.categories.map((category) => (
+                <li key={category} className="chip">
                   {category}
                 </li>
               ))}
             </ul>
+
+            {description !== null && (
+              <p className="line-clamp-3 max-w-3xl text-[13px] leading-5 text-white/65">
+                {description}
+              </p>
+            )}
+            <TokenLinks links={tokenLinks(token.address, metadata, market.mainPoolAddress)} />
+            {metadata?.gtVerified !== true && (
+              <p className="text-[11px] text-white/45">
+                Project details and links come from the project via GeckoTerminal and are not
+                verified.
+              </p>
+            )}
+          </section>
+
+          <dl className="grid grid-cols-2 gap-x-8 gap-y-8 md:grid-cols-4">
+            <Stat
+              label="NotchX score"
+              value={token.score.toFixed(1)}
+              note={<span className="text-white/50">of 100</span>}
+            />
+            <Stat
+              label="Price"
+              value={formatPrice(market.priceUsd)}
+              note={<PercentChange value={market.priceChangePercent24h} />}
+            />
+            <Stat
+              label="Liquidity"
+              value={formatUsd(market.reserveUsd)}
+              note={<span className="text-white/50">main pool</span>}
+            />
+            <Stat
+              label="24h volume"
+              value={formatUsd(market.volumeUsd24h)}
+              note={<span className="text-white/50">FDV {formatUsd(market.fdvUsd)}</span>}
+            />
+          </dl>
+
+          {token.rating.caps.length > 0 && (
+            <section
+              aria-labelledby="caps-heading"
+              className="rounded-[20px] border-[0.5px] border-amber-400/25 bg-amber-400/[0.06] p-5"
+            >
+              <h2 id="caps-heading" className="text-[15px] text-amber-200">
+                Caps that limit this grade
+              </h2>
+              <ul className="mt-2 space-y-1 text-[13px] text-white/80">
+                {token.rating.caps.map((cap) => (
+                  <li key={cap.id}>
+                    <span className="font-medium">{humanize(cap.id)}</span> (at most {cap.maxGrade})
+                    {capDescriptions.has(cap.id) && (
+                      <span className="text-white/60">: {capDescriptions.get(cap.id)}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
-          <TokenLinks links={tokenLinks(token.address, metadata, token.market.mainPoolAddress)} />
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-zinc-500">
-            <span>
-              {metadata?.gtVerified === true
-                ? 'Project details verified by GeckoTerminal.'
-                : 'Project details and links come from the project via GeckoTerminal and are not verified.'}
-            </span>
+
+          <section aria-labelledby="price-heading" className="space-y-4">
+            <h2 id="price-heading" className="display text-2xl font-normal">
+              Price since the first grade
+            </h2>
+            <div className="space-y-3 surface-inset p-5">
+              <PriceChart prices={prices} history={history} />
+            </div>
+            <p className="text-[11px] text-white/45">
+              Hourly prices from the token’s most liquid pool via GeckoTerminal, recorded with every
+              run, including after a token leaves the universe.
+            </p>
+          </section>
+
+          <section aria-labelledby="factors-heading" className="space-y-4">
+            <div className="space-y-1">
+              <h2 id="factors-heading" className="display text-2xl font-normal">
+                Factor breakdown
+              </h2>
+              <p className="text-[13px] text-white/50">
+                0 is riskiest, 100 safest. Missing data scores as worst case.
+              </p>
+            </div>
+            <div className="surface-inset px-5">
+              <FactorList factors={token.rating.factors} />
+            </div>
+          </section>
+
+          <section aria-labelledby="history-heading" className="space-y-4">
+            <h2 id="history-heading" className="display text-2xl font-normal">
+              Grade history
+            </h2>
+            <div className="overflow-x-auto surface-inset">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Run time</th>
+                    <th scope="col">Grade</th>
+                    <th scope="col" className="text-right">
+                      Score
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {history.toReversed().map((point) => (
+                    <tr key={point.runId}>
+                      <td className="text-white/65">{formatDateTime(point.asOf)}</td>
+                      <td>
+                        <GradeBadge grade={point.grade} />
+                      </td>
+                      <td className="text-right">{point.score.toFixed(1)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start">
+          <section aria-labelledby="grade-heading" className="space-y-4 surface-inset p-5">
+            <h2 id="grade-heading" className={CARD_HEADING}>
+              NotchX grade
+            </h2>
+            <div className="flex items-center justify-between gap-4">
+              <GradeBadge grade={token.grade} size="lg" />
+              <p className="text-right text-xs">
+                <RatingChange from={token.previousGrade} to={token.grade} />
+              </p>
+            </div>
+            <p className="text-[13px] text-white/65">
+              {isCapped
+                ? `The score alone earns ${token.rating.scoreGrade}; a cap holds it at ${token.grade}.`
+                : 'The grade follows the score; no cap applies.'}
+            </p>
+          </section>
+
+          <dl className="divide-y divide-white/[0.06] surface-inset px-5 py-2">
+            <Row label="Market cap">{formatUsd(market.marketCapUsd)}</Row>
+            <Row label="FDV">{formatUsd(market.fdvUsd)}</Row>
+            {run !== null && (
+              <>
+                <Row label="Rated in">
+                  <Link href={`/runs/${String(run.id)}`} className="hover:underline">
+                    Run {run.id}
+                  </Link>
+                </Row>
+                <Row label="Run time">{formatDateTime(run.asOf)}</Row>
+                <Row label="Payload SHA-256">
+                  <span className="font-mono text-xs" title={run.payloadSha256}>
+                    {run.payloadSha256.slice(0, 10)}…
+                  </span>
+                </Row>
+              </>
+            )}
+            <Row label="Methodology">notchx-v1</Row>
+          </dl>
+
+          <div className="grid gap-2">
+            {run !== null && (
+              <Link href={`/runs/${String(run.id)}`} className="button-soft w-full">
+                Verify run {run.id} on Solana
+              </Link>
+            )}
             <a
-              href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`}
+              href={shareUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white"
+              className="button-soft w-full text-white/80"
             >
               <BrandIcon brand="x" />
               Share this grade
             </a>
-          </p>
-        </div>
-        <div className="flex items-center gap-5 rounded-2xl border border-white/10 p-5">
-          <GradeBadge grade={token.grade} size="lg" />
-          <div className="text-sm">
-            <p>
-              Score <span className="font-mono text-lg">{token.score.toFixed(1)}</span>
-              <span className="text-zinc-500"> / 100</span>
-            </p>
-            <p className="text-zinc-500">
-              {isCapped ? `Score alone: ${token.rating.scoreGrade}, capped` : 'Not capped'}
-            </p>
-            <p className="text-xs">
-              <RatingChange from={token.previousGrade} to={token.grade} />
-            </p>
           </div>
-        </div>
-      </section>
 
-      {token.rating.caps.length > 0 && (
-        <section
-          aria-labelledby="caps-heading"
-          className="rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5"
-        >
-          <h2 id="caps-heading" className="font-semibold text-amber-200">
-            Caps that limit this grade
-          </h2>
-          <ul className="mt-2 space-y-1 text-sm text-zinc-300">
-            {token.rating.caps.map((cap) => (
-              <li key={cap.id}>
-                <span className="font-medium">{humanize(cap.id)}</span> (at most {cap.maxGrade})
-                {capDescriptions.has(cap.id) && (
-                  <span className="text-zinc-400">: {capDescriptions.get(cap.id)}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section aria-labelledby="price-heading" className="space-y-3">
-        <h2 id="price-heading" className="text-lg font-semibold">
-          Price since NotchX first graded it
-        </h2>
-        <PriceChart prices={prices} history={history} />
-        <p className="text-xs text-zinc-500">
-          Hourly prices from the token’s most liquid pool via GeckoTerminal, recorded with every
-          run, including after a token leaves the universe.
-        </p>
-      </section>
-
-      <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
-        <section aria-labelledby="factors-heading">
-          <h2 id="factors-heading" className="text-lg font-semibold">
-            Factor breakdown
-          </h2>
-          <p className="text-sm text-zinc-500">
-            0 is riskiest, 100 safest. Missing data scores as worst case.
-          </p>
-          <FactorList factors={token.rating.factors} />
-        </section>
-
-        <aside className="space-y-6">
-          <section
-            aria-labelledby="market-heading"
-            className="rounded-2xl border border-white/10 p-5"
-          >
-            <h2 id="market-heading" className="font-semibold">
-              Market
-            </h2>
-            <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-              {[
-                ['Price', formatPrice(token.market.priceUsd)],
-                ['24h change', formatPercent(token.market.priceChangePercent24h)],
-                ['Liquidity', formatUsd(token.market.reserveUsd)],
-                ['24h volume', formatUsd(token.market.volumeUsd24h)],
-                ['FDV', formatUsd(token.market.fdvUsd)],
-                ['Market cap', formatUsd(token.market.marketCapUsd)],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-xs text-zinc-500">{label}</dt>
-                  <dd className="font-mono">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-3 text-xs text-zinc-500">Main pool data via GeckoTerminal.</p>
-          </section>
-
-          <section
-            aria-labelledby="history-heading"
-            className="rounded-2xl border border-white/10 p-5"
-          >
-            <h2 id="history-heading" className="font-semibold">
-              Grade history
-            </h2>
-            <ol className="mt-3 space-y-2 text-sm">
-              {history.map((point) => (
-                <li key={point.runId} className="flex justify-between gap-3">
-                  <span className="text-zinc-400">{formatDateTime(point.asOf)}</span>
-                  <span className="font-mono">
-                    {point.grade} · {point.score.toFixed(1)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          {run !== null && (
-            <section
-              aria-labelledby="proof-heading"
-              className="rounded-2xl border border-white/10 p-5 text-sm"
-            >
-              <h2 id="proof-heading" className="font-semibold">
-                Proof
-              </h2>
-              <p className="mt-2 text-zinc-400">
-                Rated in run {run.id}. Its SHA-256 is{' '}
-                <span className="font-mono break-all text-zinc-300">{run.payloadSha256}</span>
-              </p>
-              <Link
-                href={`/runs/${String(run.id)}`}
-                className="mt-3 inline-block text-emerald-300 hover:underline"
-              >
-                Verify run {run.id} →
-              </Link>
-            </section>
-          )}
-
-          <section
-            aria-labelledby="onchain-heading"
-            className="rounded-2xl border border-white/10 p-5 text-sm"
-          >
-            <h2 id="onchain-heading" className="font-semibold">
+          <section aria-labelledby="onchain-heading" className="space-y-3 surface-inset p-5">
+            <h2 id="onchain-heading" className={CARD_HEADING}>
               On Solana
             </h2>
             {attestation === null ? (
-              <p className="mt-2 text-zinc-400">
+              <p className="text-[13px] text-white/65">
                 Not attested right now. Only tokens in the latest run hold a live attestation.
               </p>
             ) : (
               <>
-                <p className="mt-2 text-zinc-400">
-                  This grade is a Solana Attestation Service attestation from run{' '}
-                  {attestation.runId}, keyed by the token’s mint. Wallets and programs can read it
-                  without the NotchX API. It expires three hours after its run unless a newer run
-                  replaces it.
+                <p className="text-[13px] text-white/80">
+                  A Solana Attestation Service record from run {attestation.runId}, keyed by the
+                  mint. Wallets and programs read it without the NotchX API. It expires three hours
+                  after its run unless a newer run replaces it.
                 </p>
-                <a
-                  href={attestation.explorerUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-block text-emerald-300 hover:underline"
-                >
-                  Attestation on Solana Explorer ↗
-                </a>
-                <Link
-                  href="/developers#onchain"
-                  className="mt-1 block text-zinc-300 hover:underline"
-                >
-                  How to read it →
-                </Link>
+                <p className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+                  <a
+                    href={attestation.explorerUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-accent hover:underline"
+                  >
+                    View attestation ↗
+                  </a>
+                  <Link href="/developers#onchain" className="text-white/65 hover:text-white">
+                    How to read it
+                  </Link>
+                </p>
               </>
             )}
           </section>
 
-          <section
-            aria-labelledby="embed-heading"
-            className="rounded-2xl border border-white/10 p-5 text-sm"
-          >
-            <h2 id="embed-heading" className="font-semibold">
+          <section aria-labelledby="embed-heading" className="space-y-3 surface-inset p-5">
+            <h2 id="embed-heading" className={CARD_HEADING}>
               Embed this grade
             </h2>
-            <p className="mt-2 text-zinc-400">
-              The badge always shows the grade from the latest run.
-            </p>
             {/* eslint-disable-next-line @next/next/no-img-element -- An SVG from the API; next/image adds an inline style that the strict CSP blocks. */}
             <img
               src={badgeUrl}
               alt={`NotchX grade badge for ${token.symbol}`}
               height={20}
               loading="lazy"
-              className="mt-3 h-5 w-auto"
+              className="h-5 w-auto"
             />
             {embeds.map(([label, code]) => (
-              <div key={label} className="mt-3">
-                <p className="text-xs text-zinc-500">{label}</p>
-                <pre className="mt-1 rounded-lg bg-white/5 p-2 font-mono text-[11px] break-all whitespace-pre-wrap text-zinc-300 select-all">
+              <div key={label}>
+                <p className="text-[11px] text-white/50">{label}</p>
+                <pre className="mt-1 rounded-lg bg-black/40 p-2 font-mono text-[11px] break-all whitespace-pre-wrap text-white/75 select-all">
                   <code>{code}</code>
                 </pre>
               </div>
             ))}
+            <p className="text-[11px] text-white/45">The badge always shows the latest grade.</p>
           </section>
         </aside>
       </div>

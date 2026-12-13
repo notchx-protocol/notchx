@@ -12,7 +12,7 @@ interface TokenLink {
 }
 
 const CHIP =
-  'inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-1.5 text-sm text-zinc-300 transition hover:border-white/30 hover:text-white';
+  'inline-flex h-8 items-center gap-2 rounded-lg bg-white/5 px-3 text-[13px] text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white';
 
 /** Projects often list social profiles as websites; those get their brand instead. */
 const SOCIAL_HOSTS = new Map<string, { brand: Brand; label: string }>([
@@ -98,7 +98,7 @@ export function tokenLinks(
 
 export function TokenLinks({ links }: { readonly links: readonly TokenLink[] }) {
   return (
-    <ul className="flex flex-wrap gap-2">
+    <ul className="flex flex-wrap gap-1.5">
       {links.map((link) => (
         <li key={link.href}>
           <a

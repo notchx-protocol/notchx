@@ -28,7 +28,7 @@ export function PriceChart({
   const data = priceChartData(prices, history, WIDTH, HEIGHT);
   if (data === null) {
     return (
-      <p className="text-sm text-zinc-500">
+      <p className="text-[13px] text-white/50">
         Not enough price history yet. A point is added every hour.
       </p>
     );
@@ -43,7 +43,7 @@ export function PriceChart({
         <svg
           viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
           preserveAspectRatio="none"
-          className="h-48 w-full rounded-xl border border-white/10"
+          className="h-56 w-full rounded-xl bg-white/[0.03]"
           role="img"
           aria-label={`Price ${summary}`}
         >
@@ -54,7 +54,7 @@ export function PriceChart({
               width={band.width}
               height={HEIGHT}
               className={band.grade === null ? LEFT_FILL : gradeClasses(band.grade).fill}
-              fillOpacity={band.grade === null ? 0.1 : 0.16}
+              fillOpacity={band.grade === null ? 0.06 : 0.09}
             />
           ))}
           <path
@@ -63,23 +63,23 @@ export function PriceChart({
             stroke="currentColor"
             strokeWidth={2}
             vectorEffect="non-scaling-stroke"
-            className="text-white"
+            className="text-accent"
           />
         </svg>
-        <span className="absolute top-2 right-3 rounded bg-black/70 px-1 font-mono text-[11px] text-zinc-400">
+        <span className="absolute top-2 right-3 rounded bg-black/70 px-1 text-[11px] text-white/65 tabular-nums">
           {formatPrice(data.high)}
         </span>
-        <span className="absolute right-3 bottom-2 rounded bg-black/70 px-1 font-mono text-[11px] text-zinc-400">
+        <span className="absolute right-3 bottom-2 rounded bg-black/70 px-1 text-[11px] text-white/65 tabular-nums">
           {formatPrice(data.low)}
         </span>
       </div>
-      <div className="flex justify-between text-xs text-zinc-500">
+      <div className="flex justify-between text-[11px] text-white/45">
         <span>{formatDateTime(data.first.observedAt)}</span>
         <span>{formatDateTime(data.last.observedAt)}</span>
       </div>
-      <figcaption className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <span className="text-zinc-300">Price {summary}</span>
-        <ul className="flex flex-wrap gap-3 text-xs text-zinc-400">
+      <figcaption className="flex flex-wrap items-center justify-between gap-3 text-[13px]">
+        <span className="text-white/80">Price {summary}</span>
+        <ul className="flex flex-wrap gap-3 text-[11px] text-white/55">
           {held.map((grade) => (
             <li key={grade} className="flex items-center gap-1.5">
               <Swatch className={gradeClasses(grade).fill} />
