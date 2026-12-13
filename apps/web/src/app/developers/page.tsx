@@ -1,4 +1,6 @@
+import { DetailLayout, DetailTitle, Row } from '@/components/detail-layout';
 import { env } from '@/env';
+import { SectionTabs } from '@/features/token/section-tabs';
 import { getAttestations } from '@/lib/api';
 
 import type { Metadata } from 'next';
@@ -65,8 +67,15 @@ const ENDPOINTS: readonly Endpoint[] = [
   },
 ];
 
+const SECTIONS = [
+  { id: 'endpoints', label: 'Endpoints' },
+  { id: 'verify', label: 'Verify a run' },
+  { id: 'onchain', label: 'On Solana' },
+  { id: 'embed', label: 'Embed' },
+] as const;
+
 const CODE_BLOCK =
-  'overflow-x-auto rounded-xl border border-white/10 bg-white/[0.03] p-4 font-mono text-xs text-white/80';
+  'overflow-x-auto rounded-[20px] bg-white/[0.05] p-5 font-mono text-xs text-white/80';
 
 const FIELDS = [
   ['grade', 'String', 'AAA to D'],
@@ -82,39 +91,78 @@ export default async function DevelopersPage() {
   const credential = onchain?.credential ?? 'CREDENTIAL';
   const schema = onchain?.schema ?? 'SCHEMA';
   const cluster = onchain?.cluster ?? 'devnet';
+  const stats = [
+    ['Endpoints', ENDPOINTS.length],
+    ['API key', 'None'],
+    ['Cache', '60 s'],
+    ['Cluster', cluster],
+  ] as const;
 
   return (
-    <div className="page space-y-12 pt-8">
-      <section className="space-y-4">
-        <h1 className="display text-[2.375rem] leading-[2.75rem] font-normal">Ratings API</h1>
-        <p className="max-w-2xl text-white/65">
-          Everything on this site comes from a public, read-only JSON API. It is free during the
-          beta and needs no key. Responses are cached for 60 seconds, so there is no need to poll
-          faster than that.
-        </p>
-        <dl className="grid max-w-2xl gap-2 text-sm sm:grid-cols-[8rem_1fr]">
-          <dt className="text-white/50">Base URL</dt>
-          <dd className="font-mono text-white/90">{base}</dd>
-          <dt className="text-white/50">Format</dt>
-          <dd className="text-white/80">
-            GET over HTTPS. JSON, except the Atom feed and the SVG badges. Errors are{' '}
-            <code className="font-mono">{'{"error": "not_rated"}'}</code> with status 400 or 404.
-          </dd>
-          <dt className="text-white/50">Attribution</dt>
-          <dd className="text-white/80">
-            Data responses carry <code className="font-mono">meta.source</code> and{' '}
-            <code className="font-mono">meta.disclaimer</code>. Show both wherever you display the
-            data: market figures come from GeckoTerminal via the Coingecko API, and grades are
-            NotchX’s own computation, not investment advice.
-          </dd>
-        </dl>
-      </section>
+    <DetailLayout
+      aside={
+        <>
+          <dl className="divide-y divide-white/[0.06] surface-inset px-5 py-2">
+            <Row label="Base URL">
+              <span className="font-mono">{base.replace('https://', '')}</span>
+            </Row>
+            <Row label="Method">GET over HTTPS</Row>
+            <Row label="Format">JSON, Atom, SVG</Row>
+            <Row label="API key">None during the beta</Row>
+            <Row label="Cache">60 seconds</Row>
+            <Row label="Errors">400 or 404</Row>
+          </dl>
+          <section aria-labelledby="attribution-heading" className="surface-inset p-5">
+            <h2 id="attribution-heading" className="text-[13px] text-white/65">
+              Attribution
+            </h2>
+            <p className="mt-3 text-[13px] leading-5 text-white/80">
+              Data responses carry <code className="font-mono">meta.source</code> and{' '}
+              <code className="font-mono">meta.disclaimer</code>. Show both wherever you display the
+              data: market figures come from GeckoTerminal via the Coingecko API, and grades are
+              NotchX’s own computation, not investment advice.
+            </p>
+          </section>
+          <a
+            href={`${base}/v1/ratings`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="button-soft w-full"
+          >
+            Open /v1/ratings ↗
+          </a>
+        </>
+      }
+    >
+      <DetailTitle lead="Ratings" rest="API" />
+      <p className="mt-5 max-w-2xl text-[13px] leading-5 text-white/65">
+        Everything on this site comes from a public, read-only JSON API. It is free during the beta
+        and needs no key. Responses are cached for 60 seconds, so there is no need to poll faster
+        than that. Errors are <code className="font-mono">{'{"error": "not_rated"}'}</code>.
+      </p>
 
-      <section aria-labelledby="endpoints" className="space-y-4">
-        <h2 id="endpoints" className="display text-2xl font-normal">
+      <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-8 xl:grid-cols-4">
+        {stats.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-[13px] text-white/65">{label}</dt>
+            <dd className="display mt-3 truncate text-[2.375rem] leading-[2.75rem] font-normal tabular-nums">
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <SectionTabs sections={SECTIONS} />
+
+      <section
+        id="endpoints"
+        aria-labelledby="endpoints-heading"
+        className="scroll-mt-48 space-y-4 pt-12"
+      >
+        <h2 id="endpoints-heading" className="display text-2xl font-normal">
           Endpoints
         </h2>
-        <ul className="divide-y divide-white/5 surface">
+        <ul className="divide-y divide-white/[0.06] surface-inset">
           {ENDPOINTS.map((endpoint) => (
             <li key={endpoint.path} className="space-y-1 px-5 py-4">
               <p className="font-mono text-sm">
@@ -127,8 +175,12 @@ export default async function DevelopersPage() {
         </ul>
       </section>
 
-      <section aria-labelledby="verify" className="space-y-4">
-        <h2 id="verify" className="display text-2xl font-normal">
+      <section
+        id="verify"
+        aria-labelledby="verify-heading"
+        className="scroll-mt-48 space-y-4 pt-12"
+      >
+        <h2 id="verify-heading" className="display text-2xl font-normal">
           Check a run without trusting NotchX
         </h2>
         <p className="max-w-2xl text-sm text-white/65">
@@ -142,8 +194,12 @@ curl -s ${base}/v1/runs/RUN_ID/payload | shasum -a 256`}</code>
         </pre>
       </section>
 
-      <section aria-labelledby="onchain" className="space-y-4">
-        <h2 id="onchain" className="display text-2xl font-normal">
+      <section
+        id="onchain"
+        aria-labelledby="onchain-heading"
+        className="scroll-mt-48 space-y-4 pt-12"
+      >
+        <h2 id="onchain-heading" className="display text-2xl font-normal">
           Read a grade on Solana
         </h2>
         <p className="max-w-2xl text-sm text-white/65">
@@ -207,8 +263,8 @@ if (attestation.exists && attestation.data.expiry > now) {
         </pre>
       </section>
 
-      <section aria-labelledby="embed" className="space-y-4">
-        <h2 id="embed" className="display text-2xl font-normal">
+      <section id="embed" aria-labelledby="embed-heading" className="scroll-mt-48 space-y-4 pt-12">
+        <h2 id="embed-heading" className="display text-2xl font-normal">
           Embed a grade
         </h2>
         <p className="max-w-2xl text-sm text-white/65">
@@ -221,6 +277,6 @@ if (attestation.exists && attestation.data.expiry > now) {
 </a>`}</code>
         </pre>
       </section>
-    </div>
+    </DetailLayout>
   );
 }
