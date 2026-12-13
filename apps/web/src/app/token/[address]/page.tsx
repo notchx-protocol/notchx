@@ -124,46 +124,11 @@ export default async function TokenPage({ params }: Properties) {
     <GradeCallsProvider mint={address} grade={token.grade} rpcUrl={env.SOLANA_RPC_URL}>
       <DetailLayout
         aside={
-          <>
-            <section aria-labelledby="grade-heading" className="space-y-4 surface-inset p-5">
-              <h2 id="grade-heading" className={CARD_HEADING}>
-                NotchX grade
-              </h2>
-              <div className="flex items-center justify-between gap-4">
-                <GradeBadge grade={token.grade} size="lg" />
-                <p className="text-right text-xs">
-                  <RatingChange from={token.previousGrade} to={token.grade} />
-                </p>
-              </div>
-              <p className="text-[13px] text-white/65">
-                {isCapped
-                  ? `The score alone earns ${token.rating.scoreGrade}; a cap holds it at ${token.grade}.`
-                  : 'The grade follows the score; no cap applies.'}
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                {run !== null && (
-                  <Link href={`/runs/${String(run.id)}`} className="button-soft">
-                    Verify run {run.id}
-                  </Link>
-                )}
-                <a
-                  href={shareUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="button-soft text-white/80"
-                >
-                  <BrandIcon brand="x" />
-                  Share
-                </a>
-              </div>
-            </section>
-
-            <GradeCallPanel
-              suggestedTarget={suggestedTarget}
-              teamWallets={team}
-              isAttested={attestation !== null}
-            />
-          </>
+          <GradeCallPanel
+            suggestedTarget={suggestedTarget}
+            teamWallets={team}
+            isAttested={attestation !== null}
+          />
         }
       >
         <section>
@@ -198,6 +163,27 @@ export default async function TokenPage({ params }: Properties) {
                 className={`size-1.5 rounded-full ${metadata?.gtVerified === true ? 'bg-emerald-400' : 'bg-white/30'}`}
               />
               {metadata?.gtVerified === true ? 'Verified by GeckoTerminal' : 'Unverified project'}
+            </li>
+            {run !== null && (
+              <li>
+                <Link
+                  href={`/runs/${String(run.id)}`}
+                  className="-mx-3 rounded-lg px-3 py-1 transition hover:bg-white/5"
+                >
+                  Verify run {run.id} on Solana
+                </Link>
+              </li>
+            )}
+            <li>
+              <a
+                href={shareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="-mx-3 flex items-center gap-1.5 rounded-lg px-3 py-1 transition hover:bg-white/5"
+              >
+                <BrandIcon brand="x" />
+                Share
+              </a>
             </li>
             {metadata?.categories.map((category) => (
               <li key={category} className="chip">
@@ -244,10 +230,18 @@ export default async function TokenPage({ params }: Properties) {
 
         <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 xl:grid-cols-4">
           <Stat
-            label="NotchX score"
-            hint="The weighted score of six risk factors, from 0 (riskiest) to 100 (safest)."
-            value={token.score.toFixed(1)}
-            note="of 100"
+            label="NotchX grade"
+            hint="From AAA (safest) to D (riskiest). It follows the score, six weighted risk factors from 0 to 100, unless a cap holds it lower."
+            value={<GradeBadge grade={token.grade} size="lg" />}
+            note={
+              <>
+                <span className="text-white/65">Score {token.score.toFixed(1)}</span>
+                {isCapped && (
+                  <span className="text-amber-200"> · capped from {token.rating.scoreGrade}</span>
+                )}{' '}
+                · <RatingChange from={token.previousGrade} to={token.grade} />
+              </>
+            }
           />
           <Stat
             label="Price"
