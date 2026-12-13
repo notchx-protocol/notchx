@@ -11,3 +11,5 @@ export {
   worseGrade,
 } from './scale.ts';
 export type { Grade } from './scale.ts';
+export { gradePath } from './path.ts';
+export type { Fix, FixId, GradePath } from './path.ts';
