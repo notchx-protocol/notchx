@@ -415,22 +415,6 @@ button:focus-visible {
   color: #9945ff;
 }
 
-.strip__logo--nextjs {
-  color: #fff;
-}
-
-.strip__logo--hono {
-  color: #e36002;
-}
-
-.strip__logo--typescript {
-  color: #3178c6;
-}
-
-.strip__logo--nodejs {
-  color: #5fa04e;
-}
-
 @keyframes marquee {
   to {
     transform: translateX(calc(-50% - 0.25rem));
