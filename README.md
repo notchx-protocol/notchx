@@ -56,7 +56,7 @@ One run makes about 150 calls (3 per rated token, plus discovery and one or two 
 
 ## Public API
 
-Read-only and keyless during the beta, documented at [app.notchx.site/developers](https://app.notchx.site/developers): the latest ratings, a token's rating and history, rating actions (also as an [Atom feed](https://api.notchx.site/v1/actions/feed)), the track record, every run with its exact committed payload, the methodology, and SVG grade badges (`/v1/badges/{address}.svg`). Every data response carries the Coingecko attribution and the NotchX disclaimer.
+Read-only and keyless during the beta, documented at [app.notchx.site/developers](https://app.notchx.site/developers): the latest ratings, a token's rating and history, rating actions (also as an [Atom feed](https://api.notchx.site/v1/actions/feed)), the track record, the grade mix by run, every run with its exact committed payload, the methodology, and SVG grade badges (`/v1/badges/{address}.svg`). Every data response carries the Coingecko attribution and the NotchX disclaimer.
 
 ## Run it locally
 
