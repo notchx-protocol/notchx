@@ -96,6 +96,9 @@ importers:
       '@solana-program/memo':
         specifier: ^0.16.0
         version: 0.16.0(@solana/kit@8.6.0(typescript@6.0.3))
+      '@solana/attestation':
+        specifier: ^2.1.0
+        version: 2.1.0(@solana/kit@8.6.0(typescript@6.0.3))
       '@solana/kit':
         specifier: ^8.6.0
         version: 8.6.0(typescript@6.0.3)
@@ -987,6 +990,11 @@ packages:
     peerDependenciesMeta:
       typescript:
         optional: true
+
+  '@solana/attestation@2.1.0':
+    resolution: {integrity: sha512-4Ryt9k4mSbCl61cniXtwRSd3uRBcImXhDWgAlzEOGo+1ZpHgJr7Cmhfacd0WzsHb7Wu13Qnyz6CGG/PLC7VhHQ==}
+    peerDependencies:
+      '@solana/kit': ^8.0.0
 
   '@solana/codecs-core@8.6.0':
     resolution: {integrity: sha512-1N2XZ1yCJGmdTE3g5Fh6/UOE6y46qing+7CZpxfrgB4Q+1l+R/d0z4G15IpQUNl3vzqML8CFF791f/A1XSVmJA==}
@@ -3962,6 +3970,10 @@ snapshots:
       '@solana/errors': 8.6.0(typescript@6.0.3)
     optionalDependencies:
       typescript: 6.0.3
+
+  '@solana/attestation@2.1.0(@solana/kit@8.6.0(typescript@6.0.3))':
+    dependencies:
+      '@solana/kit': 8.6.0(typescript@6.0.3)
 
   '@solana/codecs-core@8.6.0(typescript@6.0.3)':
     dependencies:

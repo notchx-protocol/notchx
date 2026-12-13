@@ -6,6 +6,8 @@ import type { Grade, Rating } from '@notchx/grading';
 import type {
   Commitment,
   GradeMix,
+  NewAttestations,
+  StoredAttestation,
   MarketSnapshot,
   NewRun,
   PriceObservation,
@@ -55,6 +57,16 @@ const SCHEMA = `
     observed_at TEXT NOT NULL,
     price_usd REAL NOT NULL,
     PRIMARY KEY (token_address, run_id)
+  );
+  -- Each token's live Solana Attestation Service attestation, as of the last run that wrote them.
+  CREATE TABLE IF NOT EXISTS attestations (
+    token_address TEXT PRIMARY KEY REFERENCES tokens (address),
+    attestation_address TEXT NOT NULL,
+    run_id INTEGER NOT NULL REFERENCES runs (id),
+    signature TEXT NOT NULL,
+    cluster TEXT NOT NULL,
+    credential TEXT NOT NULL,
+    schema_address TEXT NOT NULL
   );
   -- Every rating with the grade of the same token's previous rating.
   CREATE VIEW IF NOT EXISTS ratings_with_previous AS
@@ -160,6 +172,9 @@ export interface Store {
   gradeMix(runs: number, fromRunId?: number): GradeMix[];
   /** First ratings and grade changes, newest first. */
   ratingActions(limit?: number): RatingAction[];
+  /** Replaces every attestation with the ones a run just wrote. */
+  replaceAttestations(runId: number, written: NewAttestations): void;
+  attestations(): StoredAttestation[];
   getRun(id: number): RunRecord | undefined;
   latestRun(): RunRecord | undefined;
   close(): void;
@@ -284,6 +299,40 @@ export function openStore(path: string): Store {
         database.exec('ROLLBACK');
         throw error;
       }
+    },
+
+    replaceAttestations(runId, { cluster, credential, schema, attested }) {
+      const insert = database.prepare(
+        `INSERT INTO attestations
+         (token_address, attestation_address, run_id, signature, cluster, credential, schema_address)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      );
+      database.exec('BEGIN');
+      try {
+        database.exec('DELETE FROM attestations');
+        for (const { tokenAddress, address, signature } of attested) {
+          insert.run(tokenAddress, address, runId, signature, cluster, credential, schema);
+        }
+        database.exec('COMMIT');
+      } catch (error) {
+        database.exec('ROLLBACK');
+        throw error;
+      }
+    },
+
+    attestations() {
+      return database
+        .prepare('SELECT * FROM attestations ORDER BY token_address')
+        .all()
+        .map((row) => ({
+          tokenAddress: text(row, 'token_address'),
+          address: text(row, 'attestation_address'),
+          runId: Number(row.run_id),
+          signature: text(row, 'signature'),
+          cluster: text(row, 'cluster'),
+          credential: text(row, 'credential'),
+          schema: text(row, 'schema_address'),
+        }));
     },
 
     priceObservations() {

@@ -14,6 +14,28 @@ import { methodology } from './methodology.ts';
 const addressSchema = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 const limitSchema = z.coerce.number().int().min(1).max(200).default(50);
 const runIdSchema = z.coerce.number().int().min(1);
+/** The Solana Attestation Service program, the same on devnet and mainnet. */
+const SAS_PROGRAM = '22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG';
+
+function attestationOf(store: Store, tokenAddress: string) {
+  const found = store
+    .attestations()
+    .find((attestation) => attestation.tokenAddress === tokenAddress);
+  if (found === undefined) {
+    return null;
+  }
+  const { address, runId, signature, cluster, credential, schema } = found;
+  return {
+    address,
+    runId,
+    signature,
+    cluster,
+    credential,
+    schema,
+    program: SAS_PROGRAM,
+    explorerUrl: explorerUrl(`address/${address}`, cluster),
+  };
+}
 /** Hourly runs: 168 is a week, 720 a month. */
 const runsSchema = z.coerce.number().int().min(1).max(720).default(168);
 /** Enough rating history for a token page chart: three weeks of hourly runs. */
@@ -27,9 +49,10 @@ export const META = {
     'Grades, scores and rating actions are computed by NotchX (methodology notchx-v1). They are not Coingecko data and not investment advice.',
 } as const;
 
-function explorerUrl(signature: string, cluster: string): string {
+/** A Solana Explorer link; `path` is `tx/<signature>` or `address/<address>`. */
+function explorerUrl(path: string, cluster: string): string {
   const suffix = cluster === 'mainnet-beta' ? '' : `?cluster=${cluster}`;
-  return `https://explorer.solana.com/tx/${signature}${suffix}`;
+  return `https://explorer.solana.com/${path}${suffix}`;
 }
 
 function runSummary(run: RunRecord) {
@@ -45,7 +68,7 @@ function runSummary(run: RunRecord) {
         ? null
         : {
             ...run.commitment,
-            explorerUrl: explorerUrl(run.commitment.signature, run.commitment.cluster),
+            explorerUrl: explorerUrl(`tx/${run.commitment.signature}`, run.commitment.cluster),
           },
   };
 }
@@ -111,6 +134,7 @@ export function createApp({
       rating: latest,
       run: run === undefined ? null : runSummary(run),
       history: history.map(({ runId, asOf, grade, score }) => ({ runId, asOf, grade, score })),
+      attestation: attestationOf(store, address.data),
       // Prices keep coming after a token leaves the universe; the chart shows both.
       prices: store
         .tokenPrices(address.data, oldest.runId)
@@ -123,6 +147,24 @@ export function createApp({
     return limit.success
       ? c.json({ meta: META, actions: store.ratingActions(limit.data) })
       : c.json({ error: 'invalid_limit' }, 400);
+  });
+
+  app.get('/v1/attestations', (c) => {
+    const attestations = store.attestations();
+    const [first] = attestations;
+    return c.json({
+      meta: META,
+      program: SAS_PROGRAM,
+      cluster: first?.cluster ?? null,
+      credential: first?.credential ?? null,
+      schema: first?.schema ?? null,
+      attestations: attestations.map(({ tokenAddress, address, runId, signature }) => ({
+        tokenAddress,
+        address,
+        runId,
+        signature,
+      })),
+    });
   });
 
   app.get('/v1/grade-mix', (c) => {

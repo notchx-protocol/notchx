@@ -92,3 +92,23 @@ export interface GradeMix {
   readonly asOf: string;
   readonly counts: Readonly<Partial<Record<Grade, number>>>;
 }
+
+/** A token's live Solana Attestation Service attestation of its grade. */
+export interface StoredAttestation {
+  readonly tokenAddress: string;
+  /** The attestation account. */
+  readonly address: string;
+  readonly runId: number;
+  /** The transaction that wrote it. */
+  readonly signature: string;
+  readonly cluster: string;
+  readonly credential: string;
+  readonly schema: string;
+}
+
+export interface NewAttestations {
+  readonly cluster: string;
+  readonly credential: string;
+  readonly schema: string;
+  readonly attested: readonly { tokenAddress: string; address: string; signature: string }[];
+}

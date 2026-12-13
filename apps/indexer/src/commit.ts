@@ -1,5 +1,5 @@
 import {
-  appendTransactionMessageInstruction,
+  appendTransactionMessageInstructions,
   assertIsSendableTransaction,
   assertIsTransactionWithBlockhashLifetime,
   createKeyPairSignerFromBytes,
@@ -17,7 +17,7 @@ import {
 } from '@solana/kit';
 import { getAddMemoInstruction } from '@solana-program/memo';
 
-import type { KeyPairSigner } from '@solana/kit';
+import type { Instruction, KeyPairSigner } from '@solana/kit';
 
 /** Sends a memo transaction and resolves with its signature once confirmed. */
 export type Committer = (memo: string) => Promise<string>;
@@ -58,22 +58,27 @@ export function websocketUrl(rpcUrl: string): string {
   return rpcUrl.replace(/^http/, 'ws');
 }
 
-export function createMemoCommitter(options: {
+export interface SolanaConnection {
   readonly rpcUrl: string;
   readonly wsUrl: string;
   readonly signer: KeyPairSigner;
-}): Committer {
+}
+
+/** Sends instructions in one transaction paid by the signer; resolves once confirmed. */
+export type Sender = (instructions: readonly Instruction[]) => Promise<string>;
+
+export function createSender(options: SolanaConnection): Sender {
   const rpc = createSolanaRpc(options.rpcUrl);
   const rpcSubscriptions = createSolanaRpcSubscriptions(options.wsUrl);
   const sendAndConfirm = sendAndConfirmTransactionFactory({ rpc, rpcSubscriptions });
 
-  return async (memo) => {
+  return async (instructions) => {
     const { value: latestBlockhash } = await rpc.getLatestBlockhash().send();
     const message = pipe(
       createTransactionMessage({ version: 0 }),
       (draft) => setTransactionMessageFeePayerSigner(options.signer, draft),
       (draft) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, draft),
-      (draft) => appendTransactionMessageInstruction(getAddMemoInstruction({ memo }), draft),
+      (draft) => appendTransactionMessageInstructions(instructions, draft),
     );
     const transaction = await signTransactionMessageWithSigners(message);
     assertIsSendableTransaction(transaction);
@@ -81,4 +86,8 @@ export function createMemoCommitter(options: {
     await sendAndConfirm(transaction, { commitment: 'confirmed' });
     return getSignatureFromTransaction(transaction);
   };
+}
+
+export function createMemoCommitter(send: Sender): Committer {
+  return (memo) => send([getAddMemoInstruction({ memo })]);
 }

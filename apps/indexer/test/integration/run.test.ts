@@ -11,6 +11,8 @@ import type { Store } from '@notchx/store';
 import { runIndexer } from '../../src/run.ts';
 import { fakeClient, poolsFor } from '../fakes.ts';
 
+import type { Attester } from '../../src/attest.ts';
+
 describe('runIndexer', () => {
   let store: Store;
   let client: CoingeckoClient;
@@ -36,11 +38,12 @@ describe('runIndexer', () => {
     store.close();
   });
 
-  function run(commit?: (memo: string) => Promise<string>) {
+  function run(commit?: (memo: string) => Promise<string>, attest?: Attester) {
     return runIndexer({
       client,
       store,
       commit,
+      attest,
       cluster: 'devnet',
       tokenLimit: 10,
       now: () => AS_OF,
@@ -72,6 +75,38 @@ describe('runIndexer', () => {
 
     expect(summary.signature).toBeNull();
     expect(store.getRun(summary.runId)?.commitment).toBeNull();
+  });
+
+  it('publishes the grades as attestations and keeps the run when that fails', async () => {
+    const attest = vi.fn<Attester>((_run, claims) =>
+      Promise.resolve({
+        credential: 'cred',
+        schema: 'schema',
+        attested: claims.map((claim) => ({
+          tokenAddress: claim.address,
+          address: `att-${claim.address}`,
+          signature: 'sig-a',
+        })),
+        closed: 0,
+        failed: 0,
+      }),
+    );
+
+    const summary = await run(undefined, attest);
+
+    expect(summary.attested).toBe(1);
+    expect(attest).toHaveBeenCalledWith(
+      expect.objectContaining({ runId: summary.runId, sha256: summary.sha256 }),
+      [expect.objectContaining({ address: 'GoodMint' })],
+    );
+    expect(store.attestations()).toMatchObject([
+      { tokenAddress: 'GoodMint', address: 'att-GoodMint', cluster: 'devnet' },
+    ]);
+
+    const failed = await run(undefined, () => Promise.reject(new Error('RPC unavailable')));
+
+    expect(failed.attested).toBeNull();
+    expect(store.attestations()).toHaveLength(1);
   });
 
   it('saves nothing when no token can be rated', async () => {

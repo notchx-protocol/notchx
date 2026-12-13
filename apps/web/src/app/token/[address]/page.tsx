@@ -36,7 +36,7 @@ export default async function TokenPage({ params }: Properties) {
   if (data === undefined) {
     notFound();
   }
-  const { rating: token, run, history, prices } = data;
+  const { rating: token, run, history, prices, attestation } = data;
   const capDescriptions = new Map(
     methodology?.methodology.caps.map((cap) => [cap.id, cap.description]),
   );
@@ -207,6 +207,43 @@ export default async function TokenPage({ params }: Properties) {
               </Link>
             </section>
           )}
+
+          <section
+            aria-labelledby="onchain-heading"
+            className="rounded-2xl border border-white/10 p-5 text-sm"
+          >
+            <h2 id="onchain-heading" className="font-semibold">
+              On Solana
+            </h2>
+            {attestation === null ? (
+              <p className="mt-2 text-zinc-400">
+                Not attested right now. Only tokens in the latest run hold a live attestation.
+              </p>
+            ) : (
+              <>
+                <p className="mt-2 text-zinc-400">
+                  This grade is a Solana Attestation Service attestation from run{' '}
+                  {attestation.runId}, keyed by the token’s mint. Wallets and programs can read it
+                  without the NotchX API. It expires three hours after its run unless a newer run
+                  replaces it.
+                </p>
+                <a
+                  href={attestation.explorerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-block text-emerald-300 hover:underline"
+                >
+                  Attestation on Solana Explorer ↗
+                </a>
+                <Link
+                  href="/developers#onchain"
+                  className="mt-1 block text-zinc-300 hover:underline"
+                >
+                  How to read it →
+                </Link>
+              </>
+            )}
+          </section>
 
           <section
             aria-labelledby="embed-heading"

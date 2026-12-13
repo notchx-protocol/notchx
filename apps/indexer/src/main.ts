@@ -4,11 +4,13 @@ import path from 'node:path';
 import { createCoingeckoClient } from '@notchx/coingecko';
 import { openStore } from '@notchx/store';
 
-import { createMemoCommitter, signerFromSecret, websocketUrl } from './commit.ts';
+import { createAttester } from './attest.ts';
+import { createMemoCommitter, createSender, signerFromSecret, websocketUrl } from './commit.ts';
 import { loadEnv } from './env.ts';
 import { errorFields, log } from './log.ts';
 import { runIndexer } from './run.ts';
 
+import type { Attester } from './attest.ts';
 import type { Committer } from './commit.ts';
 
 const env = loadEnv();
@@ -18,16 +20,20 @@ const store = openStore(env.DATABASE_PATH);
 const client = createCoingeckoClient({ apiKey: env.COINGECKO_PRO_API_KEY });
 
 let commit: Committer | undefined;
+let attest: Attester | undefined;
 if (env.WALLET_PK === undefined) {
   log('warn', 'WALLET_PK is not set; runs will be saved but not committed on Solana');
 } else {
-  const signer = await signerFromSecret(env.WALLET_PK);
-  commit = createMemoCommitter({
+  const connection = {
     rpcUrl: env.SOLANA_RPC_URL,
     wsUrl: env.SOLANA_WS_URL ?? websocketUrl(env.SOLANA_RPC_URL),
-    signer,
-  });
-  log('info', 'Runs will be committed on Solana', {
+    signer: await signerFromSecret(env.WALLET_PK),
+  };
+  const send = createSender(connection);
+  commit = createMemoCommitter(send);
+  attest = createAttester(connection, send);
+  const { signer } = connection;
+  log('info', 'Runs will be committed and graded on Solana', {
     cluster: env.SOLANA_CLUSTER,
     wallet: signer.address,
   });
@@ -40,6 +46,7 @@ async function runOnce(): Promise<void> {
       client,
       store,
       commit,
+      attest,
       cluster: env.SOLANA_CLUSTER,
       tokenLimit: env.INDEXER_TOKEN_LIMIT,
     });
