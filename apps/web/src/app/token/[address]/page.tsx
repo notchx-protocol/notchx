@@ -10,12 +10,14 @@ import { TokenLogo } from '@/components/token-logo';
 import { env } from '@/env';
 import { RatingChange } from '@/features/ratings/rating-change';
 import { FactorList } from '@/features/token/factor-list';
+import { GradePath } from '@/features/token/grade-path';
 import { PriceChart } from '@/features/token/price-chart';
 import { SectionTabs } from '@/features/token/section-tabs';
 import { TokenLinks, tokenLinks } from '@/features/token/token-links';
-import { getMethodology, getToken } from '@/lib/api';
+import { getMethodology, getRatings, getToken } from '@/lib/api';
 import { formatDateTime, formatPrice, formatUsd, humanize, shortAddress } from '@/lib/format';
 import { gradeRank } from '@/lib/grades';
+import { sameTicker } from '@/lib/same-ticker';
 
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
@@ -75,16 +77,22 @@ const HISTORY_COLUMNS = [
 const SECTIONS = [
   { id: 'overview', label: 'Overview' },
   { id: 'factors', label: 'Factors' },
+  { id: 'path', label: 'Upgrade path' },
   { id: 'history', label: 'History' },
 ] as const;
 
 export default async function TokenPage({ params }: Properties) {
   const { address } = await params;
-  const [data, methodology] = await Promise.all([getToken(address), getMethodology()]);
+  const [data, methodology, latest] = await Promise.all([
+    getToken(address),
+    getMethodology(),
+    getRatings(),
+  ]);
   if (data === undefined) {
     notFound();
   }
   const { rating: token, run, history, prices, attestation } = data;
+  const twins = sameTicker(latest?.ratings ?? [], token);
   const { metadata, market } = token;
   const description = metadata?.description ?? null;
   const capDescriptions = new Map(
@@ -256,6 +264,28 @@ export default async function TokenPage({ params }: Properties) {
           ))}
         </ul>
 
+        {twins.length > 0 && (
+          <p className="mt-4 text-[13px] text-amber-200">
+            {twins.length === 1
+              ? 'Another rated token uses'
+              : `${String(twins.length)} other rated tokens use`}{' '}
+            the ticker {token.symbol}:{' '}
+            {twins.map((twin, index) => (
+              <span key={twin.address}>
+                {index > 0 && ', '}
+                <Link
+                  href={`/token/${twin.address}`}
+                  className="underline hover:text-white"
+                  title={twin.address}
+                >
+                  {shortAddress(twin.address)}
+                </Link>
+              </span>
+            ))}
+            . Copycats reuse tickers, so check the address.
+          </p>
+        )}
+
         {description !== null && (
           <p className="mt-12 line-clamp-3 text-[13px] leading-5 text-white/65">{description}</p>
         )}
@@ -336,6 +366,16 @@ export default async function TokenPage({ params }: Properties) {
         <div className="mt-6 surface-inset px-5">
           <FactorList factors={token.rating.factors} />
         </div>
+      </section>
+
+      <section id="path" aria-labelledby="path-heading" className="scroll-mt-48 pt-16">
+        <h2 id="path-heading" className="display text-2xl font-normal">
+          Upgrade path
+        </h2>
+        <p className="mt-1 text-[13px] text-white/50">
+          What would raise this grade, and by how much.
+        </p>
+        <GradePath rating={token.rating} />
       </section>
 
       <section id="history" aria-labelledby="history-heading" className="scroll-mt-48 pt-16">
