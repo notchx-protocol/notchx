@@ -19,11 +19,11 @@ Most Solana tokens trade far from any research desk. NotchX gives each actively 
 
 Built for the Coingecko API × Solana **Long Tail** hackathon (Analytics, Data & Media track).
 
-| Ratings                                                                          | Token report                                                                                  |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| ![Ratings list with grade distribution](.github/assets/screenshots/ratings.png)  | ![Token report with factor breakdown and grade history](.github/assets/screenshots/token.png) |
-| **In-browser verification**                                                      | **Landing page**                                                                              |
-| ![A run verified against its Solana memo](.github/assets/screenshots/verify.png) | ![notchx.site](.github/assets/screenshots/landing.png)                                        |
+| Ratings                                                                                     | Token report                                                                                     |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| ![Ratings with filters, sortable columns and pages](.github/assets/screenshots/ratings.png) | ![Token report with its price chart since the first grade](.github/assets/screenshots/token.png) |
+| **In-browser verification**                                                                 | **Landing page**                                                                                 |
+| ![A run verified against its Solana memo](.github/assets/screenshots/verify.png)            | ![notchx.site](.github/assets/screenshots/landing.png)                                           |
 
 ## How it works
 
