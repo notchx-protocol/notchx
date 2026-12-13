@@ -24,7 +24,7 @@ export default async function TrackRecordPage() {
   const { horizonHours, minSample, severeLossPercent, fromRunId } = record;
 
   return (
-    <div className="space-y-12">
+    <div className="page space-y-12 pt-8">
       <PageIntro title="Track record">
         <p>
           Every grade here was committed on Solana before the prices that judge it existed. Each

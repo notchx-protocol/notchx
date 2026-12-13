@@ -2,7 +2,7 @@
 
 export default function ErrorPage({ reset }: { readonly reset: () => void }) {
   return (
-    <div className="space-y-4 py-16">
+    <div className="page space-y-4 py-16">
       <h1 className="display text-[2.375rem] leading-[2.75rem] font-normal">
         Ratings are unavailable right now
       </h1>

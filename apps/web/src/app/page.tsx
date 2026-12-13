@@ -23,7 +23,7 @@ export default async function RatingsPage() {
   const investmentGrade = ratings.filter((token) => isInvestmentGrade(token.grade)).length;
 
   return (
-    <div className="space-y-6">
+    <div className="page space-y-8 pt-8">
       <PageIntro
         title="Ratings"
         aside={
@@ -48,13 +48,10 @@ export default async function RatingsPage() {
           </ul>
         }
       >
-        <p>
-          AAA to D risk grades for actively traded Solana long-tail tokens, from liquidity, trading
-          activity, price stability, holders, token controls and age. Every run is committed on
-          Solana, so the record cannot be rewritten.
-        </p>
+        <p>AAA to D risk grades for Solana’s long tail, committed on Solana every run.</p>
       </PageIntro>
 
+      <RatingsTable ratings={ratings} />
       <div className="grid gap-4 md:grid-cols-2">
         <section aria-labelledby="distribution-heading" className="space-y-4 surface p-5">
           <h2 id="distribution-heading" className="text-[13px] text-white/65">
@@ -82,7 +79,6 @@ export default async function RatingsPage() {
         )}
       </div>
 
-      <RatingsTable ratings={ratings} />
       <p className="text-xs text-white/45">{meta.source}.</p>
     </div>
   );

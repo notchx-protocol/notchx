@@ -11,8 +11,8 @@ export function PageIntro({
   readonly aside?: ReactNode;
 }) {
   return (
-    <section className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
-      <div className="max-w-2xl space-y-2">
+    <section className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5">
+      <div className="max-w-3xl space-y-1">
         <h1 className="display text-[2.375rem] leading-[2.75rem] font-normal">{title}</h1>
         {children !== undefined && (
           <div className="space-y-2 text-[0.9375rem] text-white/65">{children}</div>

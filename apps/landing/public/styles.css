@@ -31,11 +31,11 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 5rem;
 }
 
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--canvas);
   color: #fff;
   font-family: var(--font-body);
@@ -97,11 +97,8 @@ button:focus-visible {
 /* Top bar */
 
 .topbar {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 50;
-  background: rgb(21 24 26 / 85%);
-  backdrop-filter: blur(12px);
 }
 
 .topbar__inner {
@@ -109,7 +106,7 @@ button:focus-visible {
   align-items: center;
   gap: 2rem;
   width: var(--wrap);
-  height: 4rem;
+  height: 4.4375rem;
   margin: 0 auto;
 }
 
@@ -154,12 +151,13 @@ button:focus-visible {
 
 .btn {
   display: inline-flex;
+  min-height: 2.4375rem;
   align-items: center;
   gap: 0.75rem;
   border-radius: 999px;
   background: var(--button);
-  padding: 0.4rem 0.45rem 0.4rem 1.1rem;
-  font-size: 0.9rem;
+  padding: 0 0.55rem 0 1.1rem;
+  font-size: 0.89rem;
   letter-spacing: -0.01em;
   transition: background 150ms;
 }
@@ -341,7 +339,7 @@ button:focus-visible {
 .hero__stats dd {
   margin-top: 0.35rem;
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: 1.78rem;
   font-weight: 400;
   letter-spacing: -0.01em;
   line-height: 1;
@@ -362,8 +360,15 @@ button:focus-visible {
 
 .strip {
   overflow: hidden;
-  padding: 1rem 0 2rem;
-  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  margin: 0 -1.5rem;
+}
+
+.strip--dim {
+  opacity: 0.35;
+}
+
+.strip--dim .strip__track {
+  animation-direction: reverse;
 }
 
 .strip__track {
@@ -375,10 +380,10 @@ button:focus-visible {
 
 .strip__track li {
   display: grid;
-  min-width: 13rem;
-  height: 5.25rem;
+  min-width: 10.875rem;
+  height: 5.1875rem;
   place-items: center;
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--tile);
   padding: 0 1.5rem;
   font-family: var(--font-mono);
@@ -406,9 +411,10 @@ button:focus-visible {
 }
 
 .feature {
+  position: relative;
   display: grid;
   gap: 2.5rem;
-  align-items: center;
+  isolation: isolate;
 }
 
 .feature__copy {
@@ -418,17 +424,20 @@ button:focus-visible {
 }
 
 .feature__title {
+  max-width: 27.25rem;
   font-family: var(--font-display);
-  font-size: clamp(1.6rem, 3vw, 2rem);
+  font-size: clamp(1.6rem, 2.5vw, 1.78rem);
   font-weight: 400;
   letter-spacing: -0.01em;
-  line-height: 1.25;
+  line-height: 1.28;
 }
 
 .feature__text {
-  max-width: 28rem;
-  font-size: 0.95rem;
-  color: var(--text-soft);
+  max-width: 27.25rem;
+  font-size: 0.89rem;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+  color: #dee8fc;
 }
 
 @media (width >= 900px) {
@@ -439,6 +448,22 @@ button:focus-visible {
 
   .feature--flip .art {
     order: 2;
+  }
+
+  .feature__copy {
+    align-self: start;
+    padding-top: 2.5rem;
+  }
+
+  /* The band runs the full viewport width behind the art card, as on morpho.org. */
+  .feature > .strip {
+    position: absolute;
+    top: 74%;
+    left: 50%;
+    z-index: -1;
+    width: 100vw;
+    margin: 0;
+    transform: translateX(-50%);
   }
 }
 
@@ -605,6 +630,10 @@ button:focus-visible {
   font-weight: 400;
   letter-spacing: -0.01em;
   line-height: 1.2;
+}
+
+.band__tag {
+  margin-bottom: -1.25rem;
 }
 
 .band__lede {

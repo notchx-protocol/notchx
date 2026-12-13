@@ -31,7 +31,7 @@ const COLUMNS = [
 export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-white/[0.07]">
-      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+      <div className="page grid gap-10 py-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="space-y-3">
           <p className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- next/image adds an inline style that the strict CSP blocks. */}
@@ -71,7 +71,7 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="border-t border-white/[0.05]">
-        <div className="mx-auto grid max-w-7xl gap-2 px-6 py-6 text-xs text-white/50">
+        <div className="page grid gap-2 py-6 text-xs text-white/50">
           <p>
             Onchain market data via GeckoTerminal.{' '}
             <a

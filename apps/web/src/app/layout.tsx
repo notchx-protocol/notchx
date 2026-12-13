@@ -38,9 +38,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
           Skip to content
         </a>
         <SiteHeader />
-        <main id="main" className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-12">
-          {children}
-        </main>
+        <main id="main">{children}</main>
         <SiteFooter />
       </body>
     </html>
