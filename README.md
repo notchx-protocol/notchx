@@ -31,20 +31,22 @@ Built for the Coingecko API × Solana **Long Tail** hackathon (Analytics, Data &
 2. **Grade.** Six weighted factors make a score from 0 to 100: liquidity, trading activity, price stability, holder distribution, token controls and market age. The score maps to ten notches, AAA to D, where BBB and above is investment grade. Red flags cap the grade: a honeypot or no market means D, an active freeze authority or thin liquidity means at most CCC, an active mint authority at most B, and under 7 days of prices at most BB. Missing data scores as the worst case. The full methodology is served at [`/v1/methodology`](https://api.notchx.site/v1/methodology) and shown at [app.notchx.site/methodology](https://app.notchx.site/methodology).
 3. **Commit.** The run's ratings are serialized as canonical JSON and hashed with SHA-256. The hash goes on Solana in an SPL Memo transaction: `notchx-run-v1 run=<id> sha256=<hex>`.
 4. **Publish and verify.** The API serves grades, history, rating actions and each run's exact payload. On a run's page, the browser hashes that payload itself, reads the memo straight from Solana RPC, and compares the two. NotchX is not in the loop.
+5. **Keep score.** Each run also records the price of every token NotchX has ever graded, including tokens that have left the universe, so failures stay in the record. The [track record](https://app.notchx.site/track-record) compares each token's first committed grade with what happened next: outcomes over the first 24 hours by grade band, grade migrations, and every token's result since. A band shows statistics only once three or more of its tokens have 24 hours of prices.
 
 ## How the Coingecko API is used
 
 Coingecko data is the only market input: every grade is computed from it. The Pro API is called server-side only, by `apps/indexer` through the typed client in `packages/coingecko` (zod-validated responses; rate-limit errors carry `Retry-After`). An ESLint rule stops the browser apps from importing that client.
 
-| Endpoint                                               | Used for                                                                                                                        |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /onchain/pools/megafilter` (`include=base_token`) | Discovering candidate Solana pools by liquidity, volume, FDV and pool age, with each base token's Coingecko coin ID             |
-| `GET /coins/markets?category=…`                        | Coin IDs in the stablecoin, wrapped, bridged, tokenized-products and liquid-staking categories, to exclude non-long-tail assets |
-| `GET /onchain/networks/solana/tokens/{address}/info`   | Holder count and top-10 share, mint and freeze authorities, developer holdings, honeypot flag                                   |
-| `GET /onchain/networks/solana/tokens/{address}/pools`  | Liquidity across pools, 24h traders and volume, pool ages, price, FDV and market cap                                            |
-| `GET /onchain/networks/solana/pools/{pool}/ohlcv/day`  | 30 daily candles of the main pool for volatility and drawdown                                                                   |
+| Endpoint                                                | Used for                                                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /onchain/pools/megafilter` (`include=base_token`)  | Discovering candidate Solana pools by liquidity, volume, FDV and pool age, with each base token's Coingecko coin ID             |
+| `GET /coins/markets?category=…`                         | Coin IDs in the stablecoin, wrapped, bridged, tokenized-products and liquid-staking categories, to exclude non-long-tail assets |
+| `GET /onchain/networks/solana/tokens/{address}/info`    | Holder count and top-10 share, mint and freeze authorities, developer holdings, honeypot flag                                   |
+| `GET /onchain/networks/solana/tokens/{address}/pools`   | Liquidity across pools, 24h traders and volume, pool ages, price, FDV and market cap                                            |
+| `GET /onchain/networks/solana/pools/{pool}/ohlcv/day`   | 30 daily candles of the main pool for volatility and drawdown                                                                   |
+| `GET /onchain/networks/solana/tokens/multi/{addresses}` | Hourly prices, 50 tokens per call, of graded tokens that have left the universe, for the track record                           |
 
-One run makes about 150 calls (3 per rated token, plus discovery) and finishes in under 20 seconds. Wherever market data is shown, the app and landing page say "via GeckoTerminal" and link "Powered by Coingecko API". Grades, scores and rating actions are NotchX's own computations and are labeled as such.
+One run makes about 150 calls (3 per rated token, plus discovery and one or two price batches) and finishes in under 20 seconds. Wherever market data is shown, the app and landing page say "via GeckoTerminal" and link "Powered by Coingecko API". Grades, scores and rating actions are NotchX's own computations and are labeled as such.
 
 ## How Solana is used
 
@@ -81,12 +83,13 @@ sudo deploy/nginx/install.sh   # once per server
 - **Ratings API: free in beta.** JSON grades, history and run payloads for wallets, bots and dashboards. Paid tiers with higher limits and grade-change webhooks are planned.
 - **Integrations: planned.** Licensed grade badges for launchpads and token lists, and risk warnings inside wallets before a swap.
 
-The on-chain track record is the moat: a rating agency is only worth paying for if its history can be audited.
+The on-chain track record is the moat. A screener's risk score or AI summary cannot be checked later; a NotchX grade is committed before the prices that judge it exist, and its outcome is published. A rating agency is only worth paying for if its history can be audited.
 
 ## Limitations
 
 - Commitments are on **devnet** during the hackathon; moving to mainnet is a configuration change (`SOLANA_CLUSTER`, `SOLANA_RPC_URL`).
 - The category filter relies on Coingecko's categories, so an asset missing from them (for example a bridged coin that is not tagged as bridged) can slip into the universe.
+- The track record starts at run 5 (12 Dec 2026), the first run with the current universe filter; runs 1–4 were test runs. Its windows are short until more history accumulates.
 - Grades describe market and contract risk from on-chain data. They are not investment advice.
 
 ## Repository layout
