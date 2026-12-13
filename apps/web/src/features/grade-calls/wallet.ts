@@ -17,7 +17,7 @@ import { getWallets } from '@wallet-standard/app';
 import { StandardConnect } from '@wallet-standard/features';
 import { useSyncExternalStore } from 'react';
 
-import { bountyErrorMessage } from './program.ts';
+import { callErrorMessage } from './program.ts';
 
 import type { Instruction, Signature } from '@solana/kit';
 import type { SolanaSignTransactionFeature } from '@solana/wallet-standard-features';
@@ -92,7 +92,7 @@ async function waitForConfirmation(rpc: Rpc, signature: Signature, attemptsLeft:
   const { value } = await rpc.getSignatureStatuses([signature]).send();
   const [status] = value;
   if (status?.err !== null && status?.err !== undefined) {
-    throw new Error(bountyErrorMessage(status.err) ?? 'The transaction failed on Solana.');
+    throw new Error(callErrorMessage(status.err) ?? 'The transaction failed on Solana.');
   }
   if (status?.confirmationStatus !== 'confirmed' && status?.confirmationStatus !== 'finalized') {
     await waitForConfirmation(rpc, signature, attemptsLeft - 1);

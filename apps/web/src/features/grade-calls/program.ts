@@ -14,8 +14,8 @@ import type { Grade } from '@notchx/grading';
 
 import type { AccountMeta, Address, Instruction, ReadonlyUint8Array } from '@solana/kit';
 
-/** The NotchX bounty program on devnet (programs/notchx-bounty). */
-export const BOUNTY_PROGRAM = address('Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx');
+/** The NotchX grade-call program on devnet (programs/notchx-bounty). */
+export const CALL_PROGRAM = address('Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx');
 const SAS_PROGRAM = address('22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG');
 const NOTCHX_CREDENTIAL = address('CF7U6aEtS5oLAmEkLqjr2HsCkQn5hpjV97Du7EYstVXi');
 const NOTCHX_SCHEMA = address('ACUG6gCp4ZEiroBihrUzXXpbP7fj1V8FNtTNxFwq6sxG');
@@ -24,6 +24,8 @@ const SYSTEM_PROGRAM = address('11111111111111111111111111111111');
 export const LAMPORTS_PER_SOL = 1_000_000_000n;
 /** The program's own limit on how far away a deadline may be. */
 export const MAX_DURATION_DAYS = 90;
+/** The team's cut of the pot when backers win, in basis points. */
+export const TEAM_CUT_BPS = 1000n;
 
 /** Grades from worst to best: the program stores a target as its index here. */
 const RANKED = GRADES.toReversed();
@@ -34,17 +36,17 @@ export function programRank(grade: Grade): number {
 
 /** Anchor discriminators, from the program's IDL. */
 const DISCRIMINATORS = {
-  bounty: [237, 16, 105, 198, 19, 69, 242, 234],
-  contribution: [182, 187, 14, 111, 72, 167, 242, 212],
+  call: [62, 231, 169, 58, 154, 150, 83, 196],
+  position: [170, 188, 143, 228, 122, 64, 247, 208],
   open: [228, 220, 155, 71, 199, 189, 60, 45],
-  fund: [218, 188, 111, 221, 152, 113, 174, 7],
-  claim: [62, 198, 214, 193, 213, 159, 108, 210],
-  refund: [2, 96, 183, 251, 63, 208, 46, 46],
+  stake: [206, 176, 202, 18, 200, 209, 179, 108],
+  settle: [175, 42, 185, 87, 144, 131, 102, 212],
+  collect: [208, 47, 194, 155, 17, 98, 82, 236],
 } as const;
 
-/** Discriminator, mint, payee, target, deadline, total, paid flag and bump. */
-export const BOUNTY_SIZE = 8 + 32 + 32 + 1 + 8 + 8 + 1 + 1;
-const CONTRIBUTION_SIZE = 8 + 8 + 1;
+/** Discriminator, mint, payee, target, deadline, both pools, outcome and bump. */
+export const CALL_SIZE = 8 + 32 + 32 + 1 + 8 + 8 + 8 + 1 + 1;
+const POSITION_SIZE = 8 + 8 + 8 + 1;
 
 /** Custom error codes, in the order the program declares them. */
 const ERROR_MESSAGES = [
@@ -54,22 +56,31 @@ const ERROR_MESSAGES = [
   'The token already has that grade.',
   'The token does not have the target grade yet.',
   'The amount must be above zero.',
-  'This bounty is already paid.',
-  "This bounty's deadline has passed.",
-  "This bounty's deadline has not passed yet.",
+  'This call is already settled.',
+  "This call's deadline has passed.",
+  'This call is not settled yet.',
   'Arithmetic overflow.',
 ] as const;
 const FIRST_ERROR_CODE = 6000;
 
-export interface Bounty {
+/** Open, then who won: backers once the grade got there, doubters once the deadline passed. */
+const OUTCOMES = ['open', 'backed', 'doubted', 'void'] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+
+/** Lamports on each side: a call's pools, or one holder's position in it. */
+export interface Stakes {
+  readonly backed: bigint;
+  readonly doubted: bigint;
+}
+
+export interface GradeCall extends Stakes {
   readonly address: Address;
   readonly mint: Address;
   readonly payee: Address;
   readonly target: Grade;
-  /** Unix seconds: payouts stop and refunds start. */
+  /** Unix seconds: staking stops and doubters win if the call is still open. */
   readonly deadline: number;
-  readonly lamports: bigint;
-  readonly isPaid: boolean;
+  readonly outcome: Outcome;
 }
 
 const addressBytes = (value: Address) => getAddressEncoder().encode(value);
@@ -78,14 +89,17 @@ function hasPrefix(bytes: Uint8Array, prefix: readonly number[]): boolean {
   return prefix.every((byte, index) => bytes[index] === byte);
 }
 
-/** Reads a bounty account; anything else, or a bounty with an unknown target, is undefined. */
-export function decodeBounty(account: Address, data: Uint8Array): Bounty | undefined {
-  if (data.length !== BOUNTY_SIZE || !hasPrefix(data, DISCRIMINATORS.bounty)) {
+const viewOf = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset, data.byteLength);
+
+/** Reads a call account; anything else, or a call with an unknown field, is undefined. */
+export function decodeCall(account: Address, data: Uint8Array): GradeCall | undefined {
+  if (data.length !== CALL_SIZE || !hasPrefix(data, DISCRIMINATORS.call)) {
     return undefined;
   }
-  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const view = viewOf(data);
   const target = RANKED[data[72] ?? -1];
-  if (target === undefined) {
+  const outcome = OUTCOMES[data[97] ?? -1];
+  if (target === undefined || outcome === undefined) {
     return undefined;
   }
   return {
@@ -94,32 +108,57 @@ export function decodeBounty(account: Address, data: Uint8Array): Bounty | undef
     payee: getAddressDecoder().decode(data.subarray(40, 72)),
     target,
     deadline: Number(view.getBigInt64(73, true)),
-    lamports: view.getBigUint64(81, true),
-    isPaid: data[89] === 1,
+    backed: view.getBigUint64(81, true),
+    doubted: view.getBigUint64(89, true),
+    outcome,
   };
 }
 
-/** The lamports a contribution account holds for its contributor, or 0n if it is not one. */
-export function decodeContribution(data: Uint8Array): bigint {
-  const isContribution =
-    data.length === CONTRIBUTION_SIZE && hasPrefix(data, DISCRIMINATORS.contribution);
-  return isContribution
-    ? new DataView(data.buffer, data.byteOffset, data.byteLength).getBigUint64(8, true)
-    : 0n;
+/** A position's stakes, or undefined if the account is not a position. */
+export function decodePosition(data: Uint8Array): Stakes | undefined {
+  if (data.length !== POSITION_SIZE || !hasPrefix(data, DISCRIMINATORS.position)) {
+    return undefined;
+  }
+  const view = viewOf(data);
+  return { backed: view.getBigUint64(8, true), doubted: view.getBigUint64(16, true) };
 }
 
-export interface BountyTerms {
+const teamCut = (pot: bigint) => (pot * TEAM_CUT_BPS) / 10_000n;
+
+/**
+ * What a position takes from a call with these pools that ends with `outcome`, rounded down
+ * as the program does: the winning side splits the pot, less the team's cut if backers win.
+ */
+export function payout(call: Stakes, position: Stakes, outcome: Outcome): bigint {
+  const pot = call.backed + call.doubted;
+  switch (outcome) {
+    case 'open': {
+      return 0n;
+    }
+    case 'void': {
+      return position.backed + position.doubted;
+    }
+    case 'backed': {
+      return call.backed === 0n ? 0n : ((pot - teamCut(pot)) * position.backed) / call.backed;
+    }
+    case 'doubted': {
+      return call.doubted === 0n ? 0n : (pot * position.doubted) / call.doubted;
+    }
+  }
+}
+
+export interface CallTerms {
   readonly mint: Address;
   readonly payee: Address;
   readonly target: Grade;
   readonly deadline: number;
 }
 
-export async function bountyAddress(terms: BountyTerms): Promise<Address> {
+export async function callAddress(terms: CallTerms): Promise<Address> {
   const [pda] = await getProgramDerivedAddress({
-    programAddress: BOUNTY_PROGRAM,
+    programAddress: CALL_PROGRAM,
     seeds: [
-      'bounty',
+      'call',
       addressBytes(terms.mint),
       addressBytes(terms.payee),
       Uint8Array.of(programRank(terms.target)),
@@ -129,10 +168,10 @@ export async function bountyAddress(terms: BountyTerms): Promise<Address> {
   return pda;
 }
 
-export async function contributionAddress(bounty: Address, contributor: Address): Promise<Address> {
+export async function positionAddress(call: Address, owner: Address): Promise<Address> {
   const [pda] = await getProgramDerivedAddress({
-    programAddress: BOUNTY_PROGRAM,
-    seeds: ['contribution', addressBytes(bounty), addressBytes(contributor)],
+    programAddress: CALL_PROGRAM,
+    seeds: ['position', addressBytes(call), addressBytes(owner)],
   });
   return pda;
 }
@@ -157,20 +196,20 @@ function instruction(
   ...fields: readonly ReadonlyUint8Array[]
 ): Instruction {
   return {
-    programAddress: BOUNTY_PROGRAM,
+    programAddress: CALL_PROGRAM,
     accounts,
     data: Uint8Array.from([...discriminator, ...fields.flatMap((bytes) => [...bytes])]),
   };
 }
 
 export function openInstruction(
-  terms: BountyTerms & { creator: Address; attestation: Address; bounty: Address },
+  terms: CallTerms & { creator: Address; attestation: Address; call: Address },
 ): Instruction {
   return instruction(
     [
       { address: terms.creator, role: AccountRole.WRITABLE_SIGNER },
       { address: terms.attestation, role: AccountRole.READONLY },
-      { address: terms.bounty, role: AccountRole.WRITABLE },
+      { address: terms.call, role: AccountRole.WRITABLE },
       { address: SYSTEM_PROGRAM, role: AccountRole.READONLY },
     ],
     DISCRIMINATORS.open,
@@ -181,51 +220,55 @@ export function openInstruction(
   );
 }
 
-export function fundInstruction(input: {
-  contributor: Address;
-  bounty: Address;
-  contribution: Address;
+export function stakeInstruction(input: {
+  owner: Address;
+  call: Address;
+  attestation: Address;
+  position: Address;
   lamports: bigint;
+  isBack: boolean;
 }): Instruction {
   return instruction(
     [
-      { address: input.contributor, role: AccountRole.WRITABLE_SIGNER },
-      { address: input.bounty, role: AccountRole.WRITABLE },
-      { address: input.contribution, role: AccountRole.WRITABLE },
+      { address: input.owner, role: AccountRole.WRITABLE_SIGNER },
+      { address: input.call, role: AccountRole.WRITABLE },
+      { address: input.attestation, role: AccountRole.READONLY },
+      { address: input.position, role: AccountRole.WRITABLE },
       { address: SYSTEM_PROGRAM, role: AccountRole.READONLY },
     ],
-    DISCRIMINATORS.fund,
+    DISCRIMINATORS.stake,
     getU64Encoder().encode(input.lamports),
+    Uint8Array.of(input.isBack ? 1 : 0),
   );
 }
 
-export function claimInstruction(input: {
-  bounty: Address;
+export function settleInstruction(input: {
+  call: Address;
   attestation: Address;
   payee: Address;
 }): Instruction {
   return instruction(
     [
-      { address: input.bounty, role: AccountRole.WRITABLE },
+      { address: input.call, role: AccountRole.WRITABLE },
       { address: input.attestation, role: AccountRole.READONLY },
       { address: input.payee, role: AccountRole.WRITABLE },
     ],
-    DISCRIMINATORS.claim,
+    DISCRIMINATORS.settle,
   );
 }
 
-export function refundInstruction(input: {
-  contributor: Address;
-  bounty: Address;
-  contribution: Address;
+export function collectInstruction(input: {
+  owner: Address;
+  call: Address;
+  position: Address;
 }): Instruction {
   return instruction(
     [
-      { address: input.contributor, role: AccountRole.WRITABLE_SIGNER },
-      { address: input.bounty, role: AccountRole.WRITABLE },
-      { address: input.contribution, role: AccountRole.WRITABLE },
+      { address: input.owner, role: AccountRole.WRITABLE_SIGNER },
+      { address: input.call, role: AccountRole.WRITABLE },
+      { address: input.position, role: AccountRole.WRITABLE },
     ],
-    DISCRIMINATORS.refund,
+    DISCRIMINATORS.collect,
   );
 }
 
@@ -244,7 +287,7 @@ function errorText(error: unknown, depth = 0): string {
 const CUSTOM_ERROR = /"Custom":"?(\d+)|custom program error: (0x[\da-f]+|#?\d+)/i;
 
 /** A readable message for a program error in a failed transaction, from any layer. */
-export function bountyErrorMessage(error: unknown): string | undefined {
+export function callErrorMessage(error: unknown): string | undefined {
   const match = CUSTOM_ERROR.exec(errorText(error));
   const code = Number((match?.[1] ?? match?.[2] ?? '').replace('#', ''));
   return ERROR_MESSAGES[code - FIRST_ERROR_CODE];
@@ -265,12 +308,14 @@ export function parseSol(text: string): bigint | undefined {
     : BigInt(whole) * LAMPORTS_PER_SOL + BigInt(fraction.padEnd(9, '0'));
 }
 
-const SOL = new Intl.NumberFormat('en-US', { maximumFractionDigits: 9 });
+const EXACT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 9 });
+/** For a wallet balance: cut, never rounded up, to what a person needs to see. */
+const SHORT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3, roundingMode: 'trunc' });
 
-export function formatSol(lamports: bigint): string {
+export function formatSol(lamports: bigint, isShort = false): string {
   const whole = (lamports / LAMPORTS_PER_SOL).toString();
   const fraction = (lamports % LAMPORTS_PER_SOL).toString().padStart(9, '0');
   // A decimal string keeps every lamport; a float would round them.
   const decimal = [whole, fraction].join('.') as Intl.StringNumericLiteral;
-  return `${SOL.format(decimal)} SOL`;
+  return `${(isShort ? SHORT : EXACT).format(decimal)} SOL`;
 }

@@ -18,8 +18,8 @@ const parsedMint = z.object({ data: z.object({ parsed: z.object({ info: authorit
 const mintSchema = z.object({ result: z.object({ value: parsedMint.nullable() }) });
 
 /**
- * The wallets that hold a mint's authorities on mainnet, the team's on-chain keys. Bounty
- * forms offer them as the payee. Empty when both are revoked or mainnet RPC does not answer.
+ * The wallets that hold a mint's authorities on mainnet, the team's on-chain keys. New
+ * grade calls offer them as the wallet paid the team's cut. Empty when both are revoked or mainnet RPC does not answer.
  */
 export async function teamWallets(mint: string): Promise<TeamWallet[]> {
   try {
