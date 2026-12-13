@@ -820,6 +820,11 @@ a {
   counter-increment: step;
 }
 
+.steps a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .steps li::before {
   position: absolute;
   top: -4px;
