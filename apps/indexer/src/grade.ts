@@ -2,7 +2,7 @@ import type { CoingeckoClient, TokenPool } from '@notchx/coingecko';
 import { rateToken } from '@notchx/grading';
 import type { RatingEntry } from '@notchx/store';
 
-const NETWORK = 'solana';
+export const NETWORK = 'solana';
 const PRICE_HISTORY_DAYS = 30;
 
 /** The deepest pool that trades the token as its base, so prices and candles are the token's. */

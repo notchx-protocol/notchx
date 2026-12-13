@@ -85,4 +85,44 @@ describe('runIndexer', () => {
     await expect(run()).rejects.toThrow('None of the 1 discovered tokens could be rated.');
     expect(store.latestRun()).toBeUndefined();
   });
+
+  it('keeps pricing tokens that left the universe', async () => {
+    await run();
+    const getTokenPrices = vi.fn<CoingeckoClient['getTokenPrices']>(() =>
+      Promise.resolve([{ address: 'GoodMint', priceUsd: 2 }]),
+    );
+    client = {
+      ...client,
+      screenPools: () => Promise.resolve(poolsFor(['OtherMint'])),
+      getTokenPrices,
+    };
+
+    const summary = await run();
+
+    expect(summary).toMatchObject({ rated: 1, observed: 1 });
+    expect(getTokenPrices).toHaveBeenCalledWith('solana', ['GoodMint']);
+    expect(
+      store
+        .priceObservations()
+        .filter((observation) => observation.runId === summary.runId)
+        .map(({ address, priceUsd }) => [address, priceUsd]),
+    ).toStrictEqual([
+      ['GoodMint', 2],
+      ['OtherMint', 1],
+    ]);
+  });
+
+  it('still saves the run when pricing other tokens fails', async () => {
+    await run();
+    client = {
+      ...client,
+      screenPools: () => Promise.resolve(poolsFor(['OtherMint'])),
+      getTokenPrices: () => Promise.reject(new Error('down')),
+    };
+
+    const summary = await run();
+
+    expect(summary).toMatchObject({ rated: 1, observed: 0 });
+    expect(store.latestRatings().map((rating) => rating.address)).toStrictEqual(['OtherMint']);
+  });
 });

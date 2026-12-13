@@ -1,9 +1,9 @@
 import type { CoingeckoClient } from '@notchx/coingecko';
 import { METHODOLOGY_VERSION } from '@notchx/grading';
-import type { RatingEntry, Store } from '@notchx/store';
+import type { PriceQuote, RatingEntry, Store } from '@notchx/store';
 
 import { discoverTokens } from './discover.ts';
-import { gradeToken } from './grade.ts';
+import { gradeToken, NETWORK } from './grade.ts';
 import { errorFields, log } from './log.ts';
 import { buildPayload, memoText } from './payload.ts';
 
@@ -23,8 +23,37 @@ export interface RunSummary {
   readonly runId: number;
   readonly rated: number;
   readonly skipped: number;
+  /** Tokens rated in earlier runs but not this one, whose price was still recorded. */
+  readonly observed: number;
   readonly sha256: string;
   readonly signature: string | null;
+}
+
+/**
+ * Records the price of every earlier-rated token missing from this run, so the track record
+ * follows tokens after they leave the universe. A failure here never fails the run.
+ */
+async function observeOthers(
+  options: RunOptions,
+  runId: number,
+  asOf: string,
+  rated: ReadonlySet<string>,
+): Promise<number> {
+  const others = new Set(options.store.ratedAddresses().filter((address) => !rated.has(address)));
+  if (others.size === 0) {
+    return 0;
+  }
+  try {
+    const quotes = await options.client.getTokenPrices(NETWORK, [...others]);
+    const usable = quotes.filter(
+      (quote): quote is PriceQuote => quote.priceUsd !== null && others.has(quote.address),
+    );
+    options.store.recordPrices(runId, asOf, usable);
+    return usable.length;
+  } catch (error) {
+    log('warn', 'Could not price tokens outside the run', { runId, ...errorFields(error) });
+    return 0;
+  }
 }
 
 /** Discovers, grades and saves one run, then commits its payload hash on Solana. */
@@ -60,6 +89,12 @@ export async function runIndexer(options: RunOptions): Promise<RunSummary> {
     payloadSha256: sha256,
     entries,
   });
+  const observed = await observeOthers(
+    options,
+    runId,
+    asOf,
+    new Set(entries.map(({ token }) => token.address)),
+  );
 
   let signature: string | null = null;
   if (options.commit !== undefined) {
@@ -82,6 +117,7 @@ export async function runIndexer(options: RunOptions): Promise<RunSummary> {
     runId,
     rated: entries.length,
     skipped: addresses.length - entries.length,
+    observed,
     sha256,
     signature,
   };
