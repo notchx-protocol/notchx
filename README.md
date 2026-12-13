@@ -19,11 +19,11 @@ Most Solana tokens trade far from any research desk. NotchX gives each actively 
 
 Built for the Coingecko API × Solana **Long Tail** hackathon (Analytics, Data & Media track).
 
-| Ratings                                                                                     | Token report                                                                                     |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| ![Ratings with filters, sortable columns and pages](.github/assets/screenshots/ratings.png) | ![Token report with its price chart since the first grade](.github/assets/screenshots/token.png) |
-| **In-browser verification**                                                                 | **Landing page**                                                                                 |
-| ![A run verified against its Solana memo](.github/assets/screenshots/verify.png)            | ![notchx.site](.github/assets/screenshots/landing.png)                                           |
+| Ratings                                                                                     | Token report                                                                                                        |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| ![Ratings with filters, sortable columns and pages](.github/assets/screenshots/ratings.png) | ![Token report with its price chart since the first grade](.github/assets/screenshots/token.png)                    |
+| **In-browser verification**                                                                 | **Upgrade path**                                                                                                    |
+| ![A run verified against its Solana memo](.github/assets/screenshots/verify.png)            | ![Upgrade path: revoking two authorities takes a token from CCC to AA](.github/assets/screenshots/upgrade-path.png) |
 
 ## How it works
 
@@ -94,6 +94,7 @@ The on-chain track record is the moat. A screener's risk score or AI summary can
 ## Limitations
 
 - Commitments are on **devnet** during the hackathon; moving to mainnet is a configuration change (`SOLANA_CLUSTER`, `SOLANA_RPC_URL`).
+- Copycats are caught only against other screened mints: a copy of a token that is not in the screen (for example one above the FDV ceiling) is not recognized as a copy.
 - The category filter relies on Coingecko's categories, so an asset missing from them (for example a bridged coin that is not tagged as bridged) can slip into the universe.
 - The track record starts at run 5 (12 Dec 2026), the first run with the current universe filter; runs 1–4 were test runs. Its windows are short until more history accumulates.
 - Grades describe market and contract risk from on-chain data. They are not investment advice.
