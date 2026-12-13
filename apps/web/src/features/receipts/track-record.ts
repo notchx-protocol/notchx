@@ -6,13 +6,18 @@ interface Price {
   readonly priceUsd: number;
 }
 
+/** A receipt's entry price is recorded at least this long after it, past any feed lag. */
+export const ENTRY_DELAY_SECONDS = 300;
+
 /**
- * Percent change from the first price recorded after `postedAt` (Unix seconds) to the
- * latest, so a receipt posted after a pump cannot claim the price before it. Undefined
- * until a run records a price after the receipt.
+ * Percent change from the first price recorded at least `ENTRY_DELAY_SECONDS` after
+ * `postedAt` (Unix seconds) to the latest, so a receipt posted during a pump cannot claim a
+ * price from before it, even from a feed a little behind the market. Undefined until a run
+ * records that price.
  */
 export function changeSince(postedAt: number, prices: readonly Price[]): number | undefined {
-  const entry = prices.find((price) => Date.parse(price.observedAt) > postedAt * 1000);
+  const entryAt = (postedAt + ENTRY_DELAY_SECONDS) * 1000;
+  const entry = prices.find((price) => Date.parse(price.observedAt) >= entryAt);
   const latest = prices.at(-1);
   return entry === undefined || latest === undefined
     ? undefined

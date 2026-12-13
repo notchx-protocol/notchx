@@ -68,7 +68,8 @@ export function TokenReceipts({
       </h3>
       <p className="mt-1 text-[13px] leading-5 text-white/50">
         Wallets that called this token on Solana, stamped with its grade at the time. The change
-        counts from the first hourly price after each receipt. See every caller on the{' '}
+        counts from the first hourly price at least five minutes after each receipt. See every
+        caller on the{' '}
         <Link href="/callers" className="underline hover:text-white">
           leaderboard
         </Link>
