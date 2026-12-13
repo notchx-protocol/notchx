@@ -39,12 +39,8 @@ function websiteLink(href: string): { label: string; brand: Brand } {
   return url.pathname.includes('/communities/') ? { ...social, label: 'X community' } : social;
 }
 
-/** The project's links, then where to check the token independently. */
-export function tokenLinks(
-  address: string,
-  metadata: TokenMetadata | null,
-  mainPoolAddress: string | null,
-): TokenLink[] {
+/** The project's links, then where to check the token independently, all by its mint. */
+export function tokenLinks(address: string, metadata: TokenMetadata | null): TokenLink[] {
   const social: TokenLink[] = [];
   if (metadata?.twitterHandle) {
     const handle = metadata.twitterHandle;
@@ -81,13 +77,8 @@ export function tokenLinks(
   const add = (href: string, label: string, brand: Brand) => {
     links.push({ href, label, brand, isProjectLink: false });
   };
-  if (mainPoolAddress !== null) {
-    add(
-      `https://www.geckoterminal.com/solana/pools/${mainPoolAddress}`,
-      'GeckoTerminal',
-      'geckoterminal',
-    );
-  }
+  // GeckoTerminal redirects a token address to its top pool.
+  add(`https://www.geckoterminal.com/solana/tokens/${address}`, 'GeckoTerminal', 'geckoterminal');
   if (metadata?.coingeckoCoinId) {
     const id = encodeURIComponent(metadata.coingeckoCoinId);
     add(`https://www.coingecko.com/en/coins/${id}`, 'CoinGecko', 'coingecko');
