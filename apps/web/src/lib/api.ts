@@ -39,6 +39,26 @@ export interface PricePoint {
   readonly priceUsd: number;
 }
 
+/** A token's live grade on Solana, as a Solana Attestation Service attestation. */
+export interface TokenAttestation {
+  readonly address: string;
+  readonly runId: number;
+  readonly signature: string;
+  readonly cluster: string;
+  readonly credential: string;
+  readonly schema: string;
+  readonly program: string;
+  readonly explorerUrl: string;
+}
+
+export interface Attestations {
+  readonly program: string;
+  readonly cluster: string | null;
+  readonly credential: string | null;
+  readonly schema: string | null;
+  readonly attestations: readonly { tokenAddress: string; address: string; runId: number }[];
+}
+
 export interface Methodology {
   readonly version: string;
   readonly scale: readonly { readonly grade: Grade; readonly minScore: number }[];
@@ -84,6 +104,7 @@ export async function getToken(address: string) {
         run: RunSummary | null;
         history: HistoryPoint[];
         prices: PricePoint[];
+        attestation: TokenAttestation | null;
       }>(`/v1/ratings/${address}`)
     : undefined;
 }
@@ -106,4 +127,8 @@ export async function getTrackRecord() {
 
 export async function getGradeMix(runs: number) {
   return get<{ runs: GradeMix[] }>(`/v1/grade-mix?runs=${String(runs)}`);
+}
+
+export async function getAttestations() {
+  return get<Attestations>('/v1/attestations');
 }
