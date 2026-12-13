@@ -169,8 +169,9 @@ export default async function MethodologyPage() {
             Onchain market data comes from GeckoTerminal via the Coingecko API: pool screening
             (megafilter), token info (holders, authorities, honeypot checks), token pools and daily
             OHLCV. Coingecko categories keep stablecoins, wrapped and bridged assets, tokenized
-            stocks and liquid-staking tokens out of the rated universe. Grades are computed by
-            NotchX and are not investment advice.
+            stocks and liquid-staking tokens out of the rated universe. When several mints share a
+            ticker, only those listed on Coingecko stay: copycats reuse tickers. Grades are computed
+            by NotchX and are not investment advice.
           </p>
         </section>
       </article>

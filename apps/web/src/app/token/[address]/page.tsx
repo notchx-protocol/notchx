@@ -178,9 +178,10 @@ export default async function TokenPage({ params }: Properties) {
             ) : (
               <>
                 <p className="text-[13px] text-white/80">
-                  A Solana Attestation Service record from run {attestation.runId}, keyed by the
-                  mint. Wallets and programs read it without the NotchX API. It expires three hours
-                  after its run unless a newer run replaces it.
+                  A Solana Attestation Service record from run {attestation.runId}, on devnet. It
+                  lives at its own address, derived from the mint, so wallets and programs find it
+                  without the NotchX API. It expires three hours after its run unless a newer run
+                  replaces it.
                 </p>
                 <p className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
                   <a
@@ -189,7 +190,7 @@ export default async function TokenPage({ params }: Properties) {
                     rel="noopener noreferrer"
                     className="text-accent hover:underline"
                   >
-                    View attestation ↗
+                    View attestation account ↗
                   </a>
                   <Link href="/developers#onchain" className="text-white/65 hover:text-white">
                     How to read it
@@ -290,7 +291,7 @@ export default async function TokenPage({ params }: Properties) {
           <p className="mt-12 line-clamp-3 text-[13px] leading-5 text-white/65">{description}</p>
         )}
         <div className="mt-5">
-          <TokenLinks links={tokenLinks(token.address, metadata, market.mainPoolAddress)} />
+          <TokenLinks links={tokenLinks(token.address, metadata)} />
         </div>
         {metadata?.gtVerified !== true && (
           <p className="mt-3 text-[11px] text-white/45">

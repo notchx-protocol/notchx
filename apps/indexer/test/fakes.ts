@@ -25,10 +25,17 @@ export function fakeClient(overrides: Partial<CoingeckoClient> = {}): CoingeckoC
 /** Screened pools whose base tokens have no Coingecko coin ID unless one is given. */
 export function poolsFor(
   baseTokenAddresses: readonly string[],
-  coinIds: Readonly<Record<string, string>> = {},
+  {
+    coinIds = {},
+    symbols = {},
+  }: {
+    readonly coinIds?: Readonly<Record<string, string>>;
+    readonly symbols?: Readonly<Record<string, string>>;
+  } = {},
 ): ScreenedPool[] {
   return baseTokenAddresses.map((address) => ({
     ...pool({ address: `${address}-pool`, baseTokenAddress: address }),
     baseTokenCoinId: coinIds[address] ?? null,
+    baseTokenSymbol: symbols[address] ?? address,
   }));
 }

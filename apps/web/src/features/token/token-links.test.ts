@@ -24,10 +24,7 @@ const METADATA = {
 describe('tokenLinks', () => {
   it('lists project links first, then independent ones', () => {
     expect(
-      tokenLinks('Mint', METADATA, 'Pool').map(({ label, isProjectLink }) => [
-        label,
-        isProjectLink,
-      ]),
+      tokenLinks('Mint', METADATA).map(({ label, isProjectLink }) => [label, isProjectLink]),
     ).toStrictEqual([
       ['token.example', true],
       ['X community', true],
@@ -40,8 +37,14 @@ describe('tokenLinks', () => {
     ]);
   });
 
-  it('always links Solana Explorer, even without metadata', () => {
-    expect(tokenLinks('Mint', null, null)).toStrictEqual([
+  it('links GeckoTerminal and Solana Explorer by mint, even without metadata', () => {
+    expect(tokenLinks('Mint', null)).toStrictEqual([
+      {
+        href: 'https://www.geckoterminal.com/solana/tokens/Mint',
+        label: 'GeckoTerminal',
+        brand: 'geckoterminal',
+        isProjectLink: false,
+      },
       {
         href: 'https://explorer.solana.com/address/Mint',
         label: 'Solana Explorer',

@@ -78,6 +78,7 @@ export interface TokenPrice {
 /** A pool from the megafilter, with the Coingecko coin ID of its base token if it has one. */
 export interface ScreenedPool extends TokenPool {
   readonly baseTokenCoinId: string | null;
+  readonly baseTokenSymbol: string | null;
 }
 
 export type OhlcvTimeframe = 'day' | 'hour' | 'minute';
