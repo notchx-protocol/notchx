@@ -52,6 +52,7 @@ One run makes about 150 calls (3 per rated token, plus discovery and one or two 
 
 - **Tamper-evident track record.** Each run's SHA-256 is committed in an SPL Memo transaction (`@solana/kit`, `@solana-program/memo`) signed by the NotchX wallet `7ThWmmKvpFHn7RPwYuYdPYy5SmuCoEHjWDae8ug2EE8x` on devnet. A grade cannot be edited later without the hash no longer matching.
 - **Trustless verification.** The run page (`/runs/<id>`) needs only the public payload and a Solana RPC node. It checks that the transaction exists and succeeded, that its memo names the run, and that the memo's hash equals the SHA-256 the browser computed.
+- **Grades readable on-chain.** Every token in the latest run holds a [Solana Attestation Service](https://solana.com/docs/tools/attestations) attestation of its grade (`@solana/attestation`), keyed by its mint, under the NotchX credential and the `notchx-grade` schema: grade, score, run id, the run's payload hash and the methodology version. Each run replaces them (close and create in one transaction, so the rent comes back), closes those of tokens that left the universe, and sets a three-hour expiry so a stalled indexer shows as expired grades. Wallets, bots and programs read a grade straight from Solana; [/developers](https://app.notchx.site/developers#onchain) has the code.
 - **Solana-native risk signals.** Mint and freeze authorities (SPL Token controls) feed the grade and its caps.
 
 ## Public API
@@ -70,7 +71,7 @@ pnpm api               # http://localhost:8787
 pnpm build && pnpm web # http://localhost:3000
 ```
 
-Without `WALLET_PK`, runs are saved but not committed. The landing page is static: serve `apps/landing/public` with any file server. Every variable is documented in [`.env.example`](.env.example).
+Without `WALLET_PK`, runs are saved but neither committed nor attested. The landing page is static: serve `apps/landing/public` with any file server. Every variable is documented in [`.env.example`](.env.example).
 
 ## Deployment
 
