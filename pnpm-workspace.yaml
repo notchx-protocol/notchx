@@ -2,7 +2,7 @@ packages:
   - apps/*
   - packages/*
 
-# eslint-plugin-jsx-a11y 6.10.2 runs on ESLint 10 (checked in @notchx/eslint-config's policy test)
+# eslint-plugin-jsx-a11y 6.10.2 runs on ESLint 10 (@notchx/eslint-config's policy test runs its rules)
 # but its peer range stops at 9. Remove once a release lists 10.
 peerDependencyRules:
   allowedVersions:

@@ -1,6 +1,7 @@
 import path from 'node:path';
 
 import { ESLint } from 'eslint';
+import { configs as typescriptConfigs } from 'typescript-eslint';
 import { describe, expect, it } from 'vitest';
 
 import type { Linter } from 'eslint';
@@ -22,6 +23,22 @@ async function lint(code: string, relativePath: string): Promise<Linter.LintMess
 async function ruleIds(code: string, relativePath: string): Promise<(string | null)[]> {
   const messages = await lint(code, relativePath);
   return messages.map((message) => message.ruleId);
+}
+
+/**
+ * The type-aware parser only accepts files that exist, so React rules (which need no types)
+ * are checked on virtual files with type information switched off.
+ */
+const untypedEslint = new ESLint({
+  cwd: rootDirectory,
+  overrideConfig: { ...typescriptConfigs.disableTypeChecked, files: ['apps/web/**'] },
+});
+
+async function untypedRuleIds(code: string, relativePath: string): Promise<(string | null)[]> {
+  const [result] = await untypedEslint.lintText(code, {
+    filePath: path.join(rootDirectory, relativePath),
+  });
+  return (result?.messages ?? []).map((message) => message.ruleId);
 }
 
 describe('eslint policy', { timeout: 30_000 }, () => {
@@ -79,6 +96,27 @@ describe('eslint policy', { timeout: 30_000 }, () => {
       ).resolves.toContain('no-restricted-imports');
     },
   );
+
+  it('checks accessibility in the web app', async () => {
+    const code = 'export function Logo() {\n  return <img src="/logo.png" />;\n}\n';
+    await expect(untypedRuleIds(code, 'apps/web/src/logo.tsx')).resolves.toContain(
+      'jsx-a11y/alt-text',
+    );
+  });
+
+  it('enforces the rules of hooks in the web app', async () => {
+    const code =
+      "import { useState } from 'react';\n\nexport function useToggle(on: boolean) {\n  if (on) {\n    useState(0);\n  }\n}\n";
+    await expect(untypedRuleIds(code, 'apps/web/src/toggle.ts')).resolves.toContain(
+      'react-hooks/rules-of-hooks',
+    );
+  });
+
+  it('gives landing scripts browser globals', async () => {
+    await expect(
+      ruleIds("document.title = 'NotchX';\n", 'apps/landing/public/sample.js'),
+    ).resolves.not.toContain('no-undef');
+  });
 
   it('reports unused disable directives as errors', async () => {
     const messages = await lint(
