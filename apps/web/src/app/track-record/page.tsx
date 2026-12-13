@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { PageIntro } from '@/components/page-intro';
 import { BandSummaries } from '@/features/track-record/band-summaries';
 import { TrackedTokensTable } from '@/features/track-record/tracked-tokens-table';
 import { TransitionMatrix } from '@/features/track-record/transition-matrix';
@@ -18,24 +19,23 @@ export default async function TrackRecordPage() {
   const data = await getTrackRecord();
   const record = data?.trackRecord;
   if (data === undefined || record === undefined || record.tokens.length === 0) {
-    return <p className="text-zinc-400">No graded tokens yet. The track record starts here.</p>;
+    return <p className="text-white/65">No graded tokens yet. The track record starts here.</p>;
   }
   const { horizonHours, minSample, severeLossPercent, fromRunId } = record;
 
   return (
     <div className="space-y-12">
-      <section className="space-y-4">
-        <h1 className="text-3xl font-semibold tracking-tight">Track record</h1>
-        <p className="max-w-2xl text-zinc-400">
+      <PageIntro title="Track record">
+        <p>
           Every grade here was committed on Solana before the prices that judge it existed. Each
           hour NotchX records the price of every token it has ever graded, including tokens that
           have since left the rated universe, so failures stay in the record.
         </p>
-        <p className="text-sm text-zinc-500">
+        <p className="text-[13px] text-white/50">
           Counting from{' '}
           <Link
             href={`/runs/${String(fromRunId)}`}
-            className="text-zinc-300 underline-offset-4 hover:underline"
+            className="text-white/80 underline-offset-4 hover:underline"
           >
             run {fromRunId}
           </Link>
@@ -43,10 +43,10 @@ export default async function TrackRecordPage() {
           {fromRunId > 1 &&
             'Earlier runs were test runs made before the universe filter excluded stablecoins, wrapped and tokenized assets.'}
         </p>
-      </section>
+      </PageIntro>
 
       <section aria-labelledby="horizon" className="space-y-4">
-        <h2 id="horizon" className="text-xl font-semibold">
+        <h2 id="horizon" className="display text-2xl font-normal">
           The first {horizonHours} hours after the first grade
         </h2>
         <BandSummaries
@@ -59,10 +59,10 @@ export default async function TrackRecordPage() {
       </section>
 
       <section aria-labelledby="migrations" className="space-y-4">
-        <h2 id="migrations" className="text-xl font-semibold">
+        <h2 id="migrations" className="display text-2xl font-normal">
           Where grades went
         </h2>
-        <p className="max-w-2xl text-sm text-zinc-400">
+        <p className="max-w-2xl text-sm text-white/65">
           Each token’s first grade against its grade in the latest run. A token leaves the universe
           when it no longer passes the screen (liquidity, volume, FDV or category filters); that is
           not a verdict on its own.
@@ -71,14 +71,14 @@ export default async function TrackRecordPage() {
       </section>
 
       <section aria-labelledby="tokens" className="space-y-4">
-        <h2 id="tokens" className="text-xl font-semibold">
+        <h2 id="tokens" className="display text-2xl font-normal">
           Every graded token
         </h2>
         <TrackedTokensTable tokens={record.tokens} horizonHours={horizonHours} />
       </section>
 
-      <section aria-labelledby="method" className="space-y-3 text-sm text-zinc-400">
-        <h2 id="method" className="text-xl font-semibold text-zinc-100">
+      <section aria-labelledby="method" className="space-y-3 text-sm text-white/65">
+        <h2 id="method" className="display text-2xl font-normal">
           How it is measured
         </h2>
         <ul className="max-w-3xl list-disc space-y-2 pl-5">
@@ -100,7 +100,7 @@ export default async function TrackRecordPage() {
             outcomes do not predict future ones, and none of this is investment advice.
           </li>
         </ul>
-        <p className="text-xs text-zinc-500">{data.meta.source}.</p>
+        <p className="text-xs text-white/50">{data.meta.source}.</p>
       </section>
     </div>
   );

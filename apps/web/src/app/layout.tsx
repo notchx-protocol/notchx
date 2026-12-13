@@ -1,4 +1,4 @@
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Geist, Geist_Mono, Inter } from 'next/font/google';
 import { connection } from 'next/server';
 
 import { SiteFooter } from '@/components/site-footer';
@@ -10,7 +10,8 @@ import type { ReactNode } from 'react';
 
 import './globals.css';
 
-const sans = Geist({ subsets: ['latin'], variable: '--font-geist-sans' });
+const body = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const display = Geist({ subsets: ['latin'], variable: '--font-geist' });
 const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' });
 
 export const metadata: Metadata = {
@@ -22,13 +23,13 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 };
 
-export const viewport: Viewport = { themeColor: '#09090b', colorScheme: 'dark' };
+export const viewport: Viewport = { themeColor: '#090909', colorScheme: 'dark' };
 
 export default async function RootLayout({ children }: { readonly children: ReactNode }) {
   // Render per request: the CSP nonce is new for every response.
   await connection();
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={`${body.variable} ${display.variable} ${mono.variable}`}>
       <body className="min-h-dvh font-sans">
         <a
           href="#main"
@@ -37,7 +38,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
           Skip to content
         </a>
         <SiteHeader />
-        <main id="main" className="mx-auto max-w-6xl px-6 pt-10">
+        <main id="main" className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-12">
           {children}
         </main>
         <SiteFooter />

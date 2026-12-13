@@ -22,7 +22,7 @@ export function TokenLogo({
     return (
       <span
         aria-hidden="true"
-        className={`${box} inline-grid shrink-0 place-items-center rounded-full bg-white/10 font-semibold text-zinc-300`}
+        className={`${box} inline-grid shrink-0 place-items-center rounded-full bg-white/10 font-semibold text-white/80`}
       >
         {symbol.slice(0, 1).toUpperCase()}
       </span>

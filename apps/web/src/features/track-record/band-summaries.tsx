@@ -1,7 +1,6 @@
+import { PercentChange } from '@/components/percent-change';
 import { formatShare } from '@/lib/format';
 import type { BandSummary, TrackedToken } from '@notchx/store';
-
-import { PercentChange } from './percent-change.tsx';
 
 interface BandSummariesProperties {
   readonly bands: readonly BandSummary[];
@@ -25,41 +24,43 @@ export function BandSummaries({
           (token) => token.currentGrade === null && band.grades.includes(token.initial.grade),
         ).length;
         return (
-          <li key={band.id} className="flex flex-col gap-4 rounded-2xl border border-white/10 p-5">
-            <h3 className="font-semibold">
+          <li key={band.id} className="flex flex-col gap-4 surface p-5">
+            <h3 className="text-[15px]">
               {band.label}{' '}
-              <span className="font-mono text-sm font-normal text-zinc-500">
+              <span className="text-[13px] text-white/45">
                 {band.grades[0]}–{band.grades.at(-1)}
               </span>
             </h3>
             {band.medianReturnPercent === null ? (
-              <p className="text-sm text-zinc-400">
+              <p className="text-sm text-white/65">
                 Not enough history yet: {band.measured} of {band.tokens} tokens have {horizonHours}{' '}
                 hours of prices. Figures appear at {minSample}.
               </p>
             ) : (
               <dl className="grid grid-cols-3 gap-3 text-sm">
                 <div>
-                  <dt className="text-xs text-zinc-500">Median return</dt>
-                  <dd className="mt-1 text-lg">
+                  <dt className="text-xs text-white/50">Median return</dt>
+                  <dd className="display mt-1 text-2xl font-normal">
                     <PercentChange value={band.medianReturnPercent} />
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-zinc-500">Median worst fall</dt>
-                  <dd className="mt-1 text-lg">
+                  <dt className="text-xs text-white/50">Median worst fall</dt>
+                  <dd className="display mt-1 text-2xl font-normal">
                     <PercentChange value={band.medianMaxDrawdownPercent} />
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-zinc-500">
+                  <dt className="text-xs text-white/50">
                     Fell {Math.abs(severeLossPercent)}% or more
                   </dt>
-                  <dd className="mt-1 font-mono text-lg">{formatShare(band.severeLossShare)}</dd>
+                  <dd className="display mt-1 text-2xl font-normal tabular-nums">
+                    {formatShare(band.severeLossShare)}
+                  </dd>
                 </div>
               </dl>
             )}
-            <p className="mt-auto text-xs text-zinc-500">
+            <p className="mt-auto text-xs text-white/50">
               {band.measured} measured · {band.tokens} graded · {left} left the universe
             </p>
           </li>

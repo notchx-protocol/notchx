@@ -43,11 +43,11 @@ export function VerifyRun(properties: VerificationInput) {
   }
 
   return (
-    <section aria-labelledby="verify-heading" className="rounded-2xl border border-white/10 p-6">
+    <section aria-labelledby="verify-heading" className="surface p-6">
       <h2 id="verify-heading" className="text-lg font-semibold">
         Verify it yourself
       </h2>
-      <p className="mt-2 text-sm text-zinc-400">
+      <p className="mt-2 text-sm text-white/65">
         Your browser downloads the run payload, hashes it with SHA-256, reads the memo straight from
         Solana and compares the two. Nothing here trusts NotchX.
       </p>
@@ -57,7 +57,7 @@ export function VerifyRun(properties: VerificationInput) {
           void run();
         }}
         disabled={state.status === 'running'}
-        className="mt-4 rounded-full bg-white px-5 py-2 text-sm font-medium text-zinc-950 transition hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+        className="mt-4 inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[15px] text-white transition hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
       >
         {state.status === 'running' ? 'Verifying…' : 'Verify in your browser'}
       </button>
@@ -73,7 +73,7 @@ export function VerifyRun(properties: VerificationInput) {
                 ? 'Verified: the published ratings are exactly what was committed on Solana.'
                 : 'Not verified: the payload and the on-chain commitment do not match.'}
             </p>
-            <ul className="space-y-2 text-zinc-300">
+            <ul className="space-y-2 text-white/80">
               <Check
                 isPassed={state.result.isTransactionSuccessful}
                 label="The commitment transaction exists and succeeded"
@@ -87,13 +87,13 @@ export function VerifyRun(properties: VerificationInput) {
                 label="The memo's hash equals the SHA-256 of the payload"
               />
             </ul>
-            <dl className="grid gap-3 font-mono text-xs break-all text-zinc-400">
+            <dl className="grid gap-3 font-mono text-xs break-all text-white/65">
               <div>
-                <dt className="text-zinc-500">SHA-256 computed in your browser</dt>
+                <dt className="text-white/50">SHA-256 computed in your browser</dt>
                 <dd>{state.result.computedSha256}</dd>
               </div>
               <div>
-                <dt className="text-zinc-500">Memo on Solana</dt>
+                <dt className="text-white/50">Memo on Solana</dt>
                 <dd>{state.result.memo ?? 'No NotchX memo found'}</dd>
               </div>
             </dl>

@@ -1,8 +1,16 @@
 @import 'tailwindcss';
 
+/*
+ * Design tokens after Morpho's app: a near-black canvas, #101011 panels with 0.5px hairlines,
+ * Inter body text at weight 450, light display numerals and one blue accent.
+ */
 @theme {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-geist), var(--font-inter), ui-sans-serif, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-canvas: #090909;
+  --color-panel: #101011;
+  --color-accent: #2973ff;
 }
 
 :root {
@@ -10,5 +18,110 @@
 }
 
 body {
-  @apply bg-zinc-950 text-zinc-100 antialiased;
+  @apply bg-canvas text-white/95 antialiased;
+  font-weight: 450;
+}
+
+/* A panel on the canvas: tables, cards, the token page. */
+@utility surface {
+  border: 0.5px solid rgb(255 255 255 / 8%);
+  border-radius: 20px;
+  background-color: var(--color-panel);
+}
+
+/* A card inside a panel. */
+@utility surface-inset {
+  border: 0.5px solid rgb(255 255 255 / 7%);
+  border-radius: 20px;
+  background-color: rgb(250 250 250 / 5%);
+}
+
+/* Light display type for titles and headline numbers. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+/* A small grey pill for secondary values. */
+@utility chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 9999px;
+  background-color: rgb(250 250 250 / 8%);
+  padding: 0.125rem 0.5rem;
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  color: rgb(255 255 255 / 65%);
+}
+
+/* A summary pill beside a page title. */
+@utility pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0.5px solid rgb(255 255 255 / 7%);
+  border-radius: 16px;
+  background-color: rgb(250 250 250 / 8%);
+  padding: 0.3125rem 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+/* A soft button. */
+@utility button-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  border-radius: 8px;
+  background-color: rgb(250 250 250 / 8%);
+  padding: 0 1rem;
+  font-size: 0.9375rem;
+  color: rgb(255 255 255 / 95%);
+  transition: background-color 150ms;
+
+  &:hover {
+    background-color: rgb(250 250 250 / 13%);
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+}
+
+@layer components {
+  /* Tables after Morpho's vault list: 11px headings, tall rows, 13px cells. */
+  .data-table {
+    width: 100%;
+    text-align: left;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .data-table thead th {
+    padding: 0.625rem 1.25rem;
+    font-size: 0.6875rem;
+    font-weight: 450;
+    color: rgb(255 255 255 / 65%);
+    white-space: nowrap;
+  }
+
+  .data-table tbody tr {
+    border-top: 0.5px solid rgb(255 255 255 / 7%);
+    transition: background-color 150ms;
+  }
+
+  .data-table tbody tr:hover {
+    background-color: rgb(250 250 250 / 3%);
+  }
+
+  .data-table tbody :is(th, td) {
+    height: 3.9375rem;
+    padding: 0.5rem 1.25rem;
+    font-weight: 450;
+    white-space: nowrap;
+  }
 }
