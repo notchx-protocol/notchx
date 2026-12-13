@@ -9,37 +9,101 @@
 
 <p align="center">Risk grades for Solana long-tail tokens, built on Coingecko API data.</p>
 
-NotchX grades tokens on liquidity, volatility, holder concentration and contract controls, publishes the grades on-chain, and checks them against what happened afterwards.
+<p align="center">
+  <a href="https://notchx.site">notchx.site</a> ·
+  <a href="https://app.notchx.site">app.notchx.site</a> ·
+  <a href="https://api.notchx.site/v1/ratings">api.notchx.site</a>
+</p>
+
+Most Solana tokens trade far from any research desk. NotchX gives each actively traded long-tail token a credit-style grade from **AAA to D**, explains every grade factor by factor, and commits each rating run on Solana. Anyone can check that a published grade was not changed after the fact.
+
+Built for the Coingecko API × Solana **Long Tail** hackathon (Analytics, Data & Media track).
+
+| Ratings                                                                          | Token report                                                                                  |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| ![Ratings list with grade distribution](.github/assets/screenshots/ratings.png)  | ![Token report with factor breakdown and grade history](.github/assets/screenshots/token.png) |
+| **In-browser verification**                                                      | **Landing page**                                                                              |
+| ![A run verified against its Solana memo](.github/assets/screenshots/verify.png) | ![notchx.site](.github/assets/screenshots/landing.png)                                        |
+
+## How it works
+
+1. **Discover.** Every hour the indexer screens Solana pools through the Coingecko onchain megafilter in two segments: established pools (older than 30 days) and new ones. Both segments require at least $25k of liquidity and $25k of 24h volume, and an FDV of $500M or less. Stablecoins, wrapped, bridged, tokenized and liquid-staking assets are removed using Coingecko categories. The 40 most active long-tail tokens remain.
+2. **Grade.** Six weighted factors make a score from 0 to 100: liquidity, trading activity, price stability, holder distribution, token controls and market age. The score maps to ten notches, AAA to D, where BBB and above is investment grade. Red flags cap the grade: a honeypot or no market means D, an active freeze authority or thin liquidity means at most CCC, an active mint authority at most B, and under 7 days of prices at most BB. Missing data scores as the worst case. The full methodology is served at [`/v1/methodology`](https://api.notchx.site/v1/methodology) and shown at [app.notchx.site/methodology](https://app.notchx.site/methodology).
+3. **Commit.** The run's ratings are serialized as canonical JSON and hashed with SHA-256. The hash goes on Solana in an SPL Memo transaction: `notchx-run-v1 run=<id> sha256=<hex>`.
+4. **Publish and verify.** The API serves grades, history, rating actions and each run's exact payload. On a run's page, the browser hashes that payload itself, reads the memo straight from Solana RPC, and compares the two. NotchX is not in the loop.
+
+## How the Coingecko API is used
+
+Coingecko data is the only market input: every grade is computed from it. The Pro API is called server-side only, by `apps/indexer` through the typed client in `packages/coingecko` (zod-validated responses; rate-limit errors carry `Retry-After`). An ESLint rule stops the browser apps from importing that client.
+
+| Endpoint                                               | Used for                                                                                                                        |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /onchain/pools/megafilter` (`include=base_token`) | Discovering candidate Solana pools by liquidity, volume, FDV and pool age, with each base token's Coingecko coin ID             |
+| `GET /coins/markets?category=…`                        | Coin IDs in the stablecoin, wrapped, bridged, tokenized-products and liquid-staking categories, to exclude non-long-tail assets |
+| `GET /onchain/networks/solana/tokens/{address}/info`   | Holder count and top-10 share, mint and freeze authorities, developer holdings, honeypot flag                                   |
+| `GET /onchain/networks/solana/tokens/{address}/pools`  | Liquidity across pools, 24h traders and volume, pool ages, price, FDV and market cap                                            |
+| `GET /onchain/networks/solana/pools/{pool}/ohlcv/day`  | 30 daily candles of the main pool for volatility and drawdown                                                                   |
+
+One run makes about 150 calls (3 per rated token, plus discovery) and finishes in under 20 seconds. Wherever market data is shown, the app and landing page say "via GeckoTerminal" and link "Powered by Coingecko API". Grades, scores and rating actions are NotchX's own computations and are labeled as such.
+
+## How Solana is used
+
+- **Tamper-evident track record.** Each run's SHA-256 is committed in an SPL Memo transaction (`@solana/kit`, `@solana-program/memo`) signed by the NotchX wallet `7ThWmmKvpFHn7RPwYuYdPYy5SmuCoEHjWDae8ug2EE8x` on devnet. A grade cannot be edited later without the hash no longer matching.
+- **Trustless verification.** The run page (`/runs/<id>`) needs only the public payload and a Solana RPC node. It checks that the transaction exists and succeeded, that its memo names the run, and that the memo's hash equals the SHA-256 the browser computed.
+- **Solana-native risk signals.** Mint and freeze authorities (SPL Token controls) feed the grade and its caps.
+
+## Run it locally
+
+Requirements: Node.js 24, pnpm 10 (pinned in `package.json`), and a Coingecko Pro API key (Analyst plan or higher, for the megafilter).
+
+```bash
+pnpm install
+cp .env.example .env   # set COINGECKO_PRO_API_KEY; WALLET_PK (a funded devnet wallet) is optional
+pnpm indexer           # one rating run into data/notchx.db, committed on Solana if WALLET_PK is set
+pnpm api               # http://localhost:8787
+pnpm build && pnpm web # http://localhost:3000
+```
+
+Without `WALLET_PK`, runs are saved but not committed. The landing page is static: serve `apps/landing/public` with any file server. Every variable is documented in [`.env.example`](.env.example).
+
+## Deployment
+
+`compose.yaml` runs the whole stack from one multi-stage `Dockerfile`: api, indexer (hourly), web (Next.js standalone) and landing (nginx with a strict CSP). The services share one SQLite volume and bind to `127.0.0.1` only. The host's nginx terminates TLS; `deploy/nginx/install.sh` issues the certificate and installs the site.
+
+```bash
+docker compose up -d --build   # .env holds only COINGECKO_PRO_API_KEY and WALLET_PK (mode 600)
+sudo deploy/nginx/install.sh   # once per server
+```
+
+## Business model
+
+- **Public grades: free.** Grades, token reports, rating actions, methodology and proofs, at app.notchx.site.
+- **Ratings API: free in beta.** JSON grades, history and run payloads for wallets, bots and dashboards. Paid tiers with higher limits and grade-change webhooks are planned.
+- **Integrations: planned.** Licensed grade badges for launchpads and token lists, and risk warnings inside wallets before a swap.
+
+The on-chain track record is the moat: a rating agency is only worth paying for if its history can be audited.
+
+## Limitations
+
+- Commitments are on **devnet** during the hackathon; moving to mainnet is a configuration change (`SOLANA_CLUSTER`, `SOLANA_RPC_URL`).
+- The category filter relies on Coingecko's categories, so an asset missing from them (for example a bridged coin that is not tagged as bridged) can slip into the universe.
+- Grades describe market and contract risk from on-chain data. They are not investment advice.
 
 ## Repository layout
 
 ```
 apps/
-  api/        Public HTTP API that serves grades
-  indexer/    Background worker that computes grades from Coingecko data
+  api/        Public read-only HTTP API (Hono)
+  indexer/    Discovers, grades and commits rating runs
   web/        Product app (Next.js)
   landing/    Marketing site for notchx.site (static HTML, CSS and JS)
 packages/
   coingecko/      Typed, server-only Coingecko Pro API client
+  grading/        Factors, caps and the AAA-D scale
+  store/          SQLite storage for runs, ratings and commitments
   eslint-config/  Shared lint policy
+deploy/           nginx configs and the installer
 ```
-
-## Requirements
-
-- Node.js 24 (see `.nvmrc`)
-- pnpm 10 (the exact version is pinned in `package.json` under `packageManager`)
-- A Coingecko Pro API key (Analyst plan or higher)
-
-## Getting started
-
-```bash
-pnpm install
-cp .env.example .env   # then set COINGECKO_PRO_API_KEY
-pnpm typecheck
-pnpm build
-```
-
-The API key is read only by server-side code (`apps/api`, `apps/indexer`). It never reaches a browser bundle.
 
 ## Scripts
 
