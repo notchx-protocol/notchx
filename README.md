@@ -31,7 +31,7 @@ Built for the Coingecko API × Solana **Long Tail** hackathon (Analytics, Data &
 2. **Grade.** Six weighted factors make a score from 0 to 100: liquidity, trading activity, price stability, holder distribution, token controls and market age. The score maps to ten notches, AAA to D, where BBB and above is investment grade. Red flags cap the grade: a honeypot or no market means D, an active freeze authority or thin liquidity means at most CCC, an active mint authority at most B, and under 7 days of prices at most BB. Missing data scores as the worst case. The full methodology is served at [`/v1/methodology`](https://api.notchx.site/v1/methodology) and shown at [app.notchx.site/methodology](https://app.notchx.site/methodology).
 3. **Commit.** The run's ratings are serialized as canonical JSON and hashed with SHA-256. The hash goes on Solana in an SPL Memo transaction: `notchx-run-v1 run=<id> sha256=<hex>`.
 4. **Publish and verify.** The API serves grades, history, rating actions and each run's exact payload. On a run's page, the browser hashes that payload itself, reads the memo straight from Solana RPC, and compares the two. NotchX is not in the loop.
-5. **Back a better grade.** On a token page, holders can lock devnet SOL in a grade bounty for the token's team: an on-chain program pays it out only if the token's grade on Solana reaches the target before the deadline, and otherwise returns every holder's share. The upgrade path says what the team has to change; the bounty says what holders will pay for it.
+5. **Call the next grade.** On a token page, holders take a side on whether the token's grade on Solana reaches a target before a deadline: back it or doubt it with devnet SOL. An on-chain program settles the call from the token's attestation, and the winning side splits the pot. When the grade gets there, the team's wallet earns 10% of the pot, so every call is also a bounty for the team. The upgrade path says what the team has to change; the calls show what holders think it will do.
 6. **Keep score.** Each run also records the price of every token NotchX has ever graded, including tokens that have left the universe, so failures stay in the record. The [track record](https://app.notchx.site/track-record) compares each token's first committed grade with what happened next: outcomes over the first 24 hours by grade band, grade migrations, and every token's result since. A band shows statistics only once three or more of its tokens have 24 hours of prices.
 
 ## How the Coingecko API is used
@@ -54,8 +54,8 @@ One run makes about 150 calls (3 per rated token, plus discovery and one or two 
 - **Tamper-evident track record.** Each run's SHA-256 is committed in an SPL Memo transaction (`@solana/kit`, `@solana-program/memo`) signed by the NotchX wallet `7ThWmmKvpFHn7RPwYuYdPYy5SmuCoEHjWDae8ug2EE8x` on devnet. A grade cannot be edited later without the hash no longer matching.
 - **Trustless verification.** The run page (`/runs/<id>`) needs only the public payload and a Solana RPC node. It checks that the transaction exists and succeeded, that its memo names the run, and that the memo's hash equals the SHA-256 the browser computed.
 - **Grades readable on-chain.** Every token in the latest run holds a [Solana Attestation Service](https://solana.com/docs/tools/attestations) attestation of its grade (`@solana/attestation`), keyed by its mint, under the NotchX credential and the `notchx-grade` schema: grade, score, run id, the run's payload hash and the methodology version. Each run replaces them (close and create in one transaction, so the rent comes back), closes those of tokens that left the universe, and sets a three-hour expiry so a stalled indexer shows as expired grades. Wallets, bots and programs read a grade straight from Solana; [/developers](https://app.notchx.site/developers#onchain) has the code.
-- **Grade bounties.** The Anchor program in [`programs/notchx-bounty`](programs/notchx-bounty) (devnet: [`Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx`](https://explorer.solana.com/address/Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx?cluster=devnet)) keeps each bounty's SOL in its own PDA. It reads the grade from the token's NotchX attestation itself: owned by the attestation program, under the NotchX credential and schema, naming the mint, and not expired. A bounty opens only below its target. Anyone can trigger the payout to the named payee once the attested grade reaches the target, and after the deadline each holder takes their own share back. There is no admin key: neither NotchX nor anyone else can move the SOL another way. The web app signs through any Wallet Standard wallet (Phantom, Solflare, Backpack) and sends to devnet itself.
-- **Solana-native risk signals.** Mint and freeze authorities (SPL Token controls) feed the grade and its caps. A bounty form pre-fills the payee with the mint's authority on mainnet: the team's own key.
+- **Grade calls.** The Anchor program in [`programs/notchx-bounty`](programs/notchx-bounty) (devnet: [`Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx`](https://explorer.solana.com/address/Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx?cluster=devnet)) keeps each call's pot in its own PDA, with a position PDA per holder. It reads the grade from the token's NotchX attestation itself: owned by the attestation program, under the NotchX credential and schema, naming the mint, and not expired. A call opens only below its target, and takes stakes only while the grade stays below it, so nobody can join once the outcome is known. Anyone can settle: backers win once the attested grade reaches the target before the deadline, and the team's wallet takes 10% of the pot; doubters win once the deadline passes. If the winning side is empty, every stake goes back. Each holder then collects their share. There is no admin key: neither NotchX nor anyone else can move the SOL another way. The web app signs through any Wallet Standard wallet (Phantom, Solflare, Backpack) and sends to devnet itself.
+- **Solana-native risk signals.** Mint and freeze authorities (SPL Token controls) feed the grade and its caps. A new call pre-fills the team's wallet with the mint's authority on mainnet: the team's own key.
 
 ## Public API
 
@@ -73,7 +73,7 @@ pnpm api               # http://localhost:8787
 pnpm build && pnpm web # http://localhost:3000
 ```
 
-The bounty program is deployed, so the app needs nothing more. To build and test it yourself (Rust, Solana CLI 4.1 and Anchor 1.2.1): `anchor build && cargo test -p notchx-bounty`. The tests run the compiled program in LiteSVM against fake attestations.
+The grade-call program is deployed, so the app needs nothing more. To build and test it yourself (Rust, Solana CLI 4.1 and Anchor 1.2.1): `anchor build && cargo test -p notchx-bounty`. The tests run the compiled program in LiteSVM against fake attestations.
 
 Without `WALLET_PK`, runs are saved but neither committed nor attested. The landing page is static: serve `apps/landing/public` with any file server. Every variable is documented in [`.env.example`](.env.example).
 
@@ -90,7 +90,7 @@ sudo deploy/nginx/install.sh   # once per server
 
 - **Public grades: free.** Grades, token reports, rating actions, methodology and proofs, at app.notchx.site.
 - **Ratings API: free in beta.** JSON grades, history and run payloads for wallets, bots and dashboards. Paid tiers with higher limits and grade-change webhooks are planned.
-- **Token teams: upgrade path and bounties live, reports planned.** Every token page works out from the methodology what would raise its grade: which authority to revoke, how much liquidity or how much less holder concentration reaches the next notch. Holders can put SOL behind it in a grade bounty that pays the team only if the grade on Solana gets there. The next run commits the new grade on Solana. Issuer-paid reports and priority re-ratings are planned, as at credit rating agencies; a fee on paid-out bounties is an option once they move to mainnet.
+- **Token teams: upgrade path and grade calls live, reports planned.** Every token page works out from the methodology what would raise its grade: which authority to revoke, how much liquidity or how much less holder concentration reaches the next notch. Holders take sides on whether the team gets there in grade calls, and the team earns 10% of a call's pot when it does. The next run commits the new grade on Solana. Issuer-paid reports and priority re-ratings are planned, as at credit rating agencies; a protocol fee on settled calls is an option once they move to mainnet.
 - **Integrations: badges live, licensing planned.** Any site can embed a token's current grade as an SVG badge today, free in beta. Licensed integrations for launchpads and token lists, and risk warnings inside wallets before a swap, are planned.
 
 The on-chain track record is the moat. A screener's risk score or AI summary cannot be checked later; a NotchX grade is committed before the prices that judge it exist, and its outcome is published. A rating agency is only worth paying for if its history can be audited.
@@ -98,7 +98,7 @@ The on-chain track record is the moat. A screener's risk score or AI summary can
 ## Limitations
 
 - Commitments are on **devnet** during the hackathon; moving to mainnet is a configuration change (`SOLANA_CLUSTER`, `SOLANA_RPC_URL`).
-- Grade bounties are an unaudited **devnet prototype**. The payee is whoever the opener names (pre-filled with the mint's authority on mainnet when one is active), so holders should check it before they add. The program trusts the NotchX attestation for the grade, and a grade that touches the target for one hourly run is enough to pay out. A bounty account's rent stays with it after it ends.
+- Grade calls are an unaudited **devnet prototype**. The team's wallet is whoever the opener names (pre-filled with the mint's authority on mainnet when one is active), so holders should check it before they stake. The program trusts the NotchX attestation for the grade, and a grade that touches the target for one hourly run is enough for backers to win, if someone settles while that attestation is live. A token with no live attestation takes no stakes. A call account's rent stays with it after it ends.
 - Copycats are caught only against other screened mints: a copy of a token that is not in the screen (for example one above the FDV ceiling) is not recognized as a copy.
 - The category filter relies on Coingecko's categories, so an asset missing from them (for example a bridged coin that is not tagged as bridged) can slip into the universe.
 - The track record starts at run 5 (12 Dec 2026), the first run with the current universe filter; runs 1–4 were test runs. Its windows are short until more history accumulates.
@@ -118,7 +118,7 @@ packages/
   store/          SQLite storage for runs, ratings and commitments
   eslint-config/  Shared lint policy
 programs/
-  notchx-bounty/  Grade bounty escrow (Anchor), with LiteSVM tests
+  notchx-bounty/  Grade calls (Anchor), with LiteSVM tests
 deploy/           nginx configs and the installer
 ```
 

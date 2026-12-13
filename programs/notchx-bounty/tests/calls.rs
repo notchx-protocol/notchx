@@ -6,8 +6,8 @@ use {
     },
     litesvm::LiteSVM,
     notchx_bounty::{
-        BOUNTY_SEED, CONTRIBUTION_SEED, GRADES, MAX_DURATION_SECONDS, NOTCHX_CREDENTIAL,
-        NOTCHX_SCHEMA, SAS_PROGRAM,
+        CALL_SEED, GRADES, MAX_DURATION_SECONDS, NOTCHX_CREDENTIAL, NOTCHX_SCHEMA, POSITION_SEED,
+        SAS_PROGRAM,
     },
     solana_account::Account,
     solana_keypair::Keypair,
@@ -28,9 +28,9 @@ const BAD_TARGET: u32 = 6001;
 const BAD_DEADLINE: u32 = 6002;
 const GRADE_ALREADY_MET: u32 = 6003;
 const GRADE_NOT_MET: u32 = 6004;
-const ALREADY_PAID: u32 = 6006;
+const SETTLED: u32 = 6006;
 const EXPIRED: u32 = 6007;
-const NOT_EXPIRED: u32 = 6008;
+const NOT_SETTLED: u32 = 6008;
 
 struct Env {
     svm: LiteSVM,
@@ -39,6 +39,7 @@ struct Env {
     team: Pubkey,
     alice: Keypair,
     bob: Keypair,
+    carol: Keypair,
 }
 
 fn rank(grade: &str) -> u8 {
@@ -124,17 +125,18 @@ fn setup() -> Env {
         team: Pubkey::new_unique(),
         alice: Keypair::new(),
         bob: Keypair::new(),
+        carol: Keypair::new(),
     };
-    for user in [env.alice.pubkey(), env.bob.pubkey()] {
+    for user in [env.alice.pubkey(), env.bob.pubkey(), env.carol.pubkey()] {
         env.svm.airdrop(&user, 10 * SOL).unwrap();
     }
     set_grade(&mut env, "CCC");
     env
 }
 
-fn bounty_address(env: &Env, target: u8, deadline: i64) -> Pubkey {
+fn call_address(env: &Env, target: u8, deadline: i64) -> Pubkey {
     let seeds: &[&[u8]] = &[
-        BOUNTY_SEED,
+        CALL_SEED,
         env.mint.as_ref(),
         env.team.as_ref(),
         &[target],
@@ -143,8 +145,8 @@ fn bounty_address(env: &Env, target: u8, deadline: i64) -> Pubkey {
     Pubkey::find_program_address(seeds, &notchx_bounty::id()).0
 }
 
-fn contribution_address(bounty: &Pubkey, contributor: &Pubkey) -> Pubkey {
-    let seeds: &[&[u8]] = &[CONTRIBUTION_SEED, bounty.as_ref(), contributor.as_ref()];
+fn position_address(call: &Pubkey, owner: &Pubkey) -> Pubkey {
+    let seeds: &[&[u8]] = &[POSITION_SEED, call.as_ref(), owner.as_ref()];
     Pubkey::find_program_address(seeds, &notchx_bounty::id()).0
 }
 
@@ -171,7 +173,7 @@ fn assert_error<T: std::fmt::Debug>(result: Result<T, String>, code: u32) {
 }
 
 fn open(env: &mut Env, target: u8, deadline: i64) -> Result<Pubkey, String> {
-    let bounty = bounty_address(env, target, deadline);
+    let call = call_address(env, target, deadline);
     let instruction = Instruction::new_with_bytes(
         notchx_bounty::id(),
         &notchx_bounty::instruction::Open {
@@ -184,35 +186,42 @@ fn open(env: &mut Env, target: u8, deadline: i64) -> Result<Pubkey, String> {
         notchx_bounty::accounts::Open {
             creator: env.alice.pubkey(),
             attestation: env.attestation,
-            bounty,
+            call,
             system_program: system_program::ID,
         }
         .to_account_metas(None),
     );
-    send(&mut env.svm, instruction, &env.alice).map(|()| bounty)
+    send(&mut env.svm, instruction, &env.alice).map(|()| call)
 }
 
-fn fund(env: &mut Env, bounty: Pubkey, contributor: &Keypair, amount: u64) -> Result<(), String> {
+fn stake(
+    env: &mut Env,
+    call: Pubkey,
+    owner: &Keypair,
+    amount: u64,
+    is_back: bool,
+) -> Result<(), String> {
     let instruction = Instruction::new_with_bytes(
         notchx_bounty::id(),
-        &notchx_bounty::instruction::Fund { amount }.data(),
-        notchx_bounty::accounts::Fund {
-            contributor: contributor.pubkey(),
-            bounty,
-            contribution: contribution_address(&bounty, &contributor.pubkey()),
+        &notchx_bounty::instruction::Stake { amount, is_back }.data(),
+        notchx_bounty::accounts::Stake {
+            owner: owner.pubkey(),
+            call,
+            attestation: env.attestation,
+            position: position_address(&call, &owner.pubkey()),
             system_program: system_program::ID,
         }
         .to_account_metas(None),
     );
-    send(&mut env.svm, instruction, contributor)
+    send(&mut env.svm, instruction, owner)
 }
 
-fn claim(env: &mut Env, bounty: Pubkey, caller: &Keypair) -> Result<(), String> {
+fn settle(env: &mut Env, call: Pubkey, caller: &Keypair) -> Result<(), String> {
     let instruction = Instruction::new_with_bytes(
         notchx_bounty::id(),
-        &notchx_bounty::instruction::Claim {}.data(),
-        notchx_bounty::accounts::Claim {
-            bounty,
+        &notchx_bounty::instruction::Settle {}.data(),
+        notchx_bounty::accounts::Settle {
+            call,
             attestation: env.attestation,
             payee: env.team,
         }
@@ -221,57 +230,81 @@ fn claim(env: &mut Env, bounty: Pubkey, caller: &Keypair) -> Result<(), String> 
     send(&mut env.svm, instruction, caller)
 }
 
-fn refund(env: &mut Env, bounty: Pubkey, contributor: &Keypair) -> Result<(), String> {
+/// Collects a position and returns what it paid, less the fee and its rent.
+fn collect(env: &mut Env, call: Pubkey, owner: &Keypair) -> Result<u64, String> {
+    let position = position_address(&call, &owner.pubkey());
+    let before = balance(env, &owner.pubkey()) + balance(env, &position);
     let instruction = Instruction::new_with_bytes(
         notchx_bounty::id(),
-        &notchx_bounty::instruction::Refund {}.data(),
-        notchx_bounty::accounts::Refund {
-            contributor: contributor.pubkey(),
-            bounty,
-            contribution: contribution_address(&bounty, &contributor.pubkey()),
+        &notchx_bounty::instruction::Collect {}.data(),
+        notchx_bounty::accounts::Collect {
+            owner: owner.pubkey(),
+            call,
+            position,
         }
         .to_account_metas(None),
     );
-    send(&mut env.svm, instruction, contributor)
+    send(&mut env.svm, instruction, owner)?;
+    assert_eq!(balance(env, &position), 0, "the position closes");
+    Ok(balance(env, &owner.pubkey()) + FEE - before)
 }
+
+const FEE: u64 = 5000;
 
 fn balance(env: &Env, address: &Pubkey) -> u64 {
     env.svm.get_balance(address).unwrap_or(0)
 }
 
 #[test]
-fn pays_the_team_once_the_grade_reaches_the_target() {
+fn backers_win_and_the_team_takes_its_cut_when_the_grade_gets_there() {
     let mut env = setup();
-    let (alice, bob) = (env.alice.insecure_clone(), env.bob.insecure_clone());
-    let bounty = open(&mut env, rank("AA"), DEADLINE).unwrap();
-    fund(&mut env, bounty, &alice, SOL).unwrap();
-    fund(&mut env, bounty, &bob, 2 * SOL).unwrap();
+    let (alice, bob, carol) = (
+        env.alice.insecure_clone(),
+        env.bob.insecure_clone(),
+        env.carol.insecure_clone(),
+    );
+    let call = open(&mut env, rank("AA"), DEADLINE).unwrap();
+    stake(&mut env, call, &alice, SOL, true).unwrap();
+    stake(&mut env, call, &bob, 2 * SOL, true).unwrap();
+    stake(&mut env, call, &carol, SOL, false).unwrap();
 
-    assert_error(claim(&mut env, bounty, &bob), GRADE_NOT_MET);
+    assert_error(settle(&mut env, call, &carol), GRADE_NOT_MET);
+    assert_error(collect(&mut env, call, &alice), NOT_SETTLED);
     set_grade(&mut env, "A");
-    assert_error(claim(&mut env, bounty, &bob), GRADE_NOT_MET);
+    assert_error(settle(&mut env, call, &carol), GRADE_NOT_MET);
 
-    // Anyone may trigger the payout; it goes to the payee only.
+    // Once the grade is there, the outcome is known: nobody may join either side.
     set_grade(&mut env, "AA");
-    claim(&mut env, bounty, &bob).unwrap();
-    assert_eq!(balance(&env, &env.team), 3 * SOL);
+    assert_error(stake(&mut env, call, &bob, SOL, true), GRADE_ALREADY_MET);
+    assert_error(stake(&mut env, call, &bob, SOL, false), GRADE_ALREADY_MET);
 
-    assert_error(claim(&mut env, bounty, &bob), ALREADY_PAID);
-    set_time(&mut env.svm, DEADLINE);
-    assert_error(refund(&mut env, bounty, &alice), ALREADY_PAID);
+    // Anyone may settle. The team takes 10% of the 4 SOL pot; backers split the rest.
+    settle(&mut env, call, &carol).unwrap();
+    assert_eq!(balance(&env, &env.team), 4 * SOL / 10);
+    assert_eq!(collect(&mut env, call, &alice), Ok(1_200_000_000));
+    assert_eq!(collect(&mut env, call, &bob), Ok(2_400_000_000));
+    assert_eq!(collect(&mut env, call, &carol), Ok(0));
+
+    assert_error(settle(&mut env, call, &carol), SETTLED);
+    assert_error(stake(&mut env, call, &carol, SOL, false), SETTLED);
 }
 
 #[test]
-fn refunds_holders_when_the_deadline_passes_unpaid() {
+fn doubters_win_when_the_deadline_passes_first() {
     let mut env = setup();
-    let (alice, bob) = (env.alice.insecure_clone(), env.bob.insecure_clone());
-    let bounty = open(&mut env, rank("BBB"), DEADLINE).unwrap();
-    let before = balance(&env, &alice.pubkey());
-    fund(&mut env, bounty, &alice, SOL).unwrap();
-    assert_error(refund(&mut env, bounty, &alice), NOT_EXPIRED);
+    let (alice, bob, carol) = (
+        env.alice.insecure_clone(),
+        env.bob.insecure_clone(),
+        env.carol.insecure_clone(),
+    );
+    let call = open(&mut env, rank("BBB"), DEADLINE).unwrap();
+    stake(&mut env, call, &alice, SOL, true).unwrap();
+    stake(&mut env, call, &carol, SOL / 2, false).unwrap();
+    stake(&mut env, call, &bob, 3 * SOL / 2, false).unwrap();
 
     set_time(&mut env.svm, DEADLINE);
-    assert_error(fund(&mut env, bounty, &bob, SOL), EXPIRED);
+    assert_error(stake(&mut env, call, &alice, SOL, true), EXPIRED);
+    // A grade that arrives after the deadline is too late.
     let mint = env.mint;
     set_attestation(
         &mut env,
@@ -283,19 +316,37 @@ fn refunds_holders_when_the_deadline_passes_unpaid() {
             expiry: DEADLINE + 60,
         },
     );
-    assert_error(claim(&mut env, bounty, &bob), EXPIRED);
-
-    refund(&mut env, bounty, &alice).unwrap();
-    assert_eq!(
-        balance(&env, &contribution_address(&bounty, &alice.pubkey())),
-        0
-    );
-    // Back to where Alice started, less three fees: the early refund failed but still paid.
-    assert_eq!(before - balance(&env, &alice.pubkey()), 3 * 5000);
+    settle(&mut env, call, &alice).unwrap();
+    assert_eq!(balance(&env, &env.team), 0);
+    assert_eq!(collect(&mut env, call, &carol), Ok(750_000_000));
+    assert_eq!(collect(&mut env, call, &bob), Ok(2_250_000_000));
+    assert_eq!(collect(&mut env, call, &alice), Ok(0));
 }
 
 #[test]
-fn rejects_bounties_that_could_never_pay() {
+fn returns_every_stake_when_the_winning_side_is_empty() {
+    let mut env = setup();
+    let (alice, bob) = (env.alice.insecure_clone(), env.bob.insecure_clone());
+    let call = open(&mut env, rank("BBB"), DEADLINE).unwrap();
+    let lonely = open(&mut env, rank("A"), DEADLINE).unwrap();
+    stake(&mut env, call, &alice, SOL, true).unwrap();
+    stake(&mut env, call, &alice, SOL, false).unwrap();
+    stake(&mut env, call, &bob, SOL, true).unwrap();
+    stake(&mut env, lonely, &bob, SOL, true).unwrap();
+
+    set_time(&mut env.svm, DEADLINE);
+    // Alice also doubted, the only doubter, so she takes the whole 3 SOL pot.
+    settle(&mut env, call, &bob).unwrap();
+    assert_eq!(collect(&mut env, call, &alice), Ok(3 * SOL));
+    assert_eq!(collect(&mut env, call, &bob), Ok(0));
+
+    // Nobody doubted this one, so the call is void and Bob takes his stake back.
+    settle(&mut env, lonely, &bob).unwrap();
+    assert_eq!(collect(&mut env, lonely, &bob), Ok(SOL));
+}
+
+#[test]
+fn rejects_calls_that_could_never_settle() {
     let mut env = setup();
     assert_error(open(&mut env, rank("AA"), NOW), BAD_DEADLINE);
     assert_error(
@@ -354,9 +405,9 @@ fn reads_only_a_current_notchx_attestation_of_the_mint() {
     }
 
     set_grade(&mut env, "CCC");
-    let bounty = open(&mut env, rank("AA"), DEADLINE).unwrap();
+    let call = open(&mut env, rank("AA"), DEADLINE).unwrap();
     let bob = env.bob.insecure_clone();
-    fund(&mut env, bounty, &bob, SOL).unwrap();
+    stake(&mut env, call, &bob, SOL, true).unwrap();
     set_attestation(
         &mut env,
         &Attestation {
@@ -367,5 +418,6 @@ fn reads_only_a_current_notchx_attestation_of_the_mint() {
             expiry: NOW,
         },
     );
-    assert_error(claim(&mut env, bounty, &bob), BAD_ATTESTATION);
+    assert_error(settle(&mut env, call, &bob), BAD_ATTESTATION);
+    assert_error(stake(&mut env, call, &bob, SOL, false), BAD_ATTESTATION);
 }
