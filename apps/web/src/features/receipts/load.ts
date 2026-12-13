@@ -6,43 +6,21 @@ import { env } from '@/env';
 import { getToken } from '@/lib/api';
 import type { RatedToken } from '@notchx/store';
 
-import {
-  accountBytes,
-  CALLER_OFFSET,
-  decodeReceipt,
-  MINT_OFFSET,
-  RECEIPT_PROGRAM,
-  RECEIPT_SIZE,
-} from './program.ts';
+import { accountBytes, decodeReceipt, RECEIPT_PROGRAM, RECEIPT_SIZE } from './program.ts';
 import { changeSince } from './track-record.ts';
 
 import type { Receipt } from './program.ts';
-import type { Base58EncodedBytes } from '@solana/kit';
 
-/**
- * Receipts straight from Solana, newest first: one token's, one wallet's, or all of them.
- * Undefined if the RPC fails, so a page can still render without them.
- */
-export async function loadReceipts(
-  filter?: { readonly mint: string } | { readonly caller: string },
-): Promise<Receipt[] | undefined> {
-  const match =
-    filter === undefined
-      ? []
-      : [
-          {
-            memcmp: {
-              offset: BigInt('mint' in filter ? MINT_OFFSET : CALLER_OFFSET),
-              bytes: ('mint' in filter ? filter.mint : filter.caller) as Base58EncodedBytes,
-              encoding: 'base58' as const,
-            },
-          },
-        ];
+/** How long one read of every receipt serves all pages: bursts of views share one RPC call. */
+const FRESH_MS = 5000;
+const cache: { latest?: { at: number; receipts: Promise<Receipt[] | undefined> } } = {};
+
+async function readAll(): Promise<Receipt[] | undefined> {
   try {
     const accounts = await createSolanaRpc(env.SOLANA_RPC_URL)
       .getProgramAccounts(RECEIPT_PROGRAM, {
         encoding: 'base64',
-        filters: [{ dataSize: BigInt(RECEIPT_SIZE) }, ...match],
+        filters: [{ dataSize: BigInt(RECEIPT_SIZE) }],
       })
       .send();
     return accounts
@@ -53,9 +31,31 @@ export async function loadReceipts(
   }
 }
 
+/**
+ * Receipts straight from Solana, newest first: one token's, one wallet's, or all of them.
+ * Undefined if the RPC fails, so a page can still render without them. However many pages
+ * are viewed, the server reads Solana at most once every few seconds.
+ */
+// ponytail: every receipt in one read, filtered in memory; use memcmp filters per mint or
+// caller once receipts number in the tens of thousands.
+export async function loadReceipts(
+  filter?: { readonly mint: string } | { readonly caller: string },
+): Promise<Receipt[] | undefined> {
+  const now = Date.now();
+  if (cache.latest === undefined || now - cache.latest.at >= FRESH_MS) {
+    cache.latest = { at: now, receipts: readAll() };
+  }
+  const receipts = await cache.latest.receipts;
+  return receipts === undefined || filter === undefined
+    ? receipts
+    : receipts.filter((receipt) =>
+        'mint' in filter ? receipt.mint === filter.mint : receipt.caller === filter.caller,
+      );
+}
+
 export interface PricedReceipt extends Receipt {
   readonly token: RatedToken | undefined;
-  /** Percent points since the receipt; undefined until a run records a price after it. */
+  /** Percent points since the receipt (see `changeSince`); undefined until its entry price. */
   readonly change: number | undefined;
 }
 

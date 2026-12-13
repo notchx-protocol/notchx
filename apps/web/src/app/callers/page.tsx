@@ -48,9 +48,9 @@ export default async function CallersPage() {
       >
         <p>
           Call a token from its page and the receipt goes on Solana with the token’s grade at that
-          moment. Receipts can’t be edited or deleted, so every miss counts. Changes run from the
-          first hourly price after each receipt; the typical grade shows how much risk a caller
-          hands out.
+          moment. The program has no way to edit or delete a receipt, so every miss counts. Changes
+          run from the first hourly price at least five minutes after each receipt; the typical
+          grade shows how much risk a caller hands out.
         </p>
       </PageIntro>
       {receipts === undefined ? (
