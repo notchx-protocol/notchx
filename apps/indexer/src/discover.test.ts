@@ -14,7 +14,9 @@ describe('discoverTokens', () => {
   it('drops excluded categories and duplicates, keeping volume order', async () => {
     const screenPools = vi.fn<CoingeckoClient['screenPools']>((query) =>
       Promise.resolve(
-        query.page === 1 ? poolsFor(['AAA', 'USDC', 'BBB', 'AAA'], { USDC: 'usd-coin' }) : [],
+        query.page === 1
+          ? poolsFor(['AAA', 'USDC', 'BBB', 'AAA'], { coinIds: { USDC: 'usd-coin' } })
+          : [],
       ),
     );
     const getCategoryCoinIds = vi.fn<CoingeckoClient['getCategoryCoinIds']>((category) =>
@@ -28,6 +30,25 @@ describe('discoverTokens', () => {
     for (const segment of SEGMENTS) {
       expect(screenPools).toHaveBeenCalledWith({ ...segment.filters, page: 5 });
     }
+  });
+
+  it('drops unlisted mints that share a ticker, keeping the listed one', async () => {
+    const symbols = { NBR1: 'NBR', NBR2: 'nbr', REAL: 'BONK', FAKE: 'BONK', SOLO: 'SOLO' };
+    const screenPools = vi.fn<CoingeckoClient['screenPools']>((query) =>
+      Promise.resolve(
+        query.page === 1 && query.poolAgeHoursMin === undefined
+          ? poolsFor(['NBR1', 'FAKE', 'NBR2', 'REAL', 'SOLO'], {
+              coinIds: { REAL: 'bonk' },
+              symbols,
+            })
+          : [],
+      ),
+    );
+
+    await expect(discoverTokens(fakeClient({ screenPools }), 10)).resolves.toStrictEqual([
+      'REAL',
+      'SOLO',
+    ]);
   });
 
   it('splits the limit evenly between segments', async () => {

@@ -188,13 +188,18 @@ describe('screenedPoolsSchema', () => {
     const pools = screenedPoolsSchema.parse({
       data: [rawPool('Listed'), rawPool('Unlisted')],
       included: [
-        { id: 'solana_Listed', type: 'token', attributes: { coingecko_coin_id: 'listed-coin' } },
+        {
+          id: 'solana_Listed',
+          type: 'token',
+          attributes: { coingecko_coin_id: 'listed-coin', symbol: 'LST' },
+        },
         { id: 'solana_Unlisted', type: 'token', attributes: { coingecko_coin_id: null } },
         { id: 'raydium', type: 'dex', attributes: { name: 'Raydium' } },
       ],
     });
 
     expect(pools.map((pool) => pool.baseTokenCoinId)).toStrictEqual(['listed-coin', null]);
+    expect(pools.map((pool) => pool.baseTokenSymbol)).toStrictEqual(['LST', null]);
   });
 
   it('accepts a response without included resources', () => {

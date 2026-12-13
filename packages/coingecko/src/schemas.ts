@@ -235,22 +235,24 @@ export const tokenPoolsSchema = z
   .object({ data: z.array(pool) })
   .transform(({ data }) => data.map((item) => toTokenPool(item)));
 
-/** `include=base_token` adds each base token, with its coin ID, under `included`. */
+/** `include=base_token` adds each base token, with its coin ID and ticker, under `included`. */
 const includedResource = z.object({
   id: z.string(),
-  attributes: z.object({ coingecko_coin_id: z.string().nullish() }),
+  attributes: z.object({ coingecko_coin_id: z.string().nullish(), symbol: z.string().nullish() }),
 });
 
 export const screenedPoolsSchema = z
   .object({ data: z.array(pool), included: z.array(includedResource).default([]) })
   .transform(({ data, included }): ScreenedPool[] => {
-    const coinIds = new Map(
-      included.map(({ id, attributes }) => [id, attributes.coingecko_coin_id]),
-    );
-    return data.map((item) => ({
-      ...toTokenPool(item),
-      baseTokenCoinId: coinIds.get(item.relationships.base_token.data.id) ?? null,
-    }));
+    const tokens = new Map(included.map(({ id, attributes }) => [id, attributes]));
+    return data.map((item) => {
+      const token = tokens.get(item.relationships.base_token.data.id);
+      return {
+        ...toTokenPool(item),
+        baseTokenCoinId: token?.coingecko_coin_id ?? null,
+        baseTokenSymbol: token?.symbol ?? null,
+      };
+    });
   });
 
 // Token prices (tokens/multi)
