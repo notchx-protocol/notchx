@@ -14,6 +14,10 @@ import { methodology } from './methodology.ts';
 const addressSchema = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 const limitSchema = z.coerce.number().int().min(1).max(200).default(50);
 const runIdSchema = z.coerce.number().int().min(1);
+/** Hourly runs: 168 is a week, 720 a month. */
+const runsSchema = z.coerce.number().int().min(1).max(720).default(168);
+/** Enough rating history for a token page chart: three weeks of hourly runs. */
+const HISTORY_LIMIT = 500;
 
 /** Attribution and disclaimer, sent with every data response. */
 export const META = {
@@ -95,9 +99,10 @@ export function createApp({
     if (!address.success) {
       return c.json({ error: 'invalid_address' }, 400);
     }
-    const history = store.tokenHistory(address.data);
+    const history = store.tokenHistory(address.data, HISTORY_LIMIT);
     const [latest] = history;
-    if (latest === undefined) {
+    const oldest = history.at(-1);
+    if (latest === undefined || oldest === undefined) {
       return c.json({ error: 'not_rated' }, 404);
     }
     const run = store.getRun(latest.runId);
@@ -106,6 +111,10 @@ export function createApp({
       rating: latest,
       run: run === undefined ? null : runSummary(run),
       history: history.map(({ runId, asOf, grade, score }) => ({ runId, asOf, grade, score })),
+      // Prices keep coming after a token leaves the universe; the chart shows both.
+      prices: store
+        .tokenPrices(address.data, oldest.runId)
+        .map(({ runId, observedAt, priceUsd }) => ({ runId, observedAt, priceUsd })),
     });
   });
 
@@ -114,6 +123,13 @@ export function createApp({
     return limit.success
       ? c.json({ meta: META, actions: store.ratingActions(limit.data) })
       : c.json({ error: 'invalid_limit' }, 400);
+  });
+
+  app.get('/v1/grade-mix', (c) => {
+    const runs = runsSchema.safeParse(c.req.query('runs'));
+    return runs.success
+      ? c.json({ runs: store.gradeMix(runs.data, trackRecordFromRun) })
+      : c.json({ error: 'invalid_runs' }, 400);
   });
 
   app.get('/v1/actions/feed', (c) =>
