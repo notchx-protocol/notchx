@@ -33,7 +33,7 @@ export function NavLinks() {
               <Link
                 href={item.href}
                 aria-current={isCurrent ? 'page' : undefined}
-                className={`flex h-9 items-center rounded-lg px-4 transition focus-visible:outline-2 focus-visible:outline-white ${
+                className={`flex h-10 items-center rounded-lg px-4 transition focus-visible:outline-2 focus-visible:outline-white ${
                   isCurrent
                     ? 'bg-white/10 text-white'
                     : 'text-white/80 hover:bg-white/5 hover:text-white'

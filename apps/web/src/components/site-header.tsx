@@ -5,7 +5,7 @@ import { NavLinks } from './nav-links';
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 bg-canvas/85 backdrop-blur-md">
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-6 md:h-16 md:py-0">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-6 md:h-[70px] md:py-0">
         <Link
           href="/"
           className="flex items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-white"
@@ -15,7 +15,7 @@ export function SiteHeader() {
           <span className="font-display text-xl tracking-tight">NotchX</span>
         </Link>
         <NavLinks />
-        <p className="ml-auto chip py-1 text-xs">
+        <p className="ml-auto flex h-10 items-center gap-2 rounded-lg px-3 text-[13px] text-white/80">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />
           Proofs on Solana devnet
         </p>

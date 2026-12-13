@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { env } from '@/env';
@@ -31,10 +30,7 @@ export default async function RunPage({ params }: Properties) {
   const payloadUrl = new URL(run.payloadPath, env.NOTCHX_PUBLIC_API_URL).href;
 
   return (
-    <div className="max-w-3xl space-y-8">
-      <Link href="/" className="text-sm text-white/65 hover:text-white">
-        ← All ratings
-      </Link>
+    <div className="page space-y-8 pt-8 [&>*]:max-w-3xl">
       <header className="space-y-2">
         <h1 className="display text-[2.375rem] leading-[2.75rem] font-normal">Run {run.id}</h1>
         <p className="text-white/65">

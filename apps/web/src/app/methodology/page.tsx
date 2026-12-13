@@ -21,7 +21,7 @@ export default async function MethodologyPage() {
   const { methodology } = data;
 
   return (
-    <article className="max-w-3xl space-y-12">
+    <article className="page space-y-12 pt-8 [&>*]:max-w-3xl">
       <header className="space-y-3">
         <h1 className="display text-[2.375rem] leading-[2.75rem] font-normal">Methodology</h1>
         <p className="text-white/65">

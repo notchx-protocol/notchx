@@ -33,7 +33,7 @@ export default async function ActionsPage() {
   const actions = data?.actions ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="page space-y-8 pt-8">
       <PageIntro
         title="Rating actions"
         aside={

@@ -84,7 +84,7 @@ export default async function DevelopersPage() {
   const cluster = onchain?.cluster ?? 'devnet';
 
   return (
-    <div className="space-y-12">
+    <div className="page space-y-12 pt-8">
       <section className="space-y-4">
         <h1 className="display text-[2.375rem] leading-[2.75rem] font-normal">Ratings API</h1>
         <p className="max-w-2xl text-white/65">
