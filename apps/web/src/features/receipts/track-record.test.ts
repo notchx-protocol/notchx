@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+
+import { changeSince, leaderboard } from './track-record.ts';
+
+const PRICES = [
+  { observedAt: '2026-12-13T10:00:00Z', priceUsd: 1 },
+  { observedAt: '2026-12-13T11:00:00Z', priceUsd: 2 },
+  { observedAt: '2026-12-13T12:00:00Z', priceUsd: 3 },
+];
+const at = (iso: string) => Date.parse(iso) / 1000;
+
+describe('receipt track record', () => {
+  it('counts from the first price after the receipt, never one before it', () => {
+    // Posted at 10:30, after the 10:00 price: the entry is 11:00's $2.
+    expect(changeSince(at('2026-12-13T10:30:00Z'), PRICES)).toBe(50);
+    expect(changeSince(at('2026-12-13T11:00:00Z'), PRICES)).toBe(0);
+    expect(changeSince(at('2026-12-13T12:30:00Z'), PRICES)).toBeUndefined();
+    expect(changeSince(0, [])).toBeUndefined();
+  });
+
+  it('ranks callers by their average change, with their typical grade at call', () => {
+    const board = leaderboard([
+      { caller: 'alice', grade: 'CC', postedAt: 1, change: -50 },
+      { caller: 'bob', grade: 'A', postedAt: 2, change: 20 },
+      { caller: 'bob', grade: 'AA', postedAt: 3, change: undefined },
+      { caller: 'alice', grade: 'CCC', postedAt: 4, change: 10 },
+      { caller: 'alice', grade: 'B', postedAt: 5, change: 30 },
+      { caller: 'carol', grade: 'D', postedAt: 6, change: undefined },
+    ]);
+    expect(board).toStrictEqual([
+      { caller: 'bob', calls: 2, average: 20, hitRate: 1, typicalGrade: 'A', latestAt: 3 },
+      {
+        caller: 'alice',
+        calls: 3,
+        average: -10 / 3,
+        hitRate: 2 / 3,
+        typicalGrade: 'CCC',
+        latestAt: 5,
+      },
+      {
+        caller: 'carol',
+        calls: 1,
+        average: undefined,
+        hitRate: undefined,
+        typicalGrade: 'D',
+        latestAt: 6,
+      },
+    ]);
+  });
+});
