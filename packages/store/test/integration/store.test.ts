@@ -164,6 +164,25 @@ describe('store', () => {
     expect(store.gradeMix(10, 2).map(({ runId }) => runId)).toStrictEqual([2]);
   });
 
+  it('replaces the attestations with those of the latest run', () => {
+    const written = { cluster: 'devnet', credential: 'cred', schema: 'schema' };
+    store.replaceAttestations(1, {
+      ...written,
+      attested: [
+        { tokenAddress: 'AAA1-mint', address: 'att-a', signature: 'sig-1' },
+        { tokenAddress: 'BEE-mint', address: 'att-b', signature: 'sig-1' },
+      ],
+    });
+    store.replaceAttestations(2, {
+      ...written,
+      attested: [{ tokenAddress: 'AAA1-mint', address: 'att-a', signature: 'sig-2' }],
+    });
+
+    expect(store.attestations()).toStrictEqual([
+      { tokenAddress: 'AAA1-mint', address: 'att-a', runId: 2, signature: 'sig-2', ...written },
+    ]);
+  });
+
   it('records prices of tokens outside a run and drops unusable ones', () => {
     const runId = store.saveRun(run('2026-12-14T00:00:00Z', { AAA1: ['A', 72] }));
 
