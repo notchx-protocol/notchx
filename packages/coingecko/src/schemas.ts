@@ -7,6 +7,7 @@ import type {
   ScreenedPool,
   TokenInfo,
   TokenPool,
+  TokenPrice,
 } from './types.ts';
 
 /** Characters of a plain or exponent decimal. `Number()` alone would also accept hex and blanks. */
@@ -187,6 +188,18 @@ export const screenedPoolsSchema = z
       baseTokenCoinId: coinIds.get(item.relationships.base_token.data.id) ?? null,
     }));
   });
+
+// Token prices (tokens/multi)
+
+const tokenPrice = z.object({
+  attributes: z.object({ address: z.string(), price_usd: decimal }),
+});
+
+export const tokenPricesSchema = z
+  .object({ data: z.array(tokenPrice) })
+  .transform(({ data }): TokenPrice[] =>
+    data.map(({ attributes }) => ({ address: attributes.address, priceUsd: attributes.price_usd })),
+  );
 
 // Coins
 
