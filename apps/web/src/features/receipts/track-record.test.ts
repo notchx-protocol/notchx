@@ -20,6 +20,11 @@ describe('receipt track record', () => {
     expect(changeSince(0, [])).toBeUndefined();
   });
 
+  it('gives no change when the prices start after the receipt', () => {
+    // A cut-short window: its first price is no evidence of the price at entry.
+    expect(changeSince(at('2026-12-13T09:00:00Z'), PRICES)).toBeUndefined();
+  });
+
   it('scores a token that went to zero as a total loss', () => {
     const dead = [...PRICES, { observedAt: '2026-12-13T13:00:00Z', priceUsd: 0 }];
 

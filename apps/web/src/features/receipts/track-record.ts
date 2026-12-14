@@ -13,13 +13,15 @@ export const ENTRY_DELAY_SECONDS = 300;
  * Percent change from the first price recorded at least `ENTRY_DELAY_SECONDS` after
  * `postedAt` (Unix seconds) to the latest, so a receipt posted during a pump cannot claim a
  * price from before it, even from a feed a little behind the market. Undefined until a run
- * records that price.
+ * records that price, and when `prices` does not reach back to before the receipt.
  */
 export function changeSince(postedAt: number, prices: readonly Price[]): number | undefined {
   const entryAt = (postedAt + ENTRY_DELAY_SECONDS) * 1000;
   const entry = prices.find((price) => Date.parse(price.observedAt) >= entryAt);
   const latest = prices.at(-1);
-  if (entry === undefined || latest === undefined) {
+  // A series that starts after the entry time may be a window cut short (the token API sends a
+  // token's last 500 runs), so its first price may not be the entry price. Unknown beats wrong.
+  if (entry === undefined || latest === undefined || entry === prices[0]) {
     return undefined;
   }
   // A token already worth nothing at the entry price is a total loss, not a division by zero.
