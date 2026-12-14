@@ -1,18 +1,30 @@
 #!/bin/sh
-# Installs the NotchX site into the host nginx. Run once, as root, from the repo checkout:
+# Installs the NotchX site into the host nginx. Run as root from the repo checkout, once and again
+# whenever deploy/nginx/notchx.site.conf or the hostnames change:
 #   sudo deploy/nginx/install.sh
-# 1. Serves ACME challenges for the three hostnames over plain HTTP.
-# 2. Issues one certificate with the user-level certbot (renewed by the user's existing cron).
+# 1. Serves ACME challenges for every hostname over plain HTTP.
+# 2. Issues one certificate with the user-level certbot (renewed by the user's existing cron),
+#    expanding it when a hostname is new.
 # 3. Installs the TLS site from deploy/nginx/notchx.site.conf.
 set -eu
 
 OWNER=cuyvps
 HOME_DIR=/home/$OWNER
 SITE=/etc/nginx/sites-available/notchx.site
-HOSTS='notchx.site app.notchx.site api.notchx.site'
+HOSTS='notchx.site app.notchx.site api.notchx.site docs.notchx.site'
 HERE=$(dirname "$0")
 
 reload() { nginx -t && systemctl reload nginx; }
+
+# Keeps the certificate while it covers every hostname; otherwise reissues it with all of them.
+issue() {
+  domains=''
+  for host in $HOSTS; do domains="$domains -d $host"; done
+  # shellcheck disable=SC2086 # one -d flag per hostname
+  runuser -u "$OWNER" -- certbot certonly --non-interactive --webroot -w "$HOME_DIR/acme" \
+    --config-dir "$HOME_DIR/le/config" --work-dir "$HOME_DIR/le/work" --logs-dir "$HOME_DIR/le/logs" \
+    --cert-name notchx.site --expand --keep-until-expiring $domains
+}
 
 if [ ! -f "$HOME_DIR/le/config/live/notchx.site/fullchain.pem" ]; then
   cat > "$SITE" <<CONF
@@ -26,12 +38,14 @@ server {
 CONF
   ln -sf "$SITE" /etc/nginx/sites-enabled/notchx.site
   reload
-  runuser -u "$OWNER" -- certbot certonly --non-interactive --webroot -w "$HOME_DIR/acme" \
-    --config-dir "$HOME_DIR/le/config" --work-dir "$HOME_DIR/le/work" --logs-dir "$HOME_DIR/le/logs" \
-    --cert-name notchx.site -d notchx.site -d app.notchx.site -d api.notchx.site
+  issue
 fi
 
+# The full site serves ACME challenges for every hostname, so a new one can be added to the
+# certificate after it is installed.
 install -m 644 "$HERE/notchx.site.conf" "$SITE"
 ln -sf "$SITE" /etc/nginx/sites-enabled/notchx.site
 reload
-echo "notchx.site, app.notchx.site and api.notchx.site are live."
+issue
+reload
+echo "$HOSTS are live."

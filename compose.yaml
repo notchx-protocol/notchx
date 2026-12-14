@@ -53,6 +53,12 @@ services:
     depends_on: [api]
     ports: ['127.0.0.1:3701:3000']
 
+  docs:
+    build: { context: ., target: docs }
+    restart: unless-stopped
+    logging: *logging
+    ports: ['127.0.0.1:3703:3000']
+
   landing:
     build: { context: ., target: landing }
     restart: unless-stopped

@@ -39,6 +39,22 @@ USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]
 
+# docs: the documentation site, also Next.js standalone. Its pages are prerendered at build time.
+FROM base AS docs-build
+COPY . .
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter @notchx/docs... \
+ && NEXT_TELEMETRY_DISABLED=1 pnpm --filter @notchx/docs build
+
+FROM node:24-alpine AS docs
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+COPY --from=docs-build --chown=node:node /app/apps/docs/.next/standalone ./
+COPY --from=docs-build --chown=node:node /app/apps/docs/.next/static ./apps/docs/.next/static
+COPY --from=docs-build --chown=node:node /app/apps/docs/public ./apps/docs/public
+USER node
+EXPOSE 3000
+CMD ["node", "apps/docs/server.js"]
+
 # landing: static files behind an unprivileged nginx that sets the strict CSP.
 FROM nginxinc/nginx-unprivileged:alpine AS landing
 COPY deploy/landing.nginx.conf /etc/nginx/conf.d/default.conf
