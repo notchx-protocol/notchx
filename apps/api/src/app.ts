@@ -5,13 +5,13 @@ import { secureHeaders } from 'hono/secure-headers';
 import type { Store } from '@notchx/store';
 
 import { publicCache } from './http/cache.ts';
-import { leagueRoutes } from './league.ts';
 import { actionsRoutes } from './routes/actions.ts';
 import { attestationsRoutes } from './routes/attestations.ts';
 import { badgesRoutes } from './routes/badges.ts';
 import { checkRoutes } from './routes/check.ts';
 import { gradeMixRoutes } from './routes/grade-mix.ts';
 import { healthRoutes } from './routes/health.ts';
+import { leagueRoutes } from './routes/league.ts';
 import { methodologyRoutes } from './routes/methodology.ts';
 import { ratingsRoutes } from './routes/ratings.ts';
 import { runsRoutes } from './routes/runs.ts';
@@ -49,7 +49,7 @@ export function createApp({ corsOrigins, ...options }: AppOptions): Hono {
   app.route('/v1/badges', badgesRoutes(dependencies));
   app.route('/v1/track-record', trackRecordRoutes(dependencies));
   app.route('/v1/runs', runsRoutes(dependencies));
-  app.route('/v1/league', leagueRoutes(dependencies.store));
+  app.route('/v1/league', leagueRoutes(dependencies));
 
   app.notFound((c) => c.json({ error: 'not_found' }, 404));
   app.onError((_error, c) => c.json({ error: 'internal_error' }, 500));
