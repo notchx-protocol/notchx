@@ -16,6 +16,7 @@ import { callerRecord } from '@/features/receipts/track-record';
 import { agentName, playStyle } from '@/lib/agent-name';
 import { getLeague, SOLANA_ADDRESS } from '@/lib/api';
 import { formatPercent, formatShare, shortAddress } from '@/lib/format';
+import { NOTCHX_SEEDS } from '@/lib/reference-agents';
 
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
@@ -59,6 +60,7 @@ export default async function CallerPage({ params }: Properties) {
   const seasons = league?.seasons ?? [];
   const bets = (await loadWalletBets(env.SOLANA_RPC_URL, wallet, seasons)) ?? [];
   let role = bets.length > 0 ? 'Bettor' : 'New agent';
+  if (NOTCHX_SEEDS.has(wallet)) role = 'NotchX seed';
   if (record !== undefined) role = playStyle(record.typicalGrade);
   const wins = seasons.filter((season) => season.winner === wallet).length;
   const pageUrl = new URL(`/callers/${wallet}`, env.SITE_URL).href;
