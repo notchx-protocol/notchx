@@ -9,6 +9,7 @@ export type Flag =
   | 'short_price_history'
   | 'holder_data_missing'
   | 'authority_unknown'
+  | 'developer_holding_unknown'
   | 'pool_age_unknown';
 
 export type MetricValue = number | string | null;
@@ -72,13 +73,16 @@ function factor(
   return { id, weight: FACTOR_WEIGHTS[id], score: round(score, 1), metrics, flags };
 }
 
-/** Total pooled liquidity: $10k scores 0, $10M scores 100. */
-export function liquidityFactor(pools: readonly TokenPool[]): FactorResult {
+/**
+ * Total pooled liquidity: $10k scores 0, $10M scores 100. `otherPools` counts the pools left
+ * out because they trade against assets that are not QUOTE_ASSETS.
+ */
+export function liquidityFactor(pools: readonly TokenPool[], otherPools = 0): FactorResult {
   const reserveUsd = sum(pools.map((pool) => pool.reserveUsd ?? 0));
   return factor(
     'liquidity',
     logScore(reserveUsd, 10_000, 10_000_000),
-    { reserveUsd: round(reserveUsd, 2), poolCount: pools.length },
+    { reserveUsd: round(reserveUsd, 2), poolCount: pools.length, otherPools },
     pools.length === 0 ? ['no_pools'] : [],
   );
 }
@@ -161,14 +165,21 @@ export function holdersFactor(token: TokenInfo): FactorResult {
 
 /**
  * Revoked mint and freeze authorities score 50 each; active or unknown score 0.
- * A developer holding above 10% of supply costs 25 points.
+ * A developer holding above 10% of supply, or an unreported one, costs 25 points.
  */
 export function controlsFactor(token: TokenInfo): FactorResult {
   const { mintAuthority, freezeAuthority, developerHoldingPercent } = token;
   const authorityPoints =
     (mintAuthority === 'revoked' ? 50 : 0) + (freezeAuthority === 'revoked' ? 50 : 0);
   const developerPenalty =
-    developerHoldingPercent !== null && developerHoldingPercent > 10 ? 25 : 0;
+    developerHoldingPercent === null || developerHoldingPercent > 10 ? 25 : 0;
+  const flags: Flag[] = [];
+  if (mintAuthority === 'unknown' || freezeAuthority === 'unknown') {
+    flags.push('authority_unknown');
+  }
+  if (developerHoldingPercent === null) {
+    flags.push('developer_holding_unknown');
+  }
   return factor(
     'controls',
     clamp(authorityPoints - developerPenalty),
@@ -178,7 +189,7 @@ export function controlsFactor(token: TokenInfo): FactorResult {
       honeypot: token.honeypot,
       developerHoldingPercent,
     },
-    mintAuthority === 'unknown' || freezeAuthority === 'unknown' ? ['authority_unknown'] : [],
+    flags,
   );
 }
 

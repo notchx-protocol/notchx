@@ -32,6 +32,7 @@ describe('methodology regression', () => {
             "flags": [],
             "id": "liquidity",
             "metrics": {
+              "otherPools": 0,
               "poolCount": 2,
               "reserveUsd": 330000,
             },
@@ -94,7 +95,7 @@ describe('methodology regression', () => {
         ],
         "flags": [],
         "grade": "A",
-        "methodology": "notchx-v1",
+        "methodology": "notchx-v2",
         "score": 79.5,
         "scoreGrade": "A",
       }
@@ -139,6 +140,7 @@ describe('methodology regression', () => {
             "flags": [],
             "id": "liquidity",
             "metrics": {
+              "otherPools": 0,
               "poolCount": 1,
               "reserveUsd": 42000,
             },
@@ -208,7 +210,7 @@ describe('methodology regression', () => {
           "short_price_history",
         ],
         "grade": "C",
-        "methodology": "notchx-v1",
+        "methodology": "notchx-v2",
         "score": 17.2,
         "scoreGrade": "C",
       }

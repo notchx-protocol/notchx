@@ -25,7 +25,9 @@ describe('rateToken', () => {
     ['no_market', input({ pools: [] }), 'D'],
     ['freeze_authority_active', input({ token: token({ freezeAuthority: 'active' }) }), 'CCC'],
     ['thin_liquidity', input({ pools: [pool({ reserveUsd: 9000 })] }), 'CCC'],
+    ['freeze_authority_active', input({ token: token({ freezeAuthority: 'unknown' }) }), 'CCC'],
     ['mint_authority_active', input({ token: token({ mintAuthority: 'active' }) }), 'B'],
+    ['mint_authority_active', input({ token: token({ mintAuthority: 'unknown' }) }), 'B'],
     ['short_price_history', input({ candles: flatCandles(3) }), 'BB'],
   ])('caps %s at %s', (capId, capped, maxGrade) => {
     const rating = rateToken(capped);
@@ -50,6 +52,30 @@ describe('rateToken', () => {
 
     expect(rating.scoreGrade).toBe(rating.grade);
     expect(rating).toMatchObject({ score: 15, grade: 'C' });
+  });
+
+  it('leaves a pool against another token out of every factor and cap', () => {
+    const seeded = pool({
+      address: 'seeded',
+      quoteTokenAddress: 'Other111111111111111111111111111111111111111',
+      reserveUsd: 2_000_000,
+    });
+    const rating = rateToken(input({ pools: [pool({ reserveUsd: 8000 }), seeded] }));
+    const liquidity = rating.factors.find((item) => item.id === 'liquidity');
+
+    expect(liquidity?.metrics).toMatchObject({ reserveUsd: 8000, poolCount: 1, otherPools: 1 });
+    expect(rating.caps.map((cap) => cap.id)).toContain('thin_liquidity');
+    expect(rating.grade).toBe('CCC');
+  });
+
+  it('finds no market when every pool trades against another token', () => {
+    const rating = rateToken(
+      input({
+        pools: [pool({ quoteTokenAddress: 'Other111111111111111111111111111111111111111' })],
+      }),
+    );
+
+    expect(rating.grade).toBe('D');
   });
 
   it('is deterministic', () => {

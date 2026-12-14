@@ -81,6 +81,13 @@ describe('controlsFactor', () => {
   it('takes 25 points when the developer holds over 10%', () => {
     expect(controlsFactor(token({ developerHoldingPercent: 12 })).score).toBe(75);
   });
+
+  it('takes the same 25 points and flags an unreported developer holding', () => {
+    expect(controlsFactor(token({ developerHoldingPercent: null }))).toMatchObject({
+      score: 75,
+      flags: ['developer_holding_unknown'],
+    });
+  });
 });
 
 describe('ageFactor', () => {

@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { METHODOLOGY_VERSION } from '@notchx/grading';
 import type { Grade, Rating } from '@notchx/grading';
 
 import { openStore } from '../../src/index.ts';
@@ -24,7 +25,7 @@ const MARKET: MarketSnapshot = {
 
 function rating(grade: Grade, score: number): Rating {
   return {
-    methodology: 'notchx-v1',
+    methodology: METHODOLOGY_VERSION,
     grade,
     score,
     scoreGrade: grade,

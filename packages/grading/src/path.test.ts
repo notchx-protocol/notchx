@@ -52,6 +52,21 @@ describe('gradePath', () => {
     });
   });
 
+  it('counts an unreported developer holding as a penalty no fix lifts', () => {
+    const rating = rateToken(
+      input({ token: token({ freezeAuthority: 'active', developerHoldingPercent: null }) }),
+    );
+    const path = gradePath(rating);
+
+    expect(path.fixes).toStrictEqual([
+      { id: 'revoke_freeze_authority', points: 7.5, lifts: 'freeze_authority_active' },
+    ]);
+    const unreported = input({ token: token({ developerHoldingPercent: null }) });
+
+    expect(path.fixed.score).toBeCloseTo(96.3);
+    expect(rateToken(unreported).score).toBeCloseTo(path.fixed.score);
+  });
+
   it('names liquidity that reaches the next notch when added', () => {
     const rating = rateToken(shallow);
     const path = gradePath(rating);

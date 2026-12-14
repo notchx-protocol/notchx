@@ -1,5 +1,6 @@
 export { FACTOR_WEIGHTS, HIGH_CHURN_TURNOVER, MIN_PRICE_HISTORY_DAYS } from './factors.ts';
 export type { FactorId, FactorResult, Flag, MetricValue } from './factors.ts';
+export { QUOTE_ASSETS, qualifiedPools } from './pools.ts';
 export { CAPS, METHODOLOGY_VERSION, rateToken, THIN_LIQUIDITY_USD } from './rate.ts';
 export type { Cap, CapId, Rating, RatingInput } from './rate.ts';
 export {

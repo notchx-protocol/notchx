@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { METHODOLOGY_VERSION } from '@notchx/grading';
 import type { Grade } from '@notchx/grading';
 
 import { buildTrackRecord } from './track-record.ts';
@@ -23,7 +24,7 @@ function rated(symbol: string, grade: Grade, score: number, runId = 1, hours = 0
     previousGrade: null,
     score,
     rating: {
-      methodology: 'notchx-v1',
+      methodology: METHODOLOGY_VERSION,
       grade,
       score,
       scoreGrade: grade,
