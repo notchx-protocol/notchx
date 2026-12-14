@@ -1,8 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { parseMemo, readMemo, sha256Hex, verifyRun } from './verify.ts';
+import { LEAGUE_ADMIN } from '@notchx/programs';
 
-const PAYLOAD = '{"version":"notchx-run-v1"}';
+import {
+  COMMIT_AUTHORITY,
+  parseMemo,
+  payloadTime,
+  readMemo,
+  sha256Hex,
+  verifyRun,
+} from './verify.ts';
+
+const AS_OF = '2026-12-14T00:00:00.000Z';
+const PAYLOAD = JSON.stringify({ version: 'notchx-run-v1', asOf: AS_OF });
+/** Half a minute after the run, like a real commitment. */
+const BLOCK_TIME = Date.parse(AS_OF) / 1000 + 30;
 const INPUT = {
   runId: 4,
   payloadUrl: 'https://api.test/v1/runs/4/payload',
@@ -10,12 +22,31 @@ const INPUT = {
   signature: 'sig',
 };
 
-function transaction(memo: string, error: unknown = null) {
+interface TransactionOptions {
+  readonly error?: unknown;
+  readonly signer?: string;
+  readonly blockTime?: number | null;
+}
+
+const memoFor = (runId: number, sha256: string) =>
+  `notchx-run-v1 run=${String(runId)} sha256=${sha256}`;
+
+function transaction(memo: string, options: TransactionOptions = {}) {
+  const { error = null, signer = COMMIT_AUTHORITY, blockTime = BLOCK_TIME } = options;
   return {
     jsonrpc: '2.0',
     result: {
+      blockTime,
       meta: { err: error },
-      transaction: { message: { instructions: [{ program: 'spl-memo', parsed: memo }] } },
+      transaction: {
+        message: {
+          accountKeys: [
+            { pubkey: signer, signer: true },
+            { pubkey: 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr', signer: false },
+          ],
+          instructions: [{ program: 'spl-memo', parsed: memo }],
+        },
+      },
     },
   };
 }
@@ -36,6 +67,20 @@ describe('parseMemo', () => {
   });
 });
 
+describe('COMMIT_AUTHORITY', () => {
+  it('is the wallet the indexer signs with, which also runs the league', () => {
+    expect(COMMIT_AUTHORITY).toBe(LEAGUE_ADMIN);
+  });
+});
+
+describe('payloadTime', () => {
+  it('reads asOf, and nothing from a payload without one', () => {
+    expect(payloadTime(PAYLOAD)).toBe(Date.parse(AS_OF) / 1000);
+    expect(payloadTime('{"version":"notchx-run-v1"}')).toBeUndefined();
+    expect(payloadTime('not json')).toBeUndefined();
+  });
+});
+
 describe('readMemo', () => {
   it('returns undefined for an unknown transaction', () => {
     expect(readMemo({ jsonrpc: '2.0', result: null })).toBeUndefined();
@@ -46,27 +91,37 @@ describe('verifyRun', () => {
   it('verifies when the on-chain memo names the run and the payload hash', async () => {
     const sha256 = await sha256Hex(PAYLOAD);
 
-    const result = await verifyRun(
-      INPUT,
-      fetcherFor(transaction(`notchx-run-v1 run=4 sha256=${sha256}`)),
-    );
+    const body = transaction(memoFor(4, sha256));
+
+    const result = await verifyRun(INPUT, fetcherFor(body));
 
     expect(result).toMatchObject({ computedSha256: sha256, isVerified: true });
   });
 
   it.each([
-    ['a different payload', transaction(`notchx-run-v1 run=4 sha256=${'0'.repeat(64)}`)],
-    ['another run', undefined],
-    ['a failed transaction', undefined],
-  ])('fails for %s', async (label, body) => {
-    const sha256 = await sha256Hex(PAYLOAD);
-    const memoBody =
-      body ??
-      (label === 'another run'
-        ? transaction(`notchx-run-v1 run=5 sha256=${sha256}`)
-        : transaction(`notchx-run-v1 run=4 sha256=${sha256}`, { InstructionError: [0, 'x'] }));
+    ['a different payload', () => transaction(memoFor(4, '0'.repeat(64)))],
+    ['another run', (sha256: string) => transaction(memoFor(5, sha256))],
+    [
+      'a failed transaction',
+      (sha256: string) =>
+        transaction(memoFor(4, sha256), { error: { InstructionError: [0, 'x'] } }),
+    ],
+    [
+      'another signer',
+      (sha256: string) => transaction(memoFor(4, sha256), { signer: 'Attacker'.padEnd(44, '1') }),
+    ],
+    [
+      'a commitment a day later',
+      (sha256: string) => transaction(memoFor(4, sha256), { blockTime: BLOCK_TIME + 86_400 }),
+    ],
+    [
+      'a transaction with no block time',
+      (sha256: string) => transaction(memoFor(4, sha256), { blockTime: null }),
+    ],
+  ])('fails for %s', async (_label, bodyFor) => {
+    const body = bodyFor(await sha256Hex(PAYLOAD));
 
-    await expect(verifyRun(INPUT, fetcherFor(memoBody))).resolves.toMatchObject({
+    await expect(verifyRun(INPUT, fetcherFor(body))).resolves.toMatchObject({
       isVerified: false,
     });
   });

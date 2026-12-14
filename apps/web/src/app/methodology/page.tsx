@@ -157,8 +157,9 @@ export default async function MethodologyPage() {
             Each run&apos;s ratings are written as canonical JSON, sorted by token address. Its
             SHA-256 is sent to Solana in an SPL Memo transaction,{' '}
             <span className="font-mono">notchx-run-v1 run=&lt;id&gt; sha256=&lt;hash&gt;</span>. The
-            API serves the exact bytes, so anyone can hash them and compare. A past grade cannot be
-            changed without breaking that match.
+            API serves the exact bytes, so anyone can hash them and compare. The run page also
+            checks that the NotchX wallet signed the memo within an hour of the run, so a past grade
+            cannot be changed without breaking that match.
           </p>
         </section>
 

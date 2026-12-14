@@ -53,4 +53,29 @@ describe('tokenLinks', () => {
       },
     ]);
   });
+
+  it('labels Discord and Farcaster links by their real host', () => {
+    const links = tokenLinks('Mint', {
+      ...METADATA,
+      websites: [],
+      twitterHandle: null,
+      discordUrl: 'https://discord.gg@attacker.example/invite',
+      farcasterUrl: 'https://warpcast.com/token',
+    });
+
+    expect(links.filter(({ isProjectLink }) => isProjectLink)).toStrictEqual([
+      {
+        href: 'https://discord.gg@attacker.example/invite',
+        label: 'attacker.example',
+        brand: 'website',
+        isProjectLink: true,
+      },
+      {
+        href: 'https://warpcast.com/token',
+        label: 'Farcaster',
+        brand: 'farcaster',
+        isProjectLink: true,
+      },
+    ]);
+  });
 });

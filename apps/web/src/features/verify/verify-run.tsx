@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { verifyRun } from './verify.ts';
+import { COMMIT_AUTHORITY, verifyRun } from './verify.ts';
 
 import type { Verification, VerificationInput } from './verify.ts';
 
@@ -49,7 +49,8 @@ export function VerifyRun(properties: VerificationInput) {
       </h2>
       <p className="mt-3 text-[13px] leading-5 text-white/80">
         Your browser downloads the run payload, hashes it with SHA-256, reads the memo straight from
-        Solana and compares the two. Nothing here trusts NotchX.
+        Solana and compares the two. It does not trust the NotchX API, only the NotchX signing key,
+        which is fixed in this page&apos;s code.
       </p>
       <button
         type="button"
@@ -79,6 +80,14 @@ export function VerifyRun(properties: VerificationInput) {
                 label="The commitment transaction exists and succeeded"
               />
               <Check
+                isPassed={state.result.isSignedByNotchX}
+                label={`It is signed by the NotchX wallet ${COMMIT_AUTHORITY.slice(0, 4)}…${COMMIT_AUTHORITY.slice(-4)}`}
+              />
+              <Check
+                isPassed={state.result.isTimely}
+                label="It landed on Solana within an hour of the run"
+              />
+              <Check
                 isPassed={state.result.claim?.runId === properties.runId}
                 label={`Its memo names run ${String(properties.runId)}`}
               />
@@ -91,6 +100,10 @@ export function VerifyRun(properties: VerificationInput) {
               <div>
                 <dt className="text-white/50">SHA-256 computed in your browser</dt>
                 <dd>{state.result.computedSha256}</dd>
+              </div>
+              <div>
+                <dt className="text-white/50">Landed on Solana at</dt>
+                <dd>{state.result.committedAt ?? 'Unknown'}</dd>
               </div>
               <div>
                 <dt className="text-white/50">Memo on Solana</dt>
