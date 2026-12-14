@@ -1,37 +1,11 @@
 import type { Grade } from '@notchx/grading';
+import { AGENT_ADJECTIVES, CHARACTERS } from '@notchx/programs';
+import type { Character } from '@notchx/programs';
 
 import { gradeTone } from './grades.ts';
 
-const ADJECTIVES = `
-  Amber Arctic Azure Bold Brave Bright Brisk Calm Clever Cobalt Copper Crimson Daring Dusty
-  Eager Electric Emerald Fierce Frosty Gentle Golden Grand Hidden Humble Icy Indigo Iron
-  Jade Jolly Keen Lively Lucky Lunar Mighty Misty Nimble Noble Ochre Polar Proud Quick Quiet
-  Rapid Rogue Royal Rusty Sharp Silent Silver Sly Solar Steady Stormy Sunny Swift Teal Tidal
-  Velvet Violet Vivid Wild Wise Witty Zesty
-`
-  .trim()
-  .split(/\s+/u);
-
-/** The characters an agent can be, each named for its body shape (see AgentAvatar). */
-export const CHARACTERS = [
-  'Twinkle',
-  'Blaze',
-  'Pixel',
-  'Boxy',
-  'Nacho',
-  'Splat',
-  'Petal',
-  'Puff',
-  'Bulb',
-  'Wobble',
-  'Cupid',
-  'Clover',
-  'Gem',
-  'Cog',
-  'Capsule',
-] as const;
-
-export type Character = (typeof CHARACTERS)[number];
+export { CHARACTERS } from '@notchx/programs';
+export type { Character } from '@notchx/programs';
 
 /** Body colours, bright enough to read on the dark canvas. */
 const COLORS = [
@@ -69,7 +43,7 @@ export function agentIdentity(address: string): AgentIdentity {
   }
   const character = CHARACTERS[(hash >>> 6) % CHARACTERS.length] ?? 'Puff';
   return {
-    name: `${ADJECTIVES[hash & 63] ?? ''} ${character}`,
+    name: `${AGENT_ADJECTIVES[hash & 63] ?? ''} ${character}`,
     character,
     color: COLORS[(hash >>> 12) % COLORS.length] ?? '#3cc6e6',
     face: ((hash >>> 20) & 1) === 0 ? 'round' : 'square',

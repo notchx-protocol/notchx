@@ -1,4 +1,6 @@
 export { accountBytes, customErrorCode, decodeAccounts } from './codec.ts';
+export { AGENT_ADJECTIVES, CHARACTERS, isAgentName } from './league/names.ts';
+export type { Character } from './league/names.ts';
 export {
   attestationAddress,
   decodeReceipt,
