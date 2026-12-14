@@ -8,17 +8,16 @@
 
 use anchor_lang::prelude::*;
 
+pub mod constants;
+pub mod error;
+pub mod state;
+
+pub use constants::*;
+pub use state::*;
+
+use error::ReceiptError;
+
 declare_id!("Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx");
-
-pub const SAS_PROGRAM: Pubkey = pubkey!("22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG");
-/// The NotchX credential and its grade schema on devnet, as the indexer created them.
-pub const NOTCHX_CREDENTIAL: Pubkey = pubkey!("CF7U6aEtS5oLAmEkLqjr2HsCkQn5hpjV97Du7EYstVXi");
-pub const NOTCHX_SCHEMA: Pubkey = pubkey!("ACUG6gCp4ZEiroBihrUzXXpbP7fj1V8FNtTNxFwq6sxG");
-
-/// Grades from worst to best: a grade's index is its rank.
-pub const GRADES: [&str; 10] = ["D", "C", "CC", "CCC", "B", "BB", "BBB", "A", "AA", "AAA"];
-
-pub const RECEIPT_SEED: &[u8] = b"receipt";
 
 /// SAS attestation layout: discriminator, nonce (the mint), credential, schema, then the
 /// data as a u32-prefixed byte vector, the signer and the expiry.
@@ -48,20 +47,6 @@ pub mod notchx_receipts {
     }
 }
 
-#[account]
-#[derive(InitSpace)]
-pub struct Receipt {
-    /// First, so clients can list a token's receipts with one memcmp filter.
-    pub mint: Pubkey,
-    pub caller: Pubkey,
-    /// The token's grade when the receipt was posted, as a rank in `GRADES`.
-    pub grade: u8,
-    /// The NotchX run that gave that grade.
-    pub run_id: u32,
-    pub posted_at: i64,
-    pub bump: u8,
-}
-
 #[derive(Accounts)]
 #[instruction(mint: Pubkey)]
 pub struct Post<'info> {
@@ -78,12 +63,6 @@ pub struct Post<'info> {
     )]
     pub receipt: Account<'info, Receipt>,
     pub system_program: Program<'info, System>,
-}
-
-#[error_code]
-pub enum ReceiptError {
-    #[msg("Not a current NotchX attestation of this mint")]
-    BadAttestation,
 }
 
 /// The grade rank and run id in `attestation`, if it is a current NotchX attestation of
