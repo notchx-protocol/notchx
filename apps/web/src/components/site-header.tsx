@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { WalletButton } from '@/features/wallet/wallet-button';
+
 import { NavLinks } from './nav-links';
 
 export function SiteHeader() {
@@ -15,10 +17,9 @@ export function SiteHeader() {
           <span className="font-display text-xl tracking-tight">NotchX</span>
         </Link>
         <NavLinks />
-        <p className="ml-auto flex h-10 items-center gap-2 rounded-lg px-3 text-[13px] text-white/80">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />
-          Proofs on Solana devnet
-        </p>
+        <div className="ml-auto">
+          <WalletButton />
+        </div>
       </div>
     </header>
   );

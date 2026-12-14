@@ -8,9 +8,6 @@ import { useState } from 'react';
 import { Row } from '@/components/detail-layout';
 import { GradeBadge } from '@/components/grade-badge';
 import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
-import { WalletProviders } from '@/features/wallet/wallet-providers';
-import { agentName } from '@/lib/agent-name';
-import { shortAddress } from '@/lib/format';
 import type { Grade } from '@notchx/grading';
 import {
   attestationAddress,
@@ -20,9 +17,7 @@ import {
 } from '@notchx/programs';
 
 import type { Address } from '@solana/kit';
-import type { ComponentProps } from 'react';
 
-const FAUCET_URL = 'https://faucet.solana.com';
 const PRIMARY =
   'inline-flex h-11 w-full items-center justify-center rounded-lg bg-accent px-5 text-[15px] text-canvas transition hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60';
 
@@ -54,32 +49,13 @@ function ShareLinks({ caller, text }: { readonly caller: string; readonly text: 
  * The side panel: post a receipt, a permanent public call on this token, stamped on Solana
  * with its grade right now. Wallets connect through the Solana Wallet Adapter.
  */
-export function ReceiptPanel(
-  properties: Omit<ComponentProps<typeof Panel>, 'notice' | 'onNotice'>,
-) {
-  // Held here so a failed or cancelled wallet connection shows in the panel like a failed post.
-  const [notice, setNotice] = useState<Notice>();
-  return (
-    <WalletProviders
-      rpcUrl={properties.rpcUrl}
-      onError={(error) => {
-        setNotice({ isError: true, text: describeError(error) });
-      }}
-    >
-      <Panel {...properties} notice={notice} onNotice={setNotice} />
-    </WalletProviders>
-  );
-}
-
-function Panel({
+export function ReceiptPanel({
   mint,
   symbol,
   grade,
   rpcUrl,
   isAttested,
   callers,
-  notice,
-  onNotice: setNotice,
 }: {
   readonly mint: string;
   readonly symbol: string;
@@ -88,11 +64,15 @@ function Panel({
   readonly isAttested: boolean;
   /** Wallets that already hold a receipt for this token. */
   readonly callers: readonly string[] | undefined;
-  readonly notice: Notice | undefined;
-  readonly onNotice: (notice: Notice | undefined) => void;
 }) {
   const router = useRouter();
   const signer = useWalletSigner();
+  const [notice, setNotice] = useState<Notice>();
+  const shown: Notice | undefined =
+    notice ??
+    (signer.connectionError === undefined
+      ? undefined
+      : { isError: true, text: describeError(signer.connectionError) });
   const [isBusy, setIsBusy] = useState(false);
   /** Wallets that posted here, before the server's list catches up. */
   const [postedBy, setPostedBy] = useState<readonly string[]>([]);
@@ -188,14 +168,14 @@ function Panel({
 
       <div className="text-xs text-white/65">
         <div aria-live="polite">
-          {notice !== undefined && (
+          {shown !== undefined && (
             <p
-              className={`mb-2 text-[13px] ${notice.isError ? 'text-red-300' : 'text-emerald-300'}`}
+              className={`mb-2 text-[13px] ${shown.isError ? 'text-red-300' : 'text-emerald-300'}`}
             >
-              {notice.text}{' '}
-              {notice.signature !== undefined && (
+              {shown.text}{' '}
+              {shown.signature !== undefined && (
                 <a
-                  href={`https://explorer.solana.com/tx/${notice.signature}?cluster=devnet`}
+                  href={`https://explorer.solana.com/tx/${shown.signature}?cluster=devnet`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-accent"
@@ -211,29 +191,6 @@ function Panel({
             No live NotchX grade on Solana for this token right now, so it takes no receipts.
           </p>
         )}
-        <p className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-          <span>
-            {caller === undefined
-              ? 'One receipt per wallet and token · devnet'
-              : `You are ${agentName(caller)} · ${shortAddress(caller)}`}
-          </span>
-          <span className="flex gap-3">
-            <a href={FAUCET_URL} target="_blank" rel="noopener noreferrer" className="text-accent">
-              Get devnet SOL ↗
-            </a>
-            {caller !== undefined && (
-              <button
-                type="button"
-                onClick={() => {
-                  void signer.disconnect();
-                }}
-                className="hover:text-white"
-              >
-                Disconnect
-              </button>
-            )}
-          </span>
-        </p>
       </div>
     </section>
   );

@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { env } from '@/env';
+import { WalletProviders } from '@/features/wallet/wallet-providers';
 
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
@@ -40,8 +41,10 @@ export default async function RootLayout({ children }: { readonly children: Reac
         >
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="main">{children}</main>
+        <WalletProviders rpcUrl={env.SOLANA_RPC_URL}>
+          <SiteHeader />
+          <main id="main">{children}</main>
+        </WalletProviders>
         <SiteFooter />
       </body>
     </html>

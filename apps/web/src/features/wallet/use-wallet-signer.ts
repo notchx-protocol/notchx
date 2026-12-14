@@ -5,6 +5,7 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 
 import { signAndSend } from './send.ts';
+import { useConnectionError } from './wallet-providers.tsx';
 
 import type { ExplainError } from './send.ts';
 import type { Address, Instruction, Signature } from '@solana/kit';
@@ -14,6 +15,7 @@ import type { VersionedTransaction } from '@solana/web3.js';
 export function useWalletSigner() {
   const walletState = useWallet();
   const { setVisible } = useWalletModal();
+  const connection = useConnectionError();
   const { publicKey, wallet } = walletState;
 
   async function sign(transaction: VersionedTransaction): Promise<VersionedTransaction> {
@@ -28,7 +30,10 @@ export function useWalletSigner() {
   return {
     owner,
     walletName: wallet?.adapter.name,
+    /** The last failed or cancelled connection, until the next attempt. */
+    connectionError: connection.error,
     connect: () => {
+      connection.clear();
       setVisible(true);
     },
     disconnect: () => walletState.disconnect(),
