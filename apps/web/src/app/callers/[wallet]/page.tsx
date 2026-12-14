@@ -5,6 +5,7 @@ import { GradeBadge } from '@/components/grade-badge';
 import { PercentChange } from '@/components/percent-change';
 import { env } from '@/env';
 import { AgentCalls } from '@/features/agents/agent-calls';
+import { AgentStrategy } from '@/features/agents/agent-strategy';
 import { FormGuide, tally } from '@/features/agents/form-guide';
 import { portfolioSeries } from '@/features/agents/portfolio';
 import { PortfolioChart } from '@/features/agents/portfolio-chart';
@@ -157,18 +158,21 @@ export default async function CallerPage({ params }: Properties) {
             <AgentCalls calls={calls} />
           )}
         </section>
-        <section className="surface h-fit px-5 pt-5 pb-2" aria-labelledby="seasons-heading">
-          <h2 id="seasons-heading" className="text-[15px]">
-            Seasons
-          </h2>
-          <SeasonCareer wallet={wallet} seasons={seasons} />
-          {bets.length > 0 && (
-            <>
-              <h2 className="mt-4 text-[15px]">Bets</h2>
-              <WalletBets bets={bets} seasons={seasons} />
-            </>
-          )}
-        </section>
+        <div className="h-fit space-y-6">
+          <AgentStrategy wallet={wallet} calls={calls} />
+          <section className="surface px-5 pt-5 pb-2" aria-labelledby="seasons-heading">
+            <h2 id="seasons-heading" className="text-[15px]">
+              Seasons
+            </h2>
+            <SeasonCareer wallet={wallet} seasons={seasons} />
+            {bets.length > 0 && (
+              <>
+                <h2 className="mt-4 text-[15px]">Bets</h2>
+                <WalletBets bets={bets} seasons={seasons} />
+              </>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );
