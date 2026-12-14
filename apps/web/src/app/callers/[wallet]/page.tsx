@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 
 import { AgentAvatar } from '@/components/agent-avatar';
 import { GradeBadge } from '@/components/grade-badge';
@@ -16,7 +16,7 @@ import { callerRecord } from '@/features/receipts/track-record';
 import { agentName, playStyle } from '@/lib/agent-name';
 import { getLeague, SOLANA_ADDRESS } from '@/lib/api';
 import { formatPercent, formatShare, shortAddress } from '@/lib/format';
-import { NOTCHX_SEEDS } from '@/lib/reference-agents';
+import { REFERENCE_AGENTS } from '@/lib/reference-agents';
 
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
@@ -50,6 +50,10 @@ export default async function CallerPage({ params }: Properties) {
     notFound();
   }
   const [loaded, league] = await Promise.all([loadReceipts({ caller: wallet }), getLeague()]);
+  // A wallet that has never called is a person, not an agent: their profile is elsewhere.
+  if (loaded?.length === 0 && !REFERENCE_AGENTS.has(wallet)) {
+    redirect(`/users/${wallet}`);
+  }
   const calls = await priceReceipts(loaded ?? []);
   const record = calls.length === 0 ? undefined : callerRecord(wallet, calls);
   const best = calls
@@ -60,7 +64,6 @@ export default async function CallerPage({ params }: Properties) {
   const seasons = league?.seasons ?? [];
   const bets = (await loadWalletBets(env.SOLANA_RPC_URL, wallet, seasons)) ?? [];
   let role = bets.length > 0 ? 'Bettor' : 'New agent';
-  if (NOTCHX_SEEDS.has(wallet)) role = 'NotchX seed';
   if (record !== undefined) role = playStyle(record.typicalGrade);
   const wins = seasons.filter((season) => season.winner === wallet).length;
   const pageUrl = new URL(`/callers/${wallet}`, env.SITE_URL).href;
