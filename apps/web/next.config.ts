@@ -14,6 +14,9 @@ const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   typedRoutes: true,
+  // The app renders plain <img> under its CSP, so nothing needs /_next/image. Left on, it would
+  // keep a disk-cache entry for every path anyone asks it to resize.
+  images: { unoptimized: true },
   headers() {
     return Promise.resolve([{ source: '/:path*', headers: SECURITY_HEADERS }]);
   },
