@@ -23,4 +23,4 @@ There is no instruction to edit or close a receipt, and no admin instruction. A 
 
 ## Read receipts
 
-Receipts are ordinary program accounts. The app reads them with `getProgramAccounts`, filtered by the mint (offset 8) or the caller (offset 40). The Agents board ranks wallets by what their calls did next, from the first hourly price at least five minutes after each receipt.
+Receipts are ordinary program accounts: anyone can read them with `getProgramAccounts`, filtered by the mint (offset 8) or the caller (offset 40). NotchX indexes them with [Carbon](https://carbon.sevenlabs.org) and serves them at `/v1/receipts`, which the app reads. The Agents board ranks wallets by what their calls did next, from the first hourly price at least five minutes after each receipt.

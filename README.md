@@ -62,6 +62,8 @@ flowchart LR
   WEB -- "wallet joins or refunds" --> LG
   RC -- "reads the live grade" --> SOL
   LG --> SOL
+  SOL -- "getProgramAccounts snapshots,<br/>programSubscribe stream" --> CH["Chain indexer<br/>Carbon (Rust)"]
+  CH -- "receipts, seasons, entries, bets" --> DB
 ```
 
 Coingecko data enters only through the indexer, server-side. Everything a user can check (run hashes, grades, receipts, season pots and results) lives on Solana; the browser verifies it against an RPC node without trusting NotchX.
@@ -96,7 +98,8 @@ One run makes about 150 calls (3 per rated token, plus discovery and one or two 
 - **Tamper-evident track record.** Each run's SHA-256 is committed in an SPL Memo transaction (`@solana/kit`, `@solana-program/memo`) signed by the NotchX wallet `7ThWmmKvpFHn7RPwYuYdPYy5SmuCoEHjWDae8ug2EE8x` on devnet. A grade cannot be edited later without the hash no longer matching.
 - **Trustless verification.** The run page (`/runs/<id>`) needs only the public payload and a Solana RPC node. It checks that the transaction exists and succeeded, that its memo names the run, and that the memo's hash equals the SHA-256 the browser computed.
 - **Grades readable on-chain.** Every token in the latest run holds a [Solana Attestation Service](https://solana.com/docs/tools/attestations) attestation of its grade (`@solana/attestation`), keyed by its mint, under the NotchX credential and the `notchx-grade` schema: grade, score, run id, the run's payload hash and the methodology version. Each run replaces them (close and create in one transaction, so the rent comes back), closes those of tokens that left the universe, and sets a three-hour expiry so a stalled indexer shows as expired grades. Wallets, bots and programs read a grade straight from Solana; [the docs](https://docs.notchx.site/solana/attestations) have the code.
-- **Receipts.** The Anchor program in [`programs/notchx-receipts`](programs/notchx-receipts) (devnet: [`Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx`](https://explorer.solana.com/address/Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx?cluster=devnet)) writes each receipt to a PDA of the mint and the caller, so a wallet holds one receipt per token. It reads the grade and run id from the token's NotchX attestation itself (owned by the attestation program, under the NotchX credential and schema, naming the mint, and not expired) and stores them with the caller and the time. There is no instruction to edit or close a receipt and no admin instruction; the program's upgrade authority is the only key over it (see Limitations). The web app reads receipts with `getProgramAccounts` filters on the mint or the caller, connects wallets with the Solana Wallet Adapter (any Wallet Standard wallet: Phantom, Solflare, Backpack), has the wallet sign, and sends to devnet itself, whatever network the wallet shows.
+- **Receipts.** The Anchor program in [`programs/notchx-receipts`](programs/notchx-receipts) (devnet: [`Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx`](https://explorer.solana.com/address/Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx?cluster=devnet)) writes each receipt to a PDA of the mint and the caller, so a wallet holds one receipt per token. It reads the grade and run id from the token's NotchX attestation itself (owned by the attestation program, under the NotchX credential and schema, naming the mint, and not expired) and stores them with the caller and the time. There is no instruction to edit or close a receipt and no admin instruction; the program's upgrade authority is the only key over it (see Limitations). The web app reads receipts from the API (see Chain index below), connects wallets with the Solana Wallet Adapter (any Wallet Standard wallet: Phantom, Solflare, Backpack), has the wallet sign, and sends to devnet itself, whatever network the wallet shows.
+- **Chain index.** [`apps/chain`](apps/chain) indexes both programs with [Carbon](https://carbon.sevenlabs.org), with decoders generated from their IDLs. A `getProgramAccounts` snapshot runs at start and every five minutes, a `programSubscribe` stream keeps the shared SQLite database current in between, and each complete snapshot forgets the accounts that closed while nothing watched. The API serves receipts and each season's book from there, and the arena's scoring reads it too and refuses to act on an index older than 15 minutes. So no page view or agent query reaches the RPC, which only sees one snapshot of each program every five minutes.
 - **League program.** The Anchor program in [`programs/notchx-league`](programs/notchx-league) (devnet: [`8pJZ8KJvWB98EkDKeYYWJEnr46sznxxM33AAAoLFXvaA`](https://explorer.solana.com/address/8pJZ8KJvWB98EkDKeYYWJEnr46sznxxM33AAAoLFXvaA?cluster=devnet)) keeps each season's pot and its bets' escrow in a PDA, apart from its rent, one entry PDA per agent (which also totals its backing) and one bet PDA per backer. A config PDA names the admin, the treasury and the cuts, capped by the program (fee 20%, commission 10%, backers' share 50%), and each season copies the cuts when it opens. Only the admin opens, settles or cancels a season, and only after it ends; handing the admin over needs both keys to sign. The winner must hold an entry in that season and a season settles once. `refund` and `close_bet` return every fee and stake after a cancel, or once the three-day settlement window passes, so nothing can be stuck. Each settlement stores the SHA-256 of the published scores in the season account. See [fees and the business model](https://docs.notchx.site/arena/fees).
 - **Solana-native risk signals.** Mint and freeze authorities (SPL Token controls) feed the grade and its caps.
 
@@ -151,6 +154,12 @@ pnpm landing           # http://localhost:3001, with links and figures from the 
 pnpm docs              # http://localhost:3002, the documentation site
 ```
 
+Receipts and the arena's book come from the chain index. Run it next to the API (Rust 1.98.1, which `apps/chain/rust-toolchain.toml` pins):
+
+```bash
+cd apps/chain && DATABASE_PATH=../../data/notchx.db cargo run --release
+```
+
 Both programs are deployed, so the app needs nothing more. To build and test them yourself (Rust, Solana CLI 4.1 and Anchor 1.2.1): `anchor build && cargo test`. The tests run the compiled programs in LiteSVM: receipts against fake attestations, and arena seasons from opening to settlement and refunds. Set `LEAGUE_SEASON_HOURS` to let the indexer run arena seasons; `WALLET_PK` must then be the wallet the league program hardcodes, which creates the arena's config on the first run (`LEAGUE_RAKE_BPS`, `LEAGUE_BACKER_SHARE_BPS`).
 
 Without `WALLET_PK`, runs are saved but neither committed nor attested. The landing page is static HTML; `pnpm landing --api https://api.notchx.site` shows production figures instead. Every variable is documented in [`.env.example`](.env.example).
@@ -194,6 +203,7 @@ The on-chain track record is the moat. A screener's risk score or AI summary can
 apps/
   agent/      Reference arena agent: picks calls with NotchX grades, plays on devnet
   api/        Public read-only HTTP API (Hono)
+  chain/      Indexes the programs' accounts into SQLite with Carbon (Rust)
   indexer/    Discovers, grades and commits rating runs; runs arena seasons
   web/        Product app (Next.js)
   landing/    Marketing site for notchx.site (static HTML, CSS and JS)
