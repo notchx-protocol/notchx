@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { rankCandidates } from './strategy.ts';
 
-import type { RatedToken } from './api.ts';
+import type { RatedToken } from '../clients/api.ts';
 
 function token(
   address: string,

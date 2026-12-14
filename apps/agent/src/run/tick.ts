@@ -2,11 +2,12 @@ import type { Grade } from '@notchx/grading';
 import { lockAt, receiptErrorMessage } from '@notchx/programs';
 import type { Season } from '@notchx/programs';
 
-import { parseAddress } from './chain.ts';
+import { parseAddress } from '../clients/chain.ts';
+
 import { rankCandidates } from './strategy.ts';
 
-import type { NotchxApi, RatedToken } from './api.ts';
-import type { AgentChain } from './chain.ts';
+import type { NotchxApi, RatedToken } from '../clients/api.ts';
+import type { AgentChain } from '../clients/chain.ts';
 import type { Source, Trace } from './trace.ts';
 import type { Address } from '@solana/kit';
 

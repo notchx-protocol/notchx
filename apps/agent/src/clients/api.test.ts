@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { Trace } from '../run/trace.ts';
+
 import { createNotchxApi } from './api.ts';
-import { Trace } from './trace.ts';
 
 const BASE = 'https://api.test';
 

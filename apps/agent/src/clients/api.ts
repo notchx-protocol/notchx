@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { GRADES } from '@notchx/grading';
 import type { Grade } from '@notchx/grading';
 
-import type { Cited, Trace } from './trace.ts';
+import type { Cited, Trace } from '../run/trace.ts';
 
 const seasonSchema = z.object({ id: z.number(), address: z.string() });
 const seasonsSchema = z.object({ seasons: z.array(seasonSchema) });
