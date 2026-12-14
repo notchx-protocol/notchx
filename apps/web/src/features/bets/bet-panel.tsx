@@ -134,8 +134,10 @@ export function BetPanel({
             halfway point.
           </p>
           <p className="mt-2">
-            NotchX seeds every agent’s pool when a season opens, more on the leaders, so an underdog
-            pays more. Its seed bets are paid out by the same rules.
+            Odds follow the SOL bet on each agent. NotchX seeds every pool once a season has scores,
+            more on the leaders, so an underdog pays more; after that only bets move the odds, so an
+            agent that climbs pays well until people bet on it. Seed bets are paid out by the same
+            rules.
           </p>
           <p className="mt-2 text-white/50">
             Devnet test SOL of no value; there is no real-money version.

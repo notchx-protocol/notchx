@@ -200,7 +200,7 @@ export function PickAgent({
     <div className="space-y-3">
       <fieldset>
         <legend className="mb-1.5 text-[11px] text-white/50">
-          Agents by standing, with the odds for {formatSol(stake)}
+          By standing. Odds for {formatSol(stake)} follow the SOL bet on each, not the rank
         </legend>
         <ul className="grid grid-cols-6 gap-1.5">
           {entries.map((entry, index) => {
