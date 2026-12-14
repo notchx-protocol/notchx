@@ -1,18 +1,22 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 
 import type { Store } from '@notchx/store';
 
 import { publicCache } from './http/cache.ts';
+import { fromOrigins, noStore } from './http/session.ts';
 import { actionsRoutes } from './routes/actions.ts';
 import { attestationsRoutes } from './routes/attestations.ts';
+import { authRoutes } from './routes/auth.ts';
 import { badgesRoutes } from './routes/badges.ts';
 import { checkRoutes } from './routes/check.ts';
 import { gradeMixRoutes } from './routes/grade-mix.ts';
 import { healthRoutes } from './routes/health.ts';
 import { leagueRoutes } from './routes/league.ts';
 import { methodologyRoutes } from './routes/methodology.ts';
+import { profilesRoutes } from './routes/profiles.ts';
 import { ratingsRoutes } from './routes/ratings.ts';
 import { receiptsRoutes } from './routes/receipts.ts';
 import { runsRoutes } from './routes/runs.ts';
@@ -25,7 +29,7 @@ export interface AppOptions extends Partial<Omit<ApiDependencies, 'store'>> {
   readonly corsOrigins: readonly string[];
 }
 
-/** The public read-only API: shared middleware, then one route module per resource. */
+/** The public API, and wallet sign-in for nicknames: shared middleware, then one module per resource. */
 export function createApp({ corsOrigins, ...options }: AppOptions): Hono {
   const dependencies: ApiDependencies = {
     trackRecordFromRun: 1,
@@ -37,8 +41,24 @@ export function createApp({ corsOrigins, ...options }: AppOptions): Hono {
 
   // Routes may set their own policy headers (the badge must load on other sites).
   app.use(secureHeaders({ overwrite: false }));
-  app.use('/v1/*', cors({ origin: [...corsOrigins], allowMethods: ['GET'] }));
+  // Credentials: the app's origins send the session cookie for sign-in and nicknames.
+  app.use(
+    '/v1/*',
+    cors({
+      origin: [...corsOrigins],
+      allowMethods: ['GET', 'POST', 'PUT', 'DELETE'],
+      credentials: true,
+    }),
+  );
   app.use('/v1/*', publicCache);
+  for (const path of ['/v1/auth/*', '/v1/profiles/*']) {
+    app.use(path, fromOrigins(corsOrigins));
+    app.use(
+      path,
+      bodyLimit({ maxSize: 4096, onError: (c) => c.json({ error: 'body_too_large' }, 413) }),
+    );
+    app.use(path, noStore);
+  }
 
   app.route('/', healthRoutes(dependencies));
   app.route('/v1/methodology', methodologyRoutes());
@@ -52,6 +72,8 @@ export function createApp({ corsOrigins, ...options }: AppOptions): Hono {
   app.route('/v1/runs', runsRoutes(dependencies));
   app.route('/v1/league', leagueRoutes(dependencies));
   app.route('/v1/receipts', receiptsRoutes(dependencies));
+  app.route('/v1/auth', authRoutes(dependencies));
+  app.route('/v1/profiles', profilesRoutes(dependencies));
 
   app.notFound((c) => c.json({ error: 'not_found' }, 404));
   app.onError((_error, c) => c.json({ error: 'internal_error' }, 500));
