@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { maxStake, parseSol, stakeProblem } from './pick-agent.tsx';
+import { maxStake, parseSol, stakeProblem } from './stake.tsx';
 
 const SOL = 1_000_000_000n;
 

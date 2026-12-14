@@ -1,6 +1,5 @@
 'use client';
 
-import { address } from '@solana/kit';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -8,9 +7,9 @@ import { BetPanel } from '@/features/bets/bet-panel';
 import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
 import { formatDateTime, formatSol } from '@/lib/format';
 import { entryAddress, leagueErrorMessage, lockAt, refundInstruction } from '@notchx/programs';
-import type { Season } from '@notchx/programs';
 
-import { seasonPhase, timeLeft, useNow, useSeason } from './live.ts';
+import { useArenaLive } from './arena-live.tsx';
+import { timeLeft } from './live.ts';
 import { NoticeLine, PrimaryButton } from './notice.tsx';
 
 import type { Phase } from './live.ts';
@@ -31,21 +30,15 @@ const describeError = (error: unknown) => describeWalletError(error, leagueError
 const connectionNotice = (error: Error | undefined): Notice | undefined =>
   error === undefined ? undefined : { isError: true, text: describeError(error) };
 
+/** The API's hourly figures, shown until Solana answers. */
 export interface SeasonPanelProperties {
   readonly id: number;
-  readonly address: string;
   readonly entryFeeLamports: string;
   readonly potLamports: string;
   readonly entrants: number;
   /** Unix seconds. */
   readonly startsAt: number;
   readonly endsAt: number;
-  readonly status: Season['status'];
-  readonly rpcUrl: string;
-  /** Where apps/api serves the season's entries and their backing. */
-  readonly bookUrl: string;
-  /** Players by standing, the leader first. */
-  readonly ranking: readonly string[];
 }
 
 function betsLine(staked: bigint, bets: number): string {
@@ -53,18 +46,23 @@ function betsLine(staked: bigint, bets: number): string {
   return `${formatSol(staked)} in ${String(bets)} ${bets === 1 ? 'bet' : 'bets'}`;
 }
 
-/** The season at a glance, backing an agent, and the refund for a wallet that joined. */
+/**
+ * The season at a glance, the bet slip, and the refund for a wallet that joined. Inside
+ * ArenaLive, which reads the season from Solana.
+ */
 export function SeasonPanel(season: SeasonPanelProperties) {
   const router = useRouter();
   const signer = useWalletSigner();
   const [notice, setNotice] = useState<Notice>();
-  const now = useNow();
   const [isBusy, setIsBusy] = useState(false);
-  const seasonAddress = address(season.address);
-  const live = useSeason(season.rpcUrl, seasonAddress, signer.owner, now);
+  const arena = useArenaLive();
+  if (arena === undefined) {
+    return null;
+  }
+  const { now, phase, seasonAddress } = arena;
+  const live = arena;
   const endsAt = live.season?.endsAt ?? season.endsAt;
   const times = { startsAt: live.season?.startsAt ?? season.startsAt, endsAt };
-  const phase = seasonPhase(live.season?.status ?? season.status, times, now);
   const fee = formatSol(live.season?.entryFee ?? season.entryFeeLamports);
 
   /** Gives a wallet that joined back its entry fee, once a season with too few agents refunds. */
@@ -79,7 +77,7 @@ export function SeasonPanel(season: SeasonPanelProperties) {
       };
       const signature = await signer.send(
         player,
-        season.rpcUrl,
+        live.rpcUrl,
         [refundInstruction(accounts)],
         leagueErrorMessage,
       );
@@ -140,17 +138,7 @@ export function SeasonPanel(season: SeasonPanelProperties) {
         </PrimaryButton>
       )}
 
-      <BetPanel
-        rpcUrl={season.rpcUrl}
-        bookUrl={season.bookUrl}
-        ranking={season.ranking}
-        seasonAddress={seasonAddress}
-        season={live.season}
-        phase={phase}
-        now={now}
-        onNotice={setNotice}
-        onChange={live.refresh}
-      />
+      <BetPanel onNotice={setNotice} />
 
       <NoticeLine notice={notice ?? connectionNotice(signer.connectionError)} />
     </section>
