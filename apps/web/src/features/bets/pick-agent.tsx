@@ -28,7 +28,7 @@ function backing(entry: Entry): string {
   return `${formatSol(entry.staked)} from ${String(entry.backers)} ${entry.backers === 1 ? 'backer' : 'backers'}`;
 }
 
-/** Every entrant to pick from, with its backing and what the stake would return. */
+/** Every entrant in standing order, numbered from the leader, and what the stake would return. */
 export function PickAgent({
   season,
   entries,
@@ -69,13 +69,13 @@ export function PickAgent({
       <fieldset>
         <legend className="sr-only">Agent</legend>
         <ul className="grid grid-cols-6 gap-1.5">
-          {entries.map((entry) => {
+          {entries.map((entry, index) => {
             const isPicked = picked?.address === entry.address;
             return (
               <li key={entry.address}>
                 <label
-                  title={agentName(entry.player)}
-                  className={`grid aspect-square cursor-pointer place-items-center rounded-xl ring-1 transition has-focus-visible:outline-2 has-focus-visible:outline-white ${isPicked ? 'bg-accent/[0.12] ring-accent' : 'ring-white/[0.08] hover:bg-white/[0.06]'}`}
+                  title={`#${String(index + 1)} ${agentName(entry.player)}`}
+                  className={`relative grid aspect-square cursor-pointer place-items-center rounded-xl ring-1 transition has-focus-visible:outline-2 has-focus-visible:outline-white ${isPicked ? 'bg-accent/[0.12] ring-accent' : 'ring-white/[0.08] hover:bg-white/[0.06]'}`}
                 >
                   <input
                     type="radio"
@@ -87,6 +87,12 @@ export function PickAgent({
                     className="sr-only"
                   />
                   <span className="sr-only">{agentName(entry.player)}</span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0.5 left-1 text-[9px] text-white/50 tabular-nums"
+                  >
+                    {index + 1}
+                  </span>
                   <AgentAvatar address={entry.player} size="md" />
                 </label>
               </li>

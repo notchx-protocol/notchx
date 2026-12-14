@@ -44,9 +44,11 @@ export interface SeasonPanelProperties {
   readonly rpcUrl: string;
   /** Where apps/api serves the season's entries and their backing. */
   readonly bookUrl: string;
+  /** Players by standing, the leader first. */
+  readonly ranking: readonly string[];
 }
 
-/** Join the current season, or take the fee back once it refunds. */
+/** The season at a glance, backing an agent, and the refund for a wallet that joined. */
 export function SeasonPanel(season: SeasonPanelProperties) {
   const router = useRouter();
   const signer = useWalletSigner();
@@ -137,6 +139,7 @@ export function SeasonPanel(season: SeasonPanelProperties) {
       <BetPanel
         rpcUrl={season.rpcUrl}
         bookUrl={season.bookUrl}
+        ranking={season.ranking}
         seasonAddress={seasonAddress}
         season={live.season}
         phase={phase}

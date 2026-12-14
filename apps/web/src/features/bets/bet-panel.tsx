@@ -29,6 +29,7 @@ const percent = (bps: number) => `${String(bps / 100)}%`;
 export function BetPanel({
   rpcUrl,
   bookUrl,
+  ranking,
   seasonAddress,
   season,
   phase,
@@ -39,6 +40,8 @@ export function BetPanel({
   readonly rpcUrl: string;
   /** Where apps/api serves the season's entries and their backing. */
   readonly bookUrl: string;
+  /** Players by standing, the leader first: the order agents are offered in. */
+  readonly ranking: readonly string[];
   readonly seasonAddress: Address;
   /** Live from Solana; undefined until read. */
   readonly season: Season | undefined;
@@ -57,7 +60,12 @@ export function BetPanel({
   if (season === undefined || book === undefined || now === null) {
     return null;
   }
-  const choice = picked ?? book.entries[0];
+  const place = (entry: Entry) => {
+    const index = ranking.indexOf(entry.player);
+    return index === -1 ? ranking.length : index;
+  };
+  const entries = book.entries.toSorted((left, right) => place(left) - place(right));
+  const choice = picked ?? entries[0];
 
   async function send(
     build: (bettor: Address) => Promise<Parameters<typeof signer.send>[2]>,
@@ -136,7 +144,7 @@ export function BetPanel({
         <BackAgent
           phase={phase}
           season={season}
-          entries={book.entries}
+          entries={entries}
           now={now}
           picked={choice}
           stake={stake}
