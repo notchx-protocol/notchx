@@ -7,11 +7,18 @@ x-logging: &logging
   driver: json-file
   options: { max-size: 10m, max-file: '3' }
 
+# Every service runs as a non-root user and needs no Linux capability: drop them all, and keep
+# a compromised process from gaining any through setuid binaries.
+x-hardened: &hardened
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+
 services:
   api:
     build: { context: ., target: api }
     restart: unless-stopped
     logging: *logging
+    <<: *hardened
     environment:
       DATABASE_PATH: /data/notchx.db
       PORT: '8787'
@@ -28,6 +35,7 @@ services:
     build: { context: ., target: engine }
     restart: unless-stopped
     logging: *logging
+    <<: *hardened
     # Only COINGECKO_PRO_API_KEY and WALLET_PK belong in this file; keep it mode 600.
     env_file: .env
     environment:
@@ -49,6 +57,7 @@ services:
     build: { context: ., target: chain }
     restart: unless-stopped
     logging: *logging
+    <<: *hardened
     environment:
       DATABASE_PATH: /data/notchx.db
       SOLANA_RPC_URL: https://api.devnet.solana.com
@@ -59,6 +68,7 @@ services:
     build: { context: ., target: web }
     restart: unless-stopped
     logging: *logging
+    <<: *hardened
     environment:
       NOTCHX_API_URL: http://api:8787
       NOTCHX_PUBLIC_API_URL: https://api.notchx.site
@@ -71,12 +81,14 @@ services:
     build: { context: ., target: docs }
     restart: unless-stopped
     logging: *logging
+    <<: *hardened
     ports: ['127.0.0.1:3703:3000']
 
   landing:
     build: { context: ., target: landing }
     restart: unless-stopped
     logging: *logging
+    <<: *hardened
     ports: ['127.0.0.1:3700:8080']
 
 volumes:
