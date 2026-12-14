@@ -59,6 +59,9 @@ export function stakeProblem(
 }
 
 const lamportsText = (lamports: bigint) => String(Number(lamports) / 1e9);
+/** Quick stakes next to the typed one, in lamports. */
+const PRESETS = [SOL / 20n, SOL / 10n, SOL / 2n, SOL] as const;
+const MAX = { label: 'Max', value: undefined };
 
 function timeLeft(seconds: number): string {
   const minutes = Math.max(0, Math.floor(seconds / 60));
@@ -99,18 +102,28 @@ function StakeInput({
         />
         <span className="text-[13px] text-white/50">SOL</span>
       </div>
-      <div className="flex items-center justify-between text-[11px] text-white/50">
-        <span>{balance === undefined ? 'Min 0.01, max 1' : `Balance ${formatSol(balance)}`}</span>
-        {max > 0n && (
-          <button
-            type="button"
-            onClick={() => {
-              onAmount(lamportsText(max));
-            }}
-            className="rounded-md bg-white/[0.06] px-2 py-0.5 text-white/70 hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-white"
-          >
-            Max
-          </button>
+      <p className="text-[11px] text-white/50">
+        {balance === undefined ? 'Min 0.01, max 1 SOL' : `Balance ${formatSol(balance)}`}
+      </p>
+      <div className="mt-2 grid grid-cols-5 gap-1">
+        {[...PRESETS.map((preset) => ({ label: lamportsText(preset), value: preset })), MAX].map(
+          ({ label, value }) => {
+            const text = lamportsText(value ?? max);
+            return (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={amount === text}
+                disabled={value === undefined && max < MIN_STAKE}
+                onClick={() => {
+                  onAmount(text);
+                }}
+                className={`rounded-md py-1 text-[11px] tabular-nums transition focus-visible:outline-2 focus-visible:outline-white disabled:opacity-40 ${amount === text ? 'bg-white text-canvas' : 'bg-white/[0.06] text-white/70 hover:bg-white/[0.12]'}`}
+              >
+                {label}
+              </button>
+            );
+          },
         )}
       </div>
     </div>
