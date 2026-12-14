@@ -3,7 +3,7 @@ import { callerRecord } from '@/features/receipts/track-record';
 import { SOLANA_ADDRESS } from '@/lib/api';
 import { formatPercent, formatShare, shortAddress } from '@/lib/format';
 import { GRADE_HEX, gradeTone } from '@/lib/grades';
-import { shareImage } from '@/lib/share-image';
+import { shareImage, shareText } from '@/lib/share-image';
 import type { Grade } from '@notchx/grading';
 
 export const alt = 'A caller’s receipts on NotchX';
@@ -97,7 +97,9 @@ export default async function Image({ params }: { readonly params: Promise<{ wal
         {receipts.slice(0, RECENT_CALLS).map((receipt) => (
           <div key={receipt.address} style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <div style={{ display: 'flex', fontSize: 30, fontWeight: 700 }}>
-              {receipt.token?.symbol ?? shortAddress(receipt.mint)}
+              {receipt.token === undefined
+                ? shortAddress(receipt.mint)
+                : shareText(receipt.token.symbol)}
             </div>
             <GradeTag grade={receipt.grade} />
             <div style={{ display: 'flex', fontSize: 30, color: changeColor(receipt.change) }}>
