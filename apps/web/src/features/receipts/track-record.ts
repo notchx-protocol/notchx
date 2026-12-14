@@ -1,7 +1,7 @@
 import { gradeRank } from '@notchx/grading';
 import type { Grade } from '@notchx/grading';
 
-interface Price {
+export interface Price {
   readonly observedAt: string;
   readonly priceUsd: number;
 }
@@ -10,26 +10,36 @@ interface Price {
 export const ENTRY_DELAY_SECONDS = 300;
 
 /**
- * Percent change from the first price recorded at least `ENTRY_DELAY_SECONDS` after
- * `postedAt` (Unix seconds) to the latest, so a receipt posted during a pump cannot claim a
- * price from before it, even from a feed a little behind the market. Undefined until a later
- * run moves it off that price, and when `prices` does not reach back to before the receipt.
+ * A receipt's entry: the first price recorded at least `ENTRY_DELAY_SECONDS` after `postedAt`
+ * (Unix seconds), so a receipt posted during a pump cannot claim a price from before it, even
+ * from a feed a little behind the market. Undefined until a run records it, and when `prices`
+ * starts after the receipt: a window cut short (the token API sends a token's last 500 runs)
+ * is no evidence of the price at entry. Unknown beats wrong.
  */
-export function changeSince(postedAt: number, prices: readonly Price[]): number | undefined {
+export function entryPrice<P extends Price>(postedAt: number, prices: readonly P[]): P | undefined {
   const entryAt = (postedAt + ENTRY_DELAY_SECONDS) * 1000;
   const entry = prices.find((price) => Date.parse(price.observedAt) >= entryAt);
+  return entry === prices[0] ? undefined : entry;
+}
+
+/** Percent points from `price` against an entry; an entry already worth nothing is a total loss. */
+export function changeFrom(entry: Price, price: Price): number {
+  return entry.priceUsd > 0 ? (price.priceUsd / entry.priceUsd - 1) * 100 : -100;
+}
+
+/**
+ * Percent change from the receipt's entry price to the latest. Undefined until a later run
+ * moves it off the entry, and without an entry.
+ */
+export function changeSince(postedAt: number, prices: readonly Price[]): number | undefined {
+  const entry = entryPrice(postedAt, prices);
   const latest = prices.at(-1);
-  // A series that starts after the entry time may be a window cut short (the token API sends a
-  // token's last 500 runs), so its first price may not be the entry price. Unknown beats wrong.
-  if (entry === undefined || latest === undefined || entry === prices[0]) {
+  if (entry === undefined || latest === undefined) {
     return undefined;
   }
-  // A token already worth nothing at the entry price is a total loss, not a division by zero.
-  if (entry.priceUsd <= 0) {
-    return -100;
-  }
   // With the entry as the only price, nothing has moved yet: that is no result, not a 0% call.
-  return entry === latest ? undefined : (latest.priceUsd / entry.priceUsd - 1) * 100;
+  // A token already worth nothing at entry is a total loss all the same.
+  return entry === latest && entry.priceUsd > 0 ? undefined : changeFrom(entry, latest);
 }
 
 export interface ScoredReceipt {

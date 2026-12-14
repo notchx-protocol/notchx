@@ -5,8 +5,9 @@ import { GradeBadge } from '@/components/grade-badge';
 import { PercentChange } from '@/components/percent-change';
 import { env } from '@/env';
 import { AgentCalls } from '@/features/agents/agent-calls';
-import { CallsChart } from '@/features/agents/calls-chart';
 import { FormGuide, tally } from '@/features/agents/form-guide';
+import { portfolioSeries } from '@/features/agents/portfolio';
+import { PortfolioChart } from '@/features/agents/portfolio-chart';
 import { SeasonCareer } from '@/features/agents/season-career';
 import { loadWalletBets, WalletBets } from '@/features/bets/wallet-bets';
 import { loadReceipts, priceReceipts } from '@/features/receipts/load';
@@ -53,17 +54,7 @@ export default async function CallerPage({ params }: Properties) {
     .filter((call) => call.change !== undefined)
     .toSorted((left, right) => (right.change ?? 0) - (left.change ?? 0))[0];
   const { up, down, pending } = tally(calls);
-  const chartCalls = calls.toReversed().flatMap((call) =>
-    call.change === undefined
-      ? []
-      : {
-          id: call.address,
-          symbol: call.token?.symbol ?? shortAddress(call.mint),
-          change: call.change,
-          grade: call.grade,
-          postedAt: call.postedAt,
-        },
-  );
+  const portfolio = portfolioSeries(calls);
   const seasons = league?.seasons ?? [];
   const bets = (await loadWalletBets(env.SOLANA_RPC_URL, wallet, seasons)) ?? [];
   let role = bets.length > 0 ? 'Bettor' : 'New agent';
@@ -146,7 +137,7 @@ export default async function CallerPage({ params }: Properties) {
 
       {calls.length > 0 && (
         <section className="surface p-5">
-          <CallsChart calls={chartCalls} pending={pending} />
+          <PortfolioChart series={portfolio} pending={pending} />
         </section>
       )}
 
