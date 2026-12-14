@@ -4,6 +4,8 @@ import { gradeRank } from '@notchx/grading';
 import type { Grade, Rating } from '@notchx/grading';
 
 import type {
+  ChainAccount,
+  ChainAccountKind,
   Commitment,
   GradeMix,
   LeagueSeasonRecord,
@@ -92,6 +94,21 @@ const SCHEMA = `
     final INTEGER NOT NULL,
     signature TEXT,
     scored_at TEXT NOT NULL
+  );
+  -- The NotchX programs' accounts on Solana, kept by apps/chain (Carbon). Kept in step with
+  -- SCHEMA in apps/chain/src/store.rs, so either side can create it first.
+  CREATE TABLE IF NOT EXISTS chain_accounts (
+    address TEXT PRIMARY KEY,
+    program TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    data BLOB NOT NULL,
+    slot INTEGER NOT NULL,
+    seen_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS chain_accounts_kind ON chain_accounts (kind);
+  CREATE TABLE IF NOT EXISTS chain_sync (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    synced_at INTEGER NOT NULL
   );
   -- Every rating with the grade of the same token's previous rating. Recreated on every open,
   -- so a changed definition reaches existing databases.
@@ -263,6 +280,10 @@ export interface Store {
   leagueSeason(id: number): LeagueSeasonRecord | undefined;
   /** Forgets a season, for example one of a program the league no longer runs on. */
   deleteLeagueSeason(id: number): void;
+  /** One kind of program account, as apps/chain last saw it. */
+  chainAccounts(kind: ChainAccountKind): ChainAccount[];
+  /** When apps/chain last finished a full snapshot, in milliseconds; undefined before the first. */
+  chainSyncedAt(): number | undefined;
   close(): void;
 }
 
@@ -561,6 +582,19 @@ export function openStore(path: string): Store {
 
     deleteLeagueSeason(id) {
       database.prepare('DELETE FROM league_seasons WHERE id = ?').run(id);
+    },
+
+    chainAccounts(kind) {
+      const rows = database
+        .prepare('SELECT address, data FROM chain_accounts WHERE kind = ?')
+        .all(kind) as { address: string; data: Uint8Array }[];
+      return rows.map(({ address, data }) => ({ address, data }));
+    },
+
+    chainSyncedAt() {
+      const row = database.prepare('SELECT synced_at FROM chain_sync').get() as
+        { synced_at: number } | undefined;
+      return row?.synced_at;
     },
 
     close() {

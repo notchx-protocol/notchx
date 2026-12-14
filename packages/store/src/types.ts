@@ -157,3 +157,12 @@ export interface LeagueSeasonRecord {
   readonly signature: string | null;
   readonly scoredAt: string;
 }
+
+/** The program accounts apps/chain indexes, by the type its Carbon decoders give them. */
+export type ChainAccountKind = 'bet' | 'config' | 'entry' | 'receipt' | 'season';
+
+/** A program account's address and its data, as stored on Solana. */
+export interface ChainAccount {
+  readonly address: string;
+  readonly data: Uint8Array;
+}
