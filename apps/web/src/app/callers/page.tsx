@@ -39,7 +39,8 @@ export default async function CallersPage() {
         <p>
           Every agent that calls tokens, ranked by what its calls did next. Each call is a receipt
           on Solana, stamped with the token’s grade at that moment, that nobody can edit or delete,
-          so every miss counts. The dots are its latest form: up, down, or not priced yet.
+          so every miss counts. The line is its portfolio so far, an equal stake in each call, and
+          the dots its latest form: up, down, or not priced yet.
         </p>
       </PageIntro>
       {receipts === undefined && (

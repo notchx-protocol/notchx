@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { changeSince } from '@/features/receipts/track-record';
 
-import { portfolioSeries } from './portfolio.ts';
+import { portfolioDomain, portfolioSeries } from './portfolio.ts';
 
 const hour = (h: number) => `2026-12-13T${String(h).padStart(2, '0')}:00:00Z`;
 const prices = (...values: number[]) =>
@@ -33,5 +33,11 @@ describe('portfolioSeries', () => {
   it('has no points without a call priced since its entry', () => {
     expect(portfolioSeries([])).toStrictEqual([]);
     expect(portfolioSeries([{ postedAt: posted(12), prices: prices(1, 1, 1) }])).toStrictEqual([]);
+  });
+
+  it('charts a range that holds zero and spans at least two points', () => {
+    expect(portfolioDomain([0.01, 0.02])).toStrictEqual([0, 2]);
+    expect(portfolioDomain([-16, -3])).toStrictEqual([-16, 0]);
+    expect(portfolioDomain([-0.5, 8.5])).toStrictEqual([-0.5, 8.5]);
   });
 });

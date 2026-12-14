@@ -37,3 +37,14 @@ export function portfolioSeries(
     });
   return [{ t: Math.min(...positions.map(({ from }) => from)), value: 0 }, ...points];
 }
+
+/** The portfolio's colour: green while in profit or flat, red while at a loss. */
+export function trendColor(value = 0): string {
+  return value >= 0 ? '#34d399' : '#f87171';
+}
+
+/** A y range that holds 0 and spans at least 2 points, so a flat portfolio looks flat. */
+export function portfolioDomain(values: readonly number[]): [number, number] {
+  const low = Math.min(0, ...values);
+  return [low, Math.max(0, low + 2, ...values)];
+}
