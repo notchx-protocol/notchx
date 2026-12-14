@@ -5,6 +5,7 @@ import { createSolanaRpc } from '@solana/kit';
 import {
   accountBytes,
   cancelInstruction,
+  configAddress,
   createSeasonInstruction,
   decodeEntry,
   decodeReceipt,
@@ -12,7 +13,9 @@ import {
   ENTRY_SEASON_OFFSET,
   ENTRY_SIZE,
   entryAddress,
+  initConfigInstruction,
   LEAGUE_PROGRAM,
+  LEAGUE_TREASURY,
   RECEIPT_PROGRAM,
   RECEIPT_SIZE,
   scoreSeason,
@@ -31,6 +34,8 @@ import type { Address, Base58EncodedBytes } from '@solana/kit';
 
 /** What the league needs from Solana: its accounts and every receipt. */
 export interface LeagueChain {
+  /** Whether the arena's config exists. */
+  hasConfig(): Promise<boolean>;
   seasons(): Promise<Season[]>;
   entries(season: Address): Promise<Entry[]>;
   receipts(): Promise<Receipt[]>;
@@ -40,6 +45,9 @@ export interface LeagueConfig {
   readonly seasonHours: number;
   readonly entryFee: bigint;
   readonly feeBps: number;
+  /** Used once, to create the arena's config. */
+  readonly rakeBps: number;
+  readonly backerShareBps: number;
 }
 
 export interface LeagueOptions {
@@ -80,6 +88,15 @@ export function createLeagueChain(rpcUrl: string): LeagueChain {
     );
   }
   return {
+    hasConfig: async () => {
+      const { value } = await rpc
+        .getAccountInfo(await configAddress(), {
+          encoding: 'base64',
+          dataSlice: { offset: 0, length: 0 },
+        })
+        .send();
+      return value !== null;
+    },
     seasons: () => read(LEAGUE_PROGRAM, [{ dataSize: BigInt(SEASON_SIZE) }], decodeSeason),
     entries: (season) =>
       read(
@@ -182,7 +199,11 @@ async function updateSeason(
     try {
       if (result.winner === null) {
         const signature = await options.send([
-          cancelInstruction({ season: season.address, resultSha256: sha256 }),
+          cancelInstruction({
+            config: await configAddress(),
+            season: season.address,
+            resultSha256: sha256,
+          }),
         ]);
         record = { ...record, status: 'refunding', final: true, signature };
         outcome = 'cancelled';
@@ -190,6 +211,7 @@ async function updateSeason(
         const winner = result.winner as Address;
         const signature = await options.send([
           settleInstruction({
+            config: await configAddress(),
             season: season.address,
             entry: await entryAddress(season.address, winner),
             winner,
@@ -210,6 +232,47 @@ async function updateSeason(
   return outcome;
 }
 
+/**
+ * Forgets stored seasons of another program: their addresses are not this program's season
+ * addresses. Seasons are numbered per program, so they would shadow this program's.
+ */
+async function forgetOtherPrograms(store: Store): Promise<void> {
+  const stored = store.leagueSeasons(Number.MAX_SAFE_INTEGER);
+  const addresses = await Promise.all(stored.map((season) => seasonAddress(season.id)));
+  for (const [index, season] of stored.entries()) {
+    if (season.address === String(addresses[index])) {
+      continue;
+    }
+    log('info', 'Forgetting a season of another league program', { season: season.id });
+    store.deleteLeagueSeason(season.id);
+  }
+}
+
+/** Creates the arena's config the first time; false while it does not exist. */
+async function isConfigured(options: LeagueOptions): Promise<boolean> {
+  if (await options.chain.hasConfig()) {
+    return true;
+  }
+  try {
+    await options.send([
+      initConfigInstruction({
+        config: await configAddress(),
+        treasury: LEAGUE_TREASURY,
+        rakeBps: options.config.rakeBps,
+        backerShareBps: options.config.backerShareBps,
+      }),
+    ]);
+    log('info', 'Created the arena config', {
+      rakeBps: options.config.rakeBps,
+      backerShareBps: options.config.backerShareBps,
+    });
+    return true;
+  } catch (error) {
+    log('warn', 'Could not create the arena config', errorFields(error));
+    return false;
+  }
+}
+
 /** Opens the next season when none takes entries. */
 async function openSeason(options: LeagueOptions, seasons: readonly Season[], now: number) {
   if (seasons.some((season) => season.status === 'open' && now < season.endsAt)) {
@@ -219,6 +282,7 @@ async function openSeason(options: LeagueOptions, seasons: readonly Season[], no
   try {
     await options.send([
       createSeasonInstruction({
+        config: await configAddress(),
         season: await seasonAddress(id),
         id,
         entryFee: options.config.entryFee,
@@ -240,6 +304,10 @@ async function openSeason(options: LeagueOptions, seasons: readonly Season[], no
  */
 export async function runLeague(options: LeagueOptions): Promise<LeagueSummary> {
   const now = Math.floor((options.now ?? (() => new Date()))().getTime() / 1000);
+  await forgetOtherPrograms(options.store);
+  if (!(await isConfigured(options))) {
+    return { scored: 0, settled: [], cancelled: [], opened: null };
+  }
   const [seasons, receipts] = await Promise.all([
     options.chain.seasons(),
     options.chain.receipts(),

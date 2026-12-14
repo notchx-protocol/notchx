@@ -30,6 +30,10 @@ const schema = z.object({
   LEAGUE_ENTRY_FEE_SOL: z.coerce.number().positive().max(10).default(0.05),
   /** NotchX's share of a pot, in basis points; the program allows at most 2000. */
   LEAGUE_FEE_BPS: z.coerce.number().int().min(0).max(2000).default(1000),
+  /** NotchX's commission on what backers win, set once when the arena's config is created. */
+  LEAGUE_RAKE_BPS: z.coerce.number().int().min(0).max(1000).default(500),
+  /** The share of the winner's prize that goes to its backers, set with the config. */
+  LEAGUE_BACKER_SHARE_BPS: z.coerce.number().int().min(0).max(5000).default(2000),
   /** Run on this interval instead of once. */
   INDEXER_INTERVAL_MINUTES: optionalText
     .transform((value) => (value === undefined ? undefined : Number(value)))
