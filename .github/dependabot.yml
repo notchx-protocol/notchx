@@ -40,3 +40,34 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  # The Carbon indexer's crates. The Anchor programs stay on their pinned toolchain: a crate
+  # change there means a redeploy, so they are updated by hand.
+  - package-ecosystem: cargo
+    directory: /apps/chain
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Asia/Jakarta
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore(deps)
+    labels: ['type: deps', 'area: chain']
+    groups:
+      crates:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Asia/Jakarta
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore(deps)
+    labels: ['type: deps', 'area: repo']
