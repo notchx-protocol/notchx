@@ -14,7 +14,7 @@ import {
 import type { Entry, Receipt, Season } from '@notchx/programs';
 import { createSender } from '@notchx/programs/send';
 
-import type { Cited, Trace } from './trace.ts';
+import type { Cited, Trace } from '../run/trace.ts';
 import type { Address, KeyPairSigner } from '@solana/kit';
 
 /** Devnet's genesis hash: the agent plays nowhere else, except a local validator. */

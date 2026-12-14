@@ -6,16 +6,16 @@ import { LEAGUE_ADMIN } from '@notchx/programs';
 import { createSender, signerFromSecret, websocketUrl } from '@notchx/programs/send';
 import { openStore } from '@notchx/store';
 
-import { createAttester } from './attest.ts';
-import { storedLeagueChain } from './chain.ts';
-import { createMemoCommitter } from './commit.ts';
-import { loadEnv } from './env.ts';
-import { runLeague } from './league.ts';
-import { errorFields, log } from './log.ts';
-import { runRating } from './run.ts';
+import { loadEnv } from './config/env.ts';
+import { storedLeagueChain } from './league/chain.ts';
+import { runLeague } from './league/operator.ts';
+import { errorFields, log } from './lib/log.ts';
+import { runRating } from './rating/run.ts';
+import { createAttester } from './solana/attest.ts';
+import { createMemoCommitter } from './solana/commit.ts';
 
-import type { Attester } from './attest.ts';
-import type { Committer } from './commit.ts';
+import type { Attester } from './solana/attest.ts';
+import type { Committer } from './solana/commit.ts';
 
 const env = loadEnv();
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- DATABASE_PATH is validated configuration, not user input.

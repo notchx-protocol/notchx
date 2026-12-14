@@ -5,8 +5,8 @@ import type { Receipt, Season } from '@notchx/programs';
 import { tick } from './tick.ts';
 import { Trace } from './trace.ts';
 
-import type { Check, NotchxApi, RatedToken } from './api.ts';
-import type { AgentChain } from './chain.ts';
+import type { Check, NotchxApi, RatedToken } from '../clients/api.ts';
+import type { AgentChain } from '../clients/chain.ts';
 import type { Address } from '@solana/kit';
 
 const NOW = new Date('2026-12-14T12:00:00Z');

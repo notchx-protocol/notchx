@@ -3,12 +3,12 @@ import { readFile } from 'node:fs/promises';
 import { LEAGUE_ADMIN } from '@notchx/programs';
 import { signerFromSecret, websocketUrl } from '@notchx/programs/send';
 
-import { createNotchxApi } from './api.ts';
-import { assertDevnet, createChain } from './chain.ts';
-import { loadEnv } from './env.ts';
-import { log, saveRecord } from './log.ts';
-import { tick } from './tick.ts';
-import { Trace } from './trace.ts';
+import { createNotchxApi } from './clients/api.ts';
+import { assertDevnet, createChain } from './clients/chain.ts';
+import { loadEnv } from './config/env.ts';
+import { log, saveRecord } from './run/record.ts';
+import { tick } from './run/tick.ts';
+import { Trace } from './run/trace.ts';
 
 import type { KeyPairSigner } from '@solana/kit';
 

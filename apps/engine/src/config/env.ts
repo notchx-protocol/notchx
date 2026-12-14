@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { z } from 'zod';
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
+const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..');
 
 /** Blank values (as in a copied .env.example) count as unset. */
 const optionalText = z

@@ -1,7 +1,7 @@
 import { gradeRank } from '@notchx/grading';
 import type { Grade } from '@notchx/grading';
 
-import type { RatedToken } from './api.ts';
+import type { RatedToken } from '../clients/api.ts';
 
 export interface PickOptions {
   /** The worst grade the agent will call. */

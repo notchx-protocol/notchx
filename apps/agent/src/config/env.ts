@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { GRADES } from '@notchx/grading';
 import { LEAGUE_RULES } from '@notchx/programs';
 
-const APP_ROOT = path.resolve(import.meta.dirname, '..');
+const APP_ROOT = path.resolve(import.meta.dirname, '../..');
 
 /** Blank values (as in a copied .env.example) count as unset. */
 const optionalText = z

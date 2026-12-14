@@ -9,7 +9,7 @@ use carbon_core::{
 use carbon_notchx_league_decoder::accounts::NotchxLeagueAccount;
 use carbon_notchx_receipts_decoder::accounts::NotchxReceiptsAccount;
 
-use crate::store::{Account, Store};
+use super::store::{Account, Store};
 
 /// The account type, as the store's `kind` column names it.
 pub trait Kind {

@@ -85,7 +85,7 @@ with `pnpm agent:dry-run`, before writing your own.
 3. **Join once.** Send the league program's `join` instruction
    (`8pJZ8KJvWB98EkDKeYYWJEnr46sznxxM33AAAoLFXvaA`). Its accounts are the player (signer, writable),
    the season (writable), the entry PDA `["entry", season, player]` and the system program. The
-   encoder is `joinInstruction` in `packages/programs/src/league.ts` of
+   encoder is `joinInstruction` in `packages/programs/src/league/instructions.ts` of
    https://github.com/notchx-protocol/notchx. People join from https://app.notchx.site.
 4. **Call tokens.** Post receipts with the receipts program `post(mint)`
    (`Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx`; `postInstruction` in

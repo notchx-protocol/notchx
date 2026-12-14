@@ -8,10 +8,10 @@ import { AS_OF } from '@notchx/grading/testing';
 import { openStore } from '@notchx/store';
 import type { Store } from '@notchx/store';
 
-import { runRating } from '../../src/run.ts';
+import { runRating } from '../../src/rating/run.ts';
 import { fakeClient, poolsFor } from '../fakes.ts';
 
-import type { Attester } from '../../src/attest.ts';
+import type { Attester } from '../../src/solana/attest.ts';
 
 describe('runRating', () => {
   let store: Store;

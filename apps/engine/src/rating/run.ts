@@ -3,13 +3,14 @@ import type { CoingeckoClient, TokenPrice } from '@notchx/coingecko';
 import { METHODOLOGY_VERSION } from '@notchx/grading';
 import type { PriceQuote, RatingEntry, Store } from '@notchx/store';
 
+import { errorFields, log } from '../lib/log.ts';
+
 import { discoverTokens } from './discover.ts';
 import { gradeToken, NETWORK } from './grade.ts';
-import { errorFields, log } from './log.ts';
 import { buildPayload, memoText } from './payload.ts';
 
-import type { Attester } from './attest.ts';
-import type { Committer } from './commit.ts';
+import type { Attester } from '../solana/attest.ts';
+import type { Committer } from '../solana/commit.ts';
 
 export interface RunOptions {
   readonly client: CoingeckoClient;
