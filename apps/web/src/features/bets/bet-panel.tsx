@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { PrimaryButton } from '@/features/league/notice';
 import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
 import { agentName } from '@/lib/agent-name';
-import { formatSol } from '@/lib/format';
+import { formatSol, shortAddress } from '@/lib/format';
 import {
   betAddress,
   closeBetInstruction,
@@ -180,7 +180,7 @@ function BackAgent({
       </p>
     );
   }
-  let label = `Back ${agentName(picked.player)} with ${formatSol(stake)}`;
+  let label = `Back ${agentName(picked.player)} (${shortAddress(picked.player)}) with ${formatSol(stake)}`;
   if (!isConnected) label = 'Connect a wallet to back';
   if (isBusy) label = 'Waiting for Solana…';
   return (

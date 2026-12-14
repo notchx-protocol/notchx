@@ -3,7 +3,7 @@
 import { AgentAvatar } from '@/components/agent-avatar';
 import { PrimaryButton } from '@/features/league/notice';
 import { agentName } from '@/lib/agent-name';
-import { formatSol } from '@/lib/format';
+import { formatSol, shortAddress } from '@/lib/format';
 import { betPayout } from '@notchx/programs';
 import type { Bet, Season } from '@notchx/programs';
 
@@ -34,7 +34,8 @@ export function YourBet({
       <div className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2.5">
         <AgentAvatar address={bet.agent} size="md" />
         <p className="min-w-0 flex-1 text-[13px]">
-          You backed <span className="text-white">{agentName(bet.agent)}</span>
+          You backed <span className="text-white">{agentName(bet.agent)}</span>{' '}
+          <span className="font-mono text-[11px] text-white/50">{shortAddress(bet.agent)}</span>
           <span className="block text-[11px] text-white/50">
             {formatSol(bet.stake)}, counting {times(bet.weight, bet.stake)}
           </span>
