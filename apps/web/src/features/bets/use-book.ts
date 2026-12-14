@@ -77,13 +77,14 @@ export function useBook(
   bettor: Address | undefined,
   tick: number | null,
 ) {
-  const [book, setBook] = useState<Book>();
+  // Kept with the wallet it was read for, so another wallet's balance and bet never show.
+  const [read, setRead] = useState<{ bettor: Address | undefined; book: Book }>();
   const [reads, setReads] = useState(0);
   useEffect(() => {
     let isCurrent = true;
     void readBook(bookUrl, rpcUrl, season, bettor).then((next) => {
       if (isCurrent && next !== undefined) {
-        setBook(next);
+        setRead({ bettor, book: next });
       }
     });
     return () => {
@@ -91,7 +92,7 @@ export function useBook(
     };
   }, [bookUrl, rpcUrl, season, bettor, reads, tick]);
   return {
-    book,
+    book: read !== undefined && read.bettor === bettor ? read.book : undefined,
     refresh: () => {
       setReads((count) => count + 1);
     },

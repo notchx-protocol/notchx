@@ -10,6 +10,7 @@ import { formatSol } from '@/lib/format';
 import {
   betAddress,
   closeBetInstruction,
+  entryAddress,
   leagueErrorMessage,
   placeBetInstruction,
 } from '@notchx/programs';
@@ -54,7 +55,7 @@ export function BetPanel({
   const router = useRouter();
   const signer = useWalletSigner();
   const { book, refresh } = useBook(bookUrl, rpcUrl, seasonAddress, signer.owner, now);
-  const [picked, setPicked] = useState<Entry>();
+  const [picked, setPicked] = useState<Address>();
   const [amount, setAmount] = useState('0.1');
   const [isBusy, setIsBusy] = useState(false);
   if (season === undefined || book === undefined || now === null) {
@@ -65,7 +66,8 @@ export function BetPanel({
     return index === -1 ? ranking.length : index;
   };
   const entries = book.entries.toSorted((left, right) => place(left) - place(right));
-  const choice = picked ?? entries[0];
+  // Looked up in every read, so the details follow other people's bets.
+  const choice = entries.find((entry) => entry.address === picked) ?? entries[0];
   const stake = parseSol(amount) ?? 0n;
 
   async function send(
@@ -98,7 +100,8 @@ export function BetPanel({
         placeBetInstruction({
           bettor,
           season: seasonAddress,
-          entry: entry.address,
+          // Derived, not taken from the API, so the bet backs the agent the picker shows.
+          entry: await entryAddress(seasonAddress, entry.player),
           bet: await betAddress(seasonAddress, bettor),
           stake,
         }),
@@ -155,7 +158,9 @@ export function BetPanel({
           stake={stake}
           isBusy={isBusy}
           isConnected={signer.owner !== undefined}
-          onPick={setPicked}
+          onPick={(entry) => {
+            setPicked(entry.address);
+          }}
           onAmount={setAmount}
           onBet={(entry) => {
             void placeBet(entry);
