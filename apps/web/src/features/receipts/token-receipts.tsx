@@ -9,6 +9,9 @@ import { changeSince } from './track-record.ts';
 
 import type { PricePoint } from '@/lib/api';
 
+/** Newest receipts listed; a token can be called by any number of wallets. */
+const SHOWN = 50;
+
 /** Everyone who called this token, newest first, with the grade they called it at. */
 export function TokenReceipts({
   receipts,
@@ -27,7 +30,7 @@ export function TokenReceipts({
   } else {
     body = (
       <ul className="mt-4 divide-y divide-white/[0.06] surface-inset px-5">
-        {receipts.map((receipt) => {
+        {receipts.slice(0, SHOWN).map((receipt) => {
           const change = changeSince(receipt.postedAt, prices);
           return (
             <li
@@ -60,6 +63,16 @@ export function TokenReceipts({
         })}
       </ul>
     );
+    if (receipts.length > SHOWN) {
+      body = (
+        <>
+          {body}
+          <p className="mt-2 text-xs text-white/50">
+            The newest {SHOWN} of {receipts.length} receipts.
+          </p>
+        </>
+      );
+    }
   }
   return (
     <section aria-labelledby="receipts-heading" className="mt-12">

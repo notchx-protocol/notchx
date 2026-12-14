@@ -12,6 +12,7 @@ import { changeSince } from './track-record.ts';
 
 /** How long one read of every receipt serves all pages: bursts of views share one RPC call. */
 const FRESH_MS = 5000;
+/** The latest read. `at` is when it finished, and Infinity while it runs, so reads never overlap. */
 const cache: { latest?: { at: number; receipts: Promise<Receipt[] | undefined> } } = {};
 
 async function readAll(): Promise<Receipt[] | undefined> {
@@ -40,9 +41,12 @@ async function readAll(): Promise<Receipt[] | undefined> {
 export async function loadReceipts(
   filter?: { readonly mint: string } | { readonly caller: string },
 ): Promise<Receipt[] | undefined> {
-  const now = Date.now();
-  if (cache.latest === undefined || now - cache.latest.at >= FRESH_MS) {
-    cache.latest = { at: now, receipts: readAll() };
+  if (cache.latest === undefined || Date.now() - cache.latest.at >= FRESH_MS) {
+    const read = { at: Infinity, receipts: readAll() };
+    cache.latest = read;
+    void read.receipts.then(() => {
+      read.at = Date.now();
+    });
   }
   const receipts = await cache.latest.receipts;
   return receipts === undefined || filter === undefined
