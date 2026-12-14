@@ -15,10 +15,10 @@ import {
 import { address, createSolanaRpc } from '@solana/kit';
 
 import type { Grade } from '@notchx/grading';
+import type { Sender, SolanaConnection } from '@notchx/programs/send';
 
 import { errorFields, log } from './log.ts';
 
-import type { Sender, SolanaConnection } from './commit.ts';
 import type { Schema } from '@solana/attestation';
 import type { Address, Base58EncodedBytes, Instruction } from '@solana/kit';
 
