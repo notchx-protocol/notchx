@@ -179,6 +179,27 @@ fn stamps_the_receipt_with_the_grade_and_run_of_the_day() {
     assert_eq!(receipt.posted_at, NOW);
 }
 
+/// The receipt address is public, so anyone can send it lamports first. Anchor's init then takes
+/// the CreateAccountAllowPrefund path (SIMD-0312, active on devnet and mainnet), so Alice still
+/// posts and the stray lamports stay in her receipt.
+#[test]
+fn posts_even_when_someone_prefunds_the_receipt_address() {
+    let mut env = setup();
+    let alice = env.alice.insecure_clone();
+    let receipt = receipt_address(&env, &alice.pubkey());
+    let prefund = env.svm.minimum_balance_for_rent_exemption(0);
+    env.svm.airdrop(&receipt, prefund).unwrap();
+
+    assert_eq!(post(&mut env, &alice).unwrap().grade, rank("CCC"));
+    let account = env.svm.get_account(&receipt).unwrap();
+    assert_eq!(account.owner, notchx_receipts::id());
+    assert_eq!(
+        account.lamports,
+        env.svm
+            .minimum_balance_for_rent_exemption(account.data.len())
+    );
+}
+
 #[test]
 fn keeps_one_receipt_per_wallet_and_token_for_good() {
     let mut env = setup();
