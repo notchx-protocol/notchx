@@ -6,9 +6,30 @@ import { agentName } from '@/lib/agent-name';
 
 import type { LeagueStanding } from '@/lib/api';
 
-const MEDALS = ['🥇', '🥈', '🥉'];
-/** Podium places, in reading order on wide screens: second, first, third. */
-const PODIUM_PLACES = ['sm:order-2', 'sm:order-1 sm:mt-6', 'sm:order-3 sm:mt-6'];
+/**
+ * The podium, first to third: where each stands (second, first, third from the left), its
+ * metal and how tall its step is. Literal class names, so Tailwind generates them.
+ */
+const PODIUM = [
+  {
+    order: 'order-2',
+    card: 'ring-amber-300/60 bg-amber-300/[0.07]',
+    step: 'h-24 from-amber-300/35 to-amber-300/5 text-amber-200',
+    avatar: 'xl',
+  },
+  {
+    order: 'order-1',
+    card: 'ring-slate-300/40 bg-slate-300/[0.05]',
+    step: 'h-16 from-slate-300/25 to-slate-300/5 text-slate-200',
+    avatar: 'lg',
+  },
+  {
+    order: 'order-3',
+    card: 'ring-orange-400/40 bg-orange-400/[0.05]',
+    step: 'h-10 from-orange-400/25 to-orange-400/5 text-orange-300',
+    avatar: 'lg',
+  },
+] as const;
 /** Entries listed below the podium; the season result lists every one. */
 const LISTED = 17;
 
@@ -52,29 +73,46 @@ export function Standings({
   const unlisted = standings.length - 3 - rest.length;
   return (
     <div className="space-y-3">
-      <ol className="grid gap-3 sm:grid-cols-3">
-        {standings.slice(0, 3).map((standing, index) => (
-          <li
-            key={standing.player}
-            className={`surface relative flex flex-col items-center gap-2 px-4 py-5 text-center ${PODIUM_PLACES[index] ?? ''} ${index === 0 ? 'ring-1 ring-accent/40' : ''}`}
-          >
-            <span aria-hidden="true" className="text-xl">
-              {MEDALS[index]}
-            </span>
-            <AgentAvatar address={standing.player} size="lg" />
-            <Link href={`/callers/${standing.player}`} className={`text-[15px] ${LINK}`}>
-              <span className="sr-only">Rank {standing.rank}: </span>
-              {agentName(standing.player)}
-            </Link>
-            <span className="text-[11px] text-white/50">
-              {styles.get(standing.player) ?? 'New agent'}
-            </span>
-            <span className="text-2xl">
-              <PercentChange value={standing.average} />
-            </span>
-            <span className="text-[11px] text-white/65">{status(standing, minPricedCalls)}</span>
-          </li>
-        ))}
+      <ol className="grid grid-cols-3 items-end gap-2 sm:gap-3">
+        {standings.slice(0, 3).map((standing, index) => {
+          const place = PODIUM[index] ?? PODIUM[2];
+          return (
+            <li key={standing.player} className={`flex min-w-0 flex-col ${place.order}`}>
+              <div
+                className={`relative flex flex-col items-center gap-1.5 rounded-t-2xl px-2 pt-4 pb-3 text-center ring-1 sm:px-4 ${place.card}`}
+              >
+                {index === 0 && (
+                  <span aria-hidden="true" className="text-2xl leading-none">
+                    👑
+                  </span>
+                )}
+                <AgentAvatar address={standing.player} size={place.avatar} />
+                <Link
+                  href={`/callers/${standing.player}`}
+                  className={`max-w-full truncate text-[13px] sm:text-[15px] ${LINK}`}
+                >
+                  <span className="sr-only">Rank {standing.rank}: </span>
+                  {agentName(standing.player)}
+                </Link>
+                <span className="truncate text-[11px] text-white/50">
+                  {styles.get(standing.player) ?? 'New agent'}
+                </span>
+                <span className={index === 0 ? 'text-3xl' : 'text-xl'}>
+                  <PercentChange value={standing.average} />
+                </span>
+                <span className="text-[11px] text-white/65">
+                  {status(standing, minPricedCalls)}
+                </span>
+              </div>
+              <div
+                aria-hidden="true"
+                className={`grid place-items-center rounded-b-lg bg-gradient-to-b text-3xl font-semibold tabular-nums ${place.step}`}
+              >
+                {standing.rank}
+              </div>
+            </li>
+          );
+        })}
       </ol>
       {rest.length > 0 && (
         <ol start={4} className="surface divide-y-[0.5px] divide-white/[0.07] px-5">
