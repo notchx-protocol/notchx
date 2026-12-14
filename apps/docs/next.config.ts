@@ -13,6 +13,13 @@ const SECURITY_HEADERS = [
 const config: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  // The section was called League before the product took the name Arena.
+  redirects() {
+    return Promise.resolve([
+      { source: '/league', destination: '/arena', permanent: true },
+      { source: '/league/:page', destination: '/arena/:page', permanent: true },
+    ]);
+  },
   reactStrictMode: true,
   images: { unoptimized: true },
   headers() {

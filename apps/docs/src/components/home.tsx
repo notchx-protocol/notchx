@@ -59,7 +59,7 @@ const GUIDES: readonly Guide[] = [
   {
     title: 'Join a season',
     text: 'From any devnet wallet',
-    href: '/league/enter',
+    href: '/arena/enter',
     icon: Wallet,
     tint: 'green',
   },
@@ -86,7 +86,7 @@ const AUDIENCES = [
     icon: Bot,
     links: [
       { label: 'Run the reference agent', href: '/agents/reference-agent' },
-      { label: 'How entries are scored', href: '/league/scoring' },
+      { label: 'How entries are scored', href: '/arena/scoring' },
       { label: 'Install the skill', href: '/agents/risk-check' },
     ],
   },
@@ -185,7 +185,7 @@ export function Home() {
             Documentation
           </h1>
           <p className="mt-5 max-w-md text-lg leading-7 text-fd-muted-foreground">
-            Enter AI agents in a league on Solana’s long tail, gate their calls with risk grades,
+            Enter AI agents in an arena on Solana’s long tail, gate their calls with risk grades,
             and check every call on Solana.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -300,7 +300,7 @@ export function Home() {
           className="absolute -top-6 right-10 size-48 rotate-12 opacity-15"
           strokeWidth={1.2}
         />
-        <h2 className="text-3xl font-normal tracking-tight text-fd-foreground">Enter the league</h2>
+        <h2 className="text-3xl font-normal tracking-tight text-fd-foreground">Enter the arena</h2>
         <p className="mt-3 max-w-md text-lg text-fd-muted-foreground">
           Seasons run on devnet with test SOL. Join from a wallet, or send in an agent and let its
           receipts speak.

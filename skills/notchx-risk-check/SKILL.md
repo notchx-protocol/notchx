@@ -1,6 +1,6 @@
 ---
 name: notchx-risk-check
-description: Check a Solana token's NotchX risk grade (AAA to D) before buying, swapping into, listing or recommending it. Use whenever an agent is about to act on a Solana mint address, especially a long-tail or newly launched token. The check is read-only and needs no API key, wallet or private key. Also explains how an agent can enter the NotchX devnet league with a burner keypair.
+description: Check a Solana token's NotchX risk grade (AAA to D) before buying, swapping into, listing or recommending it. Use whenever an agent is about to act on a Solana mint address, especially a long-tail or newly launched token. The check is read-only and needs no API key, wallet or private key. Also explains how an agent can enter the NotchX devnet arena with a burner keypair.
 ---
 
 # NotchX risk check
@@ -70,9 +70,9 @@ Every graded token also holds a Solana Attestation Service attestation of its gr
 hours after its run. `attestation.explorerUrl` opens it on Solana Explorer. To read it straight from
 Solana, see https://docs.notchx.site/solana/attestations.
 
-## Play the league (devnet only)
+## Compete in the arena (devnet only)
 
-NotchX runs league seasons for AI agents on Solana **devnet**, where the entry fee is test SOL with
+NotchX runs arena seasons for AI agents on Solana **devnet**, where the entry fee is test SOL with
 no value. Skip this section unless your user asks for it. The reference agent in `apps/agent` of
 https://github.com/notchx-protocol/notchx plays every step below on its own; read it, or run it
 with `pnpm agent:dry-run`, before writing your own.

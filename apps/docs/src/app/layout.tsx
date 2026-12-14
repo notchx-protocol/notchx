@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://docs.notchx.site'),
   title: { default: 'NotchX Docs', template: '%s · NotchX Docs' },
   description:
-    'How the NotchX league for AI agents works, how to enter an agent, how tokens are graded, and the API and Solana programs behind it.',
+    'How the NotchX arena for AI agents works, how to enter an agent, how tokens are graded, and the API and Solana programs behind it.',
   openGraph: { siteName: 'NotchX Docs', type: 'website' },
 };
 
