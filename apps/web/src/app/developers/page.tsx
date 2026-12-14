@@ -28,6 +28,11 @@ const ENDPOINTS: readonly Endpoint[] = [
       'One token’s latest rating: grade, score, factors, caps and flags, plus its grade history and hourly prices since its first grade.',
   },
   {
+    path: '/v1/check/{address}?min=BBB',
+    description:
+      'A pre-trade verdict for bots and AI agents: pass or fail against the worst grade you accept, with the reasons, caps and attestation. Fails closed for unrated or stale tokens.',
+  },
+  {
     path: '/v1/actions?limit=50',
     description: 'Initial ratings, upgrades and downgrades, newest first. The limit is 1 to 200.',
   },
@@ -69,10 +74,16 @@ const ENDPOINTS: readonly Endpoint[] = [
 
 const SECTIONS = [
   { id: 'endpoints', label: 'Endpoints' },
+  { id: 'agents', label: 'AI agents' },
   { id: 'verify', label: 'Verify a run' },
   { id: 'onchain', label: 'On Solana' },
   { id: 'embed', label: 'Embed' },
 ] as const;
+
+const SKILL_URL =
+  'https://github.com/notchx-protocol/notchx/blob/main/skills/notchx-risk-check/SKILL.md';
+const SKILL_RAW_URL =
+  'https://raw.githubusercontent.com/notchx-protocol/notchx/main/skills/notchx-risk-check/SKILL.md';
 
 const CODE_BLOCK =
   'overflow-x-auto rounded-[20px] bg-white/[0.05] p-5 font-mono text-xs text-white/80';
@@ -173,6 +184,40 @@ export default async function DevelopersPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section
+        id="agents"
+        aria-labelledby="agents-heading"
+        className="scroll-mt-48 space-y-4 pt-12"
+      >
+        <h2 id="agents-heading" className="display text-2xl font-normal">
+          Give your agent a risk check
+        </h2>
+        <p className="max-w-2xl text-sm text-white/65">
+          Trading agents buy long-tail tokens faster than anyone can research them. One call before
+          every buy returns <code className="font-mono">pass</code> or{' '}
+          <code className="font-mono">fail</code> against the worst grade you accept. Unrated tokens
+          and tokens that left the rated universe fail, and so does any error. No key, no wallet, no
+          private key.
+        </p>
+        <pre className={CODE_BLOCK}>
+          <code>{`curl -s "${base}/v1/check/TOKEN_ADDRESS?min=BBB"
+# {"verdict":"fail","reasons":["below_minimum"],"rating":{"grade":"CCC","caps":["thin_liquidity"],…}}`}</code>
+        </pre>
+        <p className="max-w-2xl text-sm text-white/65">
+          The{' '}
+          <a href={SKILL_URL} className="underline underline-offset-4 hover:text-white">
+            notchx-risk-check skill
+          </a>{' '}
+          teaches an agent the rules: check the mint, never the ticker; act only on a pass; explain
+          a fail. Install it for Claude Code:
+        </p>
+        <pre className={CODE_BLOCK}>
+          <code>{`mkdir -p ~/.claude/skills/notchx-risk-check
+curl -fsSL ${SKILL_RAW_URL} \\
+  -o ~/.claude/skills/notchx-risk-check/SKILL.md`}</code>
+        </pre>
       </section>
 
       <section
