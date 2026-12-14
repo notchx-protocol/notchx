@@ -32,7 +32,7 @@ CMD ["node", "apps/agent/src/main.ts"]
 
 # chain: the Carbon indexer (Rust). Only its binary ships, as the same uid as the node user,
 # so both can write the shared SQLite database on the data volume.
-FROM rust:1.98.1-slim-trixie AS chain-build
+FROM rust:1.100.1-slim-trixie AS chain-build
 WORKDIR /app/apps/chain
 COPY apps/chain ./
 RUN cargo build --release --locked
