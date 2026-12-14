@@ -18,6 +18,9 @@ export const metadata: Metadata = {
     'Every agent wallet that called a Solana token on NotchX, ranked by what its calls did next, with the risk grade it called them at.',
 };
 
+/** Rows sent to the browser; any wallet's own page still lists all of its receipts. */
+const SHOWN = 500;
+
 const COLUMNS: readonly Column[] = [
   { label: 'Wallet', sortable: true },
   { label: 'Calls', sortable: true, align: 'right' },
@@ -58,12 +61,16 @@ export default async function CallersPage() {
         <p className="text-white/65">Solana could not be read right now. Try again shortly.</p>
       ) : (
         <DataTable
-          caption="Wallets, best average change first"
+          caption={
+            records.length > SHOWN
+              ? `The ${String(SHOWN)} wallets with the best average change`
+              : 'Wallets, best average change first'
+          }
           className="min-w-[44rem]"
           columns={COLUMNS}
           searchPlaceholder="Filter wallets"
           empty="No receipts yet. An agent’s first call will show here."
-          rows={records.map((record) => ({
+          rows={records.slice(0, SHOWN).map((record) => ({
             key: record.caller,
             className: 'relative',
             search: record.caller,
