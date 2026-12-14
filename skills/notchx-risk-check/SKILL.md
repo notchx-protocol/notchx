@@ -68,7 +68,7 @@ The response:
 
 Every graded token also holds a Solana Attestation Service attestation of its grade, valid for three
 hours after its run. `attestation.explorerUrl` opens it on Solana Explorer. To read it straight from
-Solana, see "Read a grade on Solana" at https://app.notchx.site/developers.
+Solana, see https://docs.notchx.site/solana/attestations.
 
 ## Play the league (devnet only)
 
