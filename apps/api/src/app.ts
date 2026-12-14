@@ -6,8 +6,7 @@ import { gradeRank } from '@notchx/grading';
 import { buildTrackRecord } from '@notchx/store';
 import type { Store } from '@notchx/store';
 
-import { gradeBadge } from './badge.ts';
-import { actionsFeed } from './feed.ts';
+import { methodology } from './content/methodology.ts';
 import { publicCache } from './http/cache.ts';
 import { META } from './http/meta.ts';
 import {
@@ -18,9 +17,10 @@ import {
   runsSchema,
 } from './http/parameters.ts';
 import { leagueRoutes } from './league.ts';
-import { methodology } from './methodology.ts';
 import { attestationOf, SAS_PROGRAM } from './presenters/attestation.ts';
 import { runSummary } from './presenters/run.ts';
+import { gradeBadge } from './renderers/badge.ts';
+import { actionsFeed } from './renderers/feed.ts';
 
 /** Enough rating history for a token page chart: three weeks of hourly runs. */
 const HISTORY_LIMIT = 500;
