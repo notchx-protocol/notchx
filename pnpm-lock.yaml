@@ -93,6 +93,9 @@ importers:
       '@notchx/grading':
         specifier: workspace:*
         version: link:../../packages/grading
+      '@notchx/programs':
+        specifier: workspace:*
+        version: link:../../packages/programs
       '@notchx/store':
         specifier: workspace:*
         version: link:../../packages/store
