@@ -28,6 +28,7 @@
     "api": "pnpm --filter @notchx/api start",
     "web": "pnpm --filter @notchx/web start",
     "landing": "pnpm --filter @notchx/landing start",
+    "docs": "pnpm --filter @notchx/docs dev",
     "agent": "pnpm --filter @notchx/agent start",
     "agent:dry-run": "pnpm --filter @notchx/agent dry-run"
   },
