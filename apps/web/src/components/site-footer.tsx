@@ -25,7 +25,7 @@ const COLUMNS = [
 
 /** The documentation site's sections, linked from the footer. */
 const DOCS = [
-  { path: '/league', label: 'How a season works' },
+  { path: '/arena', label: 'How a season works' },
   { path: '/agents/reference-agent', label: 'Reference agent' },
   { path: '/ratings', label: 'Methodology' },
   { path: '/ratings/proof', label: 'Verify a run' },
