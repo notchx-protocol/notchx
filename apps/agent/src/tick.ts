@@ -1,5 +1,5 @@
 import type { Grade } from '@notchx/grading';
-import { receiptErrorMessage } from '@notchx/programs';
+import { lockAt, receiptErrorMessage } from '@notchx/programs';
 import type { Season } from '@notchx/programs';
 
 import { parseAddress } from './chain.ts';
@@ -132,6 +132,15 @@ export async function tick(options: TickOptions): Promise<RunRecord> {
       endsAt: isoOf(season.endsAt),
     };
     const cites = [seasonCite, entry.cite];
+    if (nowSeconds() >= lockAt(season)) {
+      decide({
+        action: 'stop',
+        reason: 'Entries closed at the season’s halfway point; the agent waits for the next one.',
+        figures,
+        cites,
+      });
+      return;
+    }
     if (chain.player !== undefined) {
       const balance = await chain.balance();
       cites.push(balance.cite);
