@@ -7,3 +7,22 @@ packages:
 peerDependencyRules:
   allowedVersions:
     eslint-plugin-jsx-a11y>eslint: '10'
+    # @solana/web3.js's codecs declare TypeScript 5 for their types; they type-check under 6.
+    '@solana/codecs-core>typescript': '6'
+    '@solana/codecs-numbers>typescript': '6'
+    '@solana/errors>typescript': '6'
+    # bs58 4 (from web3.js) has the same encode/decode as the 6 the adapter asks for.
+    '@solana/wallet-standard-wallet-adapter-base>bs58': '4'
+    # ws 7 loads utf-8-validate only as an optional speed-up, and falls back when it is absent.
+    ws>utf-8-validate: '6'
+
+# Native speed-ups for ws; their install scripts stay off and ws runs without them.
+ignoredBuiltDependencies:
+  - bufferutil
+  - utf-8-validate
+
+# @solana/web3.js (the wallet adapter's peer) still asks for jayson 4, whose uuid and stream-json
+# have open advisories; jayson 5 drops both and keeps the browser client web3.js imports.
+# Remove once web3.js depends on jayson 5.
+overrides:
+  '@solana/web3.js>jayson': ^5.1.0
