@@ -9,7 +9,7 @@ import { openStore } from '@notchx/store';
 import { createAttester } from './attest.ts';
 import { createMemoCommitter } from './commit.ts';
 import { loadEnv } from './env.ts';
-import { createLeagueChain, runLeague } from './league.ts';
+import { runLeague, storedLeagueChain } from './league.ts';
 import { errorFields, log } from './log.ts';
 import { runIndexer } from './run.ts';
 
@@ -45,7 +45,7 @@ if (env.WALLET_PK === undefined) {
   if (seasonHours !== undefined && signer.address !== LEAGUE_ADMIN) {
     log('warn', 'The league is off: WALLET_PK is not the league admin');
   } else if (seasonHours !== undefined) {
-    const chain = createLeagueChain(env.SOLANA_RPC_URL);
+    const chain = storedLeagueChain(store);
     const config = {
       seasonHours,
       entryFee: BigInt(Math.round(env.LEAGUE_ENTRY_FEE_SOL * 1e9)),

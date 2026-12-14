@@ -1,44 +1,36 @@
 import { createHash } from 'node:crypto';
 
-import { createSolanaRpc } from '@solana/kit';
-
 import {
-  accountBytes,
   cancelInstruction,
   configAddress,
   createSeasonInstruction,
+  decodeAccounts,
   decodeEntry,
   decodeReceipt,
   decodeSeason,
-  ENTRY_SEASON_OFFSET,
-  ENTRY_SIZE,
   entryAddress,
   initConfigInstruction,
-  LEAGUE_PROGRAM,
   LEAGUE_TREASURY,
-  RECEIPT_PROGRAM,
-  RECEIPT_SIZE,
   scoreSeason,
-  SEASON_SIZE,
   seasonAddress,
   SETTLE_WINDOW_SECONDS,
   settleInstruction,
 } from '@notchx/programs';
 import type { Entry, LeaguePrice, Receipt, Season } from '@notchx/programs';
 import type { Sender } from '@notchx/programs/send';
-import type { LeagueSeasonRecord, Store } from '@notchx/store';
+import type { ChainAccountKind, LeagueSeasonRecord, Store } from '@notchx/store';
 
 import { errorFields, log } from './log.ts';
 
-import type { Address, Base58EncodedBytes } from '@solana/kit';
+import type { Address } from '@solana/kit';
 
 /** What the league needs from Solana: its accounts and every receipt. */
 export interface LeagueChain {
   /** Whether the arena's config exists. */
-  hasConfig(): Promise<boolean>;
-  seasons(): Promise<Season[]>;
-  entries(season: Address): Promise<Entry[]>;
-  receipts(): Promise<Receipt[]>;
+  hasConfig(): boolean;
+  seasons(): Season[];
+  entries(season: Address): Entry[];
+  receipts(): Receipt[];
 }
 
 export interface LeagueConfig {
@@ -66,54 +58,29 @@ export interface LeagueSummary {
   readonly opened: number | null;
 }
 
-export function createLeagueChain(rpcUrl: string): LeagueChain {
-  type AccountFilter =
-    | { readonly dataSize: bigint }
-    | {
-        readonly memcmp: {
-          readonly offset: bigint;
-          readonly bytes: Base58EncodedBytes;
-          readonly encoding: 'base58';
-        };
-      };
-  const rpc = createSolanaRpc(rpcUrl);
-  async function read<T>(
-    program: Address,
-    filters: readonly AccountFilter[],
+/** Older than this, the chain index is stale: apps/chain snapshots every 5 minutes. */
+const CHAIN_MAX_AGE_MS = 15 * 60_000;
+
+/**
+ * The league's view of Solana, from the program accounts apps/chain indexes with Carbon. Every
+ * read fails while the index is stale, so the league never acts on an incomplete view.
+ */
+export function storedLeagueChain(store: Store, now: () => number = Date.now): LeagueChain {
+  function accounts<T>(
+    kind: ChainAccountKind,
     decode: (address: Address, data: Uint8Array) => T | undefined,
-  ): Promise<T[]> {
-    const accounts = await rpc.getProgramAccounts(program, { encoding: 'base64', filters }).send();
-    return accounts.flatMap(
-      ({ pubkey, account }) => decode(pubkey, accountBytes(account.data[0])) ?? [],
-    );
+  ): T[] {
+    const syncedAt = store.chainSyncedAt();
+    if (syncedAt === undefined || now() - syncedAt > CHAIN_MAX_AGE_MS) {
+      throw new Error('The chain index is stale: is apps/chain running?');
+    }
+    return decodeAccounts(store.chainAccounts(kind), decode);
   }
   return {
-    hasConfig: async () => {
-      const { value } = await rpc
-        .getAccountInfo(await configAddress(), {
-          encoding: 'base64',
-          dataSlice: { offset: 0, length: 0 },
-        })
-        .send();
-      return value !== null;
-    },
-    seasons: () => read(LEAGUE_PROGRAM, [{ dataSize: BigInt(SEASON_SIZE) }], decodeSeason),
-    entries: (season) =>
-      read(
-        LEAGUE_PROGRAM,
-        [
-          { dataSize: BigInt(ENTRY_SIZE) },
-          {
-            memcmp: {
-              offset: BigInt(ENTRY_SEASON_OFFSET),
-              bytes: season,
-              encoding: 'base58',
-            },
-          },
-        ],
-        decodeEntry,
-      ),
-    receipts: () => read(RECEIPT_PROGRAM, [{ dataSize: BigInt(RECEIPT_SIZE) }], decodeReceipt),
+    hasConfig: () => accounts('config', (address) => address).length > 0,
+    seasons: () => accounts('season', decodeSeason),
+    entries: (season) => accounts('entry', decodeEntry).filter((entry) => entry.season === season),
+    receipts: () => accounts('receipt', decodeReceipt),
   };
 }
 
@@ -168,7 +135,7 @@ async function updateSeason(
   season: Season,
   context: { now: number; receipts: readonly Receipt[]; prices: Map<string, LeaguePrice[]> },
 ): Promise<'settled' | 'cancelled' | 'scored'> {
-  const entries = await options.chain.entries(season.address);
+  const entries = options.chain.entries(season.address);
   const result = scoreSeason({
     season: {
       id: season.id,
@@ -250,7 +217,7 @@ async function forgetOtherPrograms(store: Store): Promise<void> {
 
 /** Creates the arena's config the first time; false while it does not exist. */
 async function isConfigured(options: LeagueOptions): Promise<boolean> {
-  if (await options.chain.hasConfig()) {
+  if (options.chain.hasConfig()) {
     return true;
   }
   try {
@@ -308,10 +275,8 @@ export async function runLeague(options: LeagueOptions): Promise<LeagueSummary> 
   if (!(await isConfigured(options))) {
     return { scored: 0, settled: [], cancelled: [], opened: null };
   }
-  const [seasons, receipts] = await Promise.all([
-    options.chain.seasons(),
-    options.chain.receipts(),
-  ]);
+  const seasons = options.chain.seasons();
+  const receipts = options.chain.receipts();
   const context = { now, receipts, prices: pricesByMint(options.store) };
   const settled: number[] = [];
   const cancelled: number[] = [];
@@ -322,7 +287,7 @@ export async function runLeague(options: LeagueOptions): Promise<LeagueSummary> 
       options.store.saveLeagueSeason({ ...stored, ...stateOf(season) });
       continue;
     }
-    // ponytail: one season at a time keeps RPC calls low; seasons never overlap today.
+    // ponytail: one season at a time; seasons never overlap today.
     // eslint-disable-next-line no-await-in-loop -- see above.
     const outcome = await updateSeason(options, season, context);
     if (outcome === 'settled') settled.push(season.id);
