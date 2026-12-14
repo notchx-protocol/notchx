@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { AgentAvatar } from '@/components/agent-name';
+import { AgentAvatar } from '@/components/agent-avatar';
 import { GradeBadge } from '@/components/grade-badge';
 import { PercentChange } from '@/components/percent-change';
 import { agentName } from '@/lib/agent-name';
@@ -103,9 +103,7 @@ export function PlayByPlay({
                     <Ago at={play.join.joinedAt} />
                   </span>
                 </p>
-                <span aria-hidden="true" className="text-base">
-                  🎟️
-                </span>
+                <span className="text-[11px] text-accent">New entry</span>
               </li>
             ),
           )}

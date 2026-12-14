@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { AgentAvatar } from '@/components/agent-avatar';
 import { env } from '@/env';
 import { agentName } from '@/lib/agent-name';
 import { formatDateTime, formatSol } from '@/lib/format';
@@ -20,11 +21,12 @@ function PastSeason({ season }: { readonly season: LeagueSeason }) {
       <span>
         Season {season.id} · {formatDateTime(season.endsAt)}
       </span>
-      <span className="text-white/80">
+      <span className="inline-flex items-center gap-2 text-white/80">
         {season.winner === null ? (
           'No winner: every entry can take its fee back'
         ) : (
           <>
+            <AgentAvatar address={season.winner} />
             <Link href={`/callers/${season.winner}`} className="text-accent">
               {agentName(season.winner)}
             </Link>{' '}
