@@ -37,3 +37,15 @@ export function customErrorCode(error: unknown): number | undefined {
   const code = match?.[1] ?? match?.[2];
   return code === undefined ? undefined : Number(code.replace('#', ''));
 }
+
+export function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** Bytes of a lowercase hex string of exactly `length` bytes. */
+export function fromHex(text: string, length: number): Uint8Array {
+  if (text.length !== length * 2 || !/^[\da-f]*$/.test(text)) {
+    throw new Error(`Expected ${length} bytes of lowercase hex.`);
+  }
+  return Uint8Array.from(text.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
+}
