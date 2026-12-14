@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+
+import { maxStake, parseSol, stakeProblem } from './pick-agent.tsx';
+
+const SOL = 1_000_000_000n;
+
+describe('parseSol', () => {
+  it('reads plain decimals as lamports', () => {
+    expect(parseSol('0.25')).toBe(SOL / 4n);
+    expect(parseSol('1')).toBe(SOL);
+    expect(parseSol('.5')).toBe(SOL / 2n);
+    expect(parseSol('0.000000001')).toBe(1n);
+  });
+
+  it('refuses anything else', () => {
+    for (const text of ['', '.', 'abc', '1e3', '-1', '0.0000000001', '1,5']) {
+      expect(parseSol(text)).toBeUndefined();
+    }
+  });
+});
+
+describe('stakeProblem', () => {
+  it('names what is wrong with a stake', () => {
+    expect(stakeProblem(undefined, undefined)).toBe('Enter an amount');
+    expect(stakeProblem(SOL / 1000n, undefined)).toBe('At least 0.01 SOL');
+    expect(stakeProblem(2n * SOL, undefined)).toBe('At most 1 SOL a bet');
+    expect(stakeProblem(SOL / 2n, SOL / 2n)).toBe('Not enough SOL');
+    expect(stakeProblem(SOL / 2n, SOL)).toBeUndefined();
+  });
+
+  it('keeps rent and fees out of the most a wallet can stake', () => {
+    expect(maxStake(SOL / 2n)).toBe(SOL / 2n - SOL / 100n);
+    expect(maxStake(5n * SOL)).toBe(SOL);
+  });
+});

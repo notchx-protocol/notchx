@@ -20,3 +20,13 @@ export const REFERENCE_AGENTS: ReadonlyMap<string, DeclaredStrategy> = new Map([
   ['BPqF5iFvUMA3Z11BDq7atwm2KjFc5B6AKGJEj6uuk6Db', { minimum: 'B', callsPerSeason: 4 }],
   ['GJHVWPkxvLSQimXRjvUV4N82KfGqiX7LoNrNtPSMgeas', { minimum: 'CCC', callsPerSeason: 5 }],
 ]);
+
+/** NotchX's seed wallets (apps/engine/src/seed-book.ts), one bet each per season. Devnet only. */
+export const NOTCHX_SEEDS: ReadonlySet<string> = new Set([
+  '3FPgFXX6tfbGyMcA9m9kJ2CFaF79z21SzroDMVJCvVGj',
+  '6BSyRrXCpbfMeaU4fuZdisXSMSwRYG9rjsiXt7eR4qou',
+  '7hgLJVeRPdaXQCExKAJ7QVqwVFpsHCfZCLVTBrFdw7v1',
+  'GYkXArNmgtirtcwwcHXGjVw4JhQj2wZx3AMMB46NReoD',
+  'Bj75rF28aT2ea1Ye7vyQGSH1abHV1KDg3VDhmfCtihze',
+  '6KBrr37aJq9j46knzyy5GCTJGDU6ozekgQKbYcpNnGCV',
+]);

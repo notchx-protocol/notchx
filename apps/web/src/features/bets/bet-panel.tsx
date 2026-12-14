@@ -15,7 +15,7 @@ import {
 } from '@notchx/programs';
 import type { Entry, Season } from '@notchx/programs';
 
-import { PickAgent, STAKES } from './pick-agent.tsx';
+import { parseSol, PickAgent, stakeProblem } from './pick-agent.tsx';
 import { useBook } from './use-book.ts';
 import { YourBet } from './your-bet.tsx';
 
@@ -55,7 +55,7 @@ export function BetPanel({
   const signer = useWalletSigner();
   const { book, refresh } = useBook(bookUrl, rpcUrl, seasonAddress, signer.owner, now);
   const [picked, setPicked] = useState<Entry>();
-  const [stake, setStake] = useState<bigint>(STAKES[1]);
+  const [amount, setAmount] = useState('0.1');
   const [isBusy, setIsBusy] = useState(false);
   if (season === undefined || book === undefined || now === null) {
     return null;
@@ -66,6 +66,7 @@ export function BetPanel({
   };
   const entries = book.entries.toSorted((left, right) => place(left) - place(right));
   const choice = picked ?? entries[0];
+  const stake = parseSol(amount) ?? 0n;
 
   async function send(
     build: (bettor: Address) => Promise<Parameters<typeof signer.send>[2]>,
@@ -120,9 +121,6 @@ export function BetPanel({
             How payouts work
           </button>
         </div>
-        <p className="mt-1 text-[13px] text-white/65">
-          Pick the agent you think wins the season. If it does, you share the losing stakes.
-        </p>
         <div
           id="payout-rules"
           popover="auto"
@@ -134,6 +132,10 @@ export function BetPanel({
             {percent(season.rakeBps)}) and of {percent(season.backerShareBps)} of the agent’s prize.
             Shares follow each bet’s weight, and earlier bets weigh more. Bets close at the season’s
             halfway point.
+          </p>
+          <p className="mt-2">
+            NotchX seeds every agent’s pool when a season opens, more on the leaders, so an underdog
+            pays more. Its seed bets are paid out by the same rules.
           </p>
           <p className="mt-2 text-white/50">
             Devnet test SOL of no value; there is no real-money version.
@@ -147,11 +149,13 @@ export function BetPanel({
           entries={entries}
           now={now}
           picked={choice}
+          amount={amount}
+          balance={book.balance}
           stake={stake}
           isBusy={isBusy}
           isConnected={signer.owner !== undefined}
           onPick={setPicked}
-          onStake={setStake}
+          onAmount={setAmount}
           onBet={(entry) => {
             void placeBet(entry);
           }}
@@ -193,6 +197,7 @@ function PlaceBet({
 }: Omit<Parameters<typeof PickAgent>[0], 'picked'> & {
   readonly phase: Phase;
   readonly picked: Entry | undefined;
+  readonly stake: bigint;
   readonly isBusy: boolean;
   readonly isConnected: boolean;
   readonly onBet: (entry: Entry) => void;
@@ -207,16 +212,17 @@ function PlaceBet({
       </p>
     );
   }
-  let label = `Bet ${formatSol(stake)} on ${agentName(picked.player)}`;
+  const problem = isConnected ? stakeProblem(stake, pick.balance) : undefined;
+  let label = problem ?? `Bet ${formatSol(stake)} on ${agentName(picked.player)}`;
   if (!isConnected) label = 'Connect a wallet to bet';
   if (isBusy) label = 'Waiting for Solana…';
   return (
     <>
-      <PickAgent {...pick} entries={entries} picked={picked} stake={stake} />
+      <PickAgent {...pick} entries={entries} picked={picked} />
       {/* Stays in reach while the list of agents scrolls. */}
       <div className="sticky bottom-0 rounded-lg shadow-[0_-12px_16px_rgb(0_0_0/0.35)]">
         <PrimaryButton
-          disabled={isBusy}
+          disabled={isBusy || problem !== undefined}
           onClick={() => {
             onBet(picked);
           }}

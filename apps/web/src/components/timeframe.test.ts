@@ -18,5 +18,7 @@ describe('inTimeframe', () => {
       ),
     ).toHaveLength(3);
     expect(inTimeframe([], '24h')).toStrictEqual([]);
+    const hours = [0, 1, 2, 3, 4, 5, 6, 7].map((hour) => ({ t: hour * HOUR }));
+    expect(inTimeframe(hours, '6h').map(({ t }) => t / HOUR)).toStrictEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 });
