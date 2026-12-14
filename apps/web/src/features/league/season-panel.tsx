@@ -48,6 +48,11 @@ export interface SeasonPanelProperties {
   readonly ranking: readonly string[];
 }
 
+function betsLine(staked: bigint, bets: number): string {
+  if (bets === 0) return 'no bets yet';
+  return `${formatSol(staked)} in ${String(bets)} ${bets === 1 ? 'bet' : 'bets'}`;
+}
+
 /** The season at a glance, backing an agent, and the refund for a wallet that joined. */
 export function SeasonPanel(season: SeasonPanelProperties) {
   const router = useRouter();
@@ -107,8 +112,7 @@ export function SeasonPanel(season: SeasonPanelProperties) {
         </p>
         <p className="mt-2 text-[13px] text-white/65">
           in the pot
-          {live.season !== undefined &&
-            ` · ${formatSol(live.season.staked)} backed in ${String(live.season.bets)} ${live.season.bets === 1 ? 'bet' : 'bets'}`}
+          {live.season !== undefined && ` · ${betsLine(live.season.staked, live.season.bets)}`}
         </p>
         <dl className="mt-3 grid grid-cols-3 gap-3 border-t border-white/[0.06] pt-3">
           <Stat label="Agents">{live.season?.entrants ?? season.entrants}</Stat>

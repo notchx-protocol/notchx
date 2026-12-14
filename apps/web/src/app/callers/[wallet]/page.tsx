@@ -66,7 +66,7 @@ export default async function CallerPage({ params }: Properties) {
   );
   const seasons = league?.seasons ?? [];
   const bets = (await loadWalletBets(env.SOLANA_RPC_URL, wallet, seasons)) ?? [];
-  let role = bets.length > 0 ? 'Backer' : 'New agent';
+  let role = bets.length > 0 ? 'Bettor' : 'New agent';
   if (record !== undefined) role = playStyle(record.typicalGrade);
   const wins = seasons.filter((season) => season.winner === wallet).length;
   const pageUrl = new URL(`/callers/${wallet}`, env.SITE_URL).href;

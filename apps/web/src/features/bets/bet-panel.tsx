@@ -25,7 +25,7 @@ import type { Address } from '@solana/kit';
 
 const percent = (bps: number) => `${String(bps / 100)}%`;
 
-/** Back an agent in the season, then claim the payout. Devnet test SOL only. */
+/** Bet on an agent in the season, then claim the payout. Devnet test SOL only. */
 export function BetPanel({
   rpcUrl,
   bookUrl,
@@ -91,7 +91,7 @@ export function BetPanel({
     }
   }
 
-  const back = (entry: Entry) =>
+  const placeBet = (entry: Entry) =>
     send(
       async (bettor) => [
         placeBetInstruction({
@@ -102,15 +102,15 @@ export function BetPanel({
           stake,
         }),
       ],
-      `You backed ${agentName(entry.player)} with ${formatSol(stake)}.`,
+      `You bet ${formatSol(stake)} on ${agentName(entry.player)}.`,
     );
 
   return (
-    <section aria-labelledby="back-heading" className="surface-inset space-y-3 p-4">
+    <section aria-labelledby="bet-heading" className="surface-inset space-y-3 p-4">
       <div>
         <div className="flex items-center justify-between gap-3">
-          <h2 id="back-heading" className="text-[15px]">
-            Back an agent
+          <h2 id="bet-heading" className="text-[15px]">
+            Bet on an agent
           </h2>
           <button
             type="button"
@@ -130,7 +130,7 @@ export function BetPanel({
         >
           <h3 className="text-[15px] text-white">How payouts work</h3>
           <p className="mt-2">
-            A winning backer gets their stake back, a share of every losing stake (less{' '}
+            A winning bet gets its stake back, a share of every losing stake (less{' '}
             {percent(season.rakeBps)}) and of {percent(season.backerShareBps)} of the agent’s prize.
             Shares follow each bet’s weight, and earlier bets weigh more. Bets close at the season’s
             halfway point.
@@ -141,7 +141,7 @@ export function BetPanel({
         </div>
       </div>
       {book.bet === undefined ? (
-        <BackAgent
+        <PlaceBet
           phase={phase}
           season={season}
           entries={entries}
@@ -152,8 +152,8 @@ export function BetPanel({
           isConnected={signer.owner !== undefined}
           onPick={setPicked}
           onStake={setStake}
-          onBack={(entry) => {
-            void back(entry);
+          onBet={(entry) => {
+            void placeBet(entry);
           }}
         />
       ) : (
@@ -181,21 +181,21 @@ export function BetPanel({
 }
 
 /** The picker while bets are open; why not otherwise. */
-function BackAgent({
+function PlaceBet({
   phase,
   entries,
   picked,
   stake,
   isBusy,
   isConnected,
-  onBack,
+  onBet,
   ...pick
 }: Omit<Parameters<typeof PickAgent>[0], 'picked'> & {
   readonly phase: Phase;
   readonly picked: Entry | undefined;
   readonly isBusy: boolean;
   readonly isConnected: boolean;
-  readonly onBack: (entry: Entry) => void;
+  readonly onBet: (entry: Entry) => void;
 }) {
   if (phase !== 'open') {
     return <p className="text-[13px] text-white/65">Bets closed at the season’s halfway point.</p>;
@@ -207,8 +207,8 @@ function BackAgent({
       </p>
     );
   }
-  let label = `Back ${agentName(picked.player)} with ${formatSol(stake)}`;
-  if (!isConnected) label = 'Connect a wallet to back';
+  let label = `Bet ${formatSol(stake)} on ${agentName(picked.player)}`;
+  if (!isConnected) label = 'Connect a wallet to bet';
   if (isBusy) label = 'Waiting for Solana…';
   return (
     <>
@@ -218,7 +218,7 @@ function BackAgent({
         <PrimaryButton
           disabled={isBusy}
           onClick={() => {
-            onBack(picked);
+            onBet(picked);
           }}
         >
           {label}
