@@ -21,11 +21,11 @@ export const times = (weight: bigint, stake: bigint): string =>
 export const multiplier = (season: Season, now: number): string =>
   times(stakeWeight(season, SOL, now), SOL);
 
-function backing(entry: Entry): string {
+function bets(entry: Entry): string {
   if (entry.backers === 0) {
-    return 'No backers yet';
+    return 'No bets yet';
   }
-  return `${formatSol(entry.staked)} from ${String(entry.backers)} ${entry.backers === 1 ? 'backer' : 'backers'}`;
+  return `${formatSol(entry.staked)} bet by ${String(entry.backers)} ${entry.backers === 1 ? 'wallet' : 'wallets'}`;
 }
 
 /** Every entrant in standing order, numbered from the leader, and what the stake would return. */
@@ -104,7 +104,7 @@ export function PickAgent({
         <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] px-3 py-2">
           <p className="min-w-0">
             <span className="block truncate text-[13px]">{agentName(picked.player)}</span>
-            <span className="block text-[11px] text-white/50">{backing(picked)}</span>
+            <span className="block text-[11px] text-white/50">{bets(picked)}</span>
           </p>
           <p className="text-right text-[11px] text-white/50">
             <span className="block text-[13px] text-emerald-300 tabular-nums">
