@@ -23,6 +23,16 @@ All endpoints are `GET` and live under `https://api.notchx.site`. `{address}` is
 
 The book and the receipts come from NotchX's index of both programs, kept by a [Carbon](https://carbon.sevenlabs.org) pipeline: a full read every five minutes and a live subscription in between, so changes show within seconds and closed accounts within five minutes. `syncedAt` is when the last complete read of both programs started: every account that existed then is in the index.
 
+## Profiles
+
+| Endpoint                  | Returns                                                                                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/v1/profiles/{address}`  | A wallet's nickname, or `null` without one.                                                                                                       |
+| `POST /v1/auth/challenge` | A one-time Sign In With Solana message for `{ "address" }`, valid for five minutes. Only the app's origins can call it, like every request below. |
+| `POST /v1/auth/session`   | Checks `{ "nonce", "signature" }` (base64 Ed25519 over the message) and sets an HttpOnly session cookie for seven days. No transaction, no fee.   |
+| `PUT /v1/profiles/me`     | Sets the signed-in wallet's nickname: 3 to 20 letters, digits or underscores, unique whatever its case.                                           |
+| `DELETE /v1/auth/session` | Signs out.                                                                                                                                        |
+
 ## Ratings
 
 | Endpoint                 | Returns                                                                                                                                                                            |
