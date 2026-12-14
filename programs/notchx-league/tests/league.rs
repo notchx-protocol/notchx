@@ -262,6 +262,26 @@ fn takes_one_entry_per_wallet_until_the_season_ends() {
     assert_eq!(season(&env).pot, FEE);
 }
 
+/// Season and entry addresses are public, so anyone can send them lamports first. Anchor's init
+/// then takes the CreateAccountAllowPrefund path (SIMD-0312, active on devnet and mainnet): the
+/// season still opens, Alice still joins, and the stray lamports never count toward the pot.
+#[test]
+fn opens_and_joins_even_when_someone_prefunds_the_addresses() {
+    let mut env = setup();
+    let alice = env.alice.insecure_clone();
+    let season_key = season_address(SEASON_ID);
+    let prefund = env.svm.minimum_balance_for_rent_exemption(0);
+    env.svm.airdrop(&season_key, prefund).unwrap();
+    env.svm
+        .airdrop(&entry_address(&season_key, &alice.pubkey()), prefund)
+        .unwrap();
+
+    open_season(&mut env);
+    join(&mut env, &alice).unwrap();
+    assert_eq!(season(&env).entrants, 1);
+    assert_eq!(season(&env).pot, FEE);
+}
+
 #[test]
 fn settles_the_pot_once_to_an_entrant_after_the_end() {
     let mut env = setup();
