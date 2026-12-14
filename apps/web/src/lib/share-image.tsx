@@ -9,6 +9,12 @@ import type { ReactNode } from 'react';
 
 export const SHARE_IMAGE_SIZE = { width: 1200, height: 630 };
 
+/**
+ * Third-party text (token names and symbols) without combining marks. A mark the font lacks on a
+ * letter it has makes the renderer register its fallback fonts again on every render.
+ */
+export const shareText = (text: string) => text.normalize('NFC').replaceAll(/\p{M}/gu, '');
+
 /** The white logo as a data URL; share images cannot fetch from the app itself. */
 async function logoDataUrl(): Promise<string> {
   const logo = await readFile(path.join(process.cwd(), 'public', 'logo-white.png'));
