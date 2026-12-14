@@ -7,6 +7,7 @@ import { env } from '@/env';
 import { AgentCalls } from '@/features/agents/agent-calls';
 import { FormGuide, tally } from '@/features/agents/form-guide';
 import { SeasonCareer } from '@/features/agents/season-career';
+import { loadWalletBets, WalletBets } from '@/features/bets/wallet-bets';
 import { loadReceipts, priceReceipts } from '@/features/receipts/load';
 import { callerRecord } from '@/features/receipts/track-record';
 import { agentName, playStyle } from '@/lib/agent-name';
@@ -52,6 +53,9 @@ export default async function CallerPage({ params }: Properties) {
     .toSorted((left, right) => (right.change ?? 0) - (left.change ?? 0))[0];
   const { up, down } = tally(calls);
   const seasons = league?.seasons ?? [];
+  const bets = (await loadWalletBets(env.SOLANA_RPC_URL, wallet, seasons)) ?? [];
+  let role = bets.length > 0 ? 'Backer' : 'New agent';
+  if (record !== undefined) role = playStyle(record.typicalGrade);
   const wins = seasons.filter((season) => season.winner === wallet).length;
   const pageUrl = new URL(`/callers/${wallet}`, env.SITE_URL).href;
   const shareText =
@@ -68,9 +72,7 @@ export default async function CallerPage({ params }: Properties) {
             {agentName(wallet)}
           </h1>
           <p className="flex flex-wrap items-center gap-2 text-[13px] text-white/65">
-            <span className="pill">
-              {record === undefined ? 'New agent' : playStyle(record.typicalGrade)}
-            </span>
+            <span className="pill">{role}</span>
             {wins > 0 && (
               <span className="pill">
                 🏆 {wins} {wins === 1 ? 'season' : 'seasons'} won
@@ -151,6 +153,12 @@ export default async function CallerPage({ params }: Properties) {
             Seasons
           </h2>
           <SeasonCareer wallet={wallet} seasons={seasons} />
+          {bets.length > 0 && (
+            <>
+              <h2 className="mt-4 text-[15px]">Bets</h2>
+              <WalletBets bets={bets} seasons={seasons} />
+            </>
+          )}
         </section>
       </div>
     </div>
