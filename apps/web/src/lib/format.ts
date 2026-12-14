@@ -46,6 +46,13 @@ export function formatHours(hours: number): string {
   return hours < 48 ? `${hours.toFixed(0)} h` : `${(hours / 24).toFixed(1)} d`;
 }
 
+const SOL = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
+
+/** Lamports as SOL: "50000000" → "0.05 SOL". */
+export function formatSol(lamports: bigint | string): string {
+  return `${SOL.format(Number(lamports) / 1e9)} SOL`;
+}
+
 export function formatDateTime(iso: string): string {
   return `${DATE_TIME.format(new Date(iso))} UTC`;
 }

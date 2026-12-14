@@ -132,3 +132,49 @@ export async function getGradeMix(runs: number) {
 export async function getAttestations() {
   return get<Attestations>('/v1/attestations');
 }
+
+export interface LeagueStanding {
+  readonly rank: number;
+  readonly player: string;
+  readonly joinedAt: number;
+  /** Calls counted this season. */
+  readonly calls: number;
+  readonly pricedCalls: number;
+  /** Mean change of the priced calls, in percent points. */
+  readonly average: number | null;
+  readonly eligible: boolean;
+}
+
+export interface LeagueSeason {
+  readonly id: number;
+  readonly address: string;
+  readonly explorerUrl: string;
+  readonly status: 'open' | 'settled' | 'refunding';
+  readonly startsAt: string;
+  readonly endsAt: string;
+  readonly refundsFrom: string;
+  readonly entryFeeLamports: string;
+  readonly feeBps: number;
+  readonly entrants: number;
+  readonly potLamports: string;
+  readonly winner: string | null;
+  readonly final: boolean;
+  readonly resultSha256: string;
+  readonly resultPath: string;
+  readonly settlement: { readonly signature: string; readonly explorerUrl: string } | null;
+  readonly scoredAt: string;
+  readonly rules: {
+    readonly version: string;
+    readonly entryDelaySeconds: number;
+    readonly minPricedCalls: number;
+  };
+  readonly standings: readonly LeagueStanding[];
+}
+
+export async function getLeague() {
+  return get<{
+    meta: Meta;
+    program: { address: string; cluster: string };
+    seasons: LeagueSeason[];
+  }>('/v1/league');
+}
