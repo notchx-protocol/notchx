@@ -6,6 +6,8 @@ import { PercentChange } from '@/components/percent-change';
 import { agentName, playStyle } from '@/lib/agent-name';
 
 import { FormGuide, tally } from './form-guide.tsx';
+import { portfolioSeries } from './portfolio.ts';
+import { Sparkline } from './sparkline.tsx';
 
 import type { PricedReceipt } from '@/features/receipts/load';
 import type { CallerRecord } from '@/features/receipts/track-record';
@@ -17,7 +19,7 @@ const METALS = [
   'ring-1 ring-orange-400/40 bg-orange-400/[0.04]',
 ];
 
-/** An agent at a glance: who it is, how it plays, how it has done and its latest form. */
+/** An agent at a glance: who it is, how it plays, its portfolio so far and its latest form. */
 export function AgentCard({
   rank,
   record,
@@ -56,6 +58,7 @@ export function AgentCard({
           <FormGuide calls={calls.slice(0, 5)} />
         </div>
       </div>
+      <Sparkline series={portfolioSeries(calls)} />
       <p className="flex items-center justify-between gap-2 text-[11px] text-white/50">
         <span>
           {up} up · {down} down{pending > 0 && ` · ${String(pending)} pending`}

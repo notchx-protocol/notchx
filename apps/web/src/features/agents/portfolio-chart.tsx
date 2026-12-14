@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { PercentChange } from '@/components/percent-change';
+import { portfolioDomain, trendColor } from '@/features/agents/portfolio';
 import { chartGeometry, niceTicks } from '@/features/token/price-chart-data';
 import { formatDateTime, formatPercent } from '@/lib/format';
 
@@ -35,10 +36,10 @@ export function PortfolioChart({
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const values = series.map((point) => point.value);
-  const ticks = niceTicks(Math.min(0, ...values), Math.max(0, ...values));
+  const ticks = niceTicks(...portfolioDomain(values));
   const geometry = chartGeometry(series, WIDTH, HEIGHT, [ticks[0] ?? 0, ticks.at(-1) ?? 1]);
   const last = series.at(-1);
-  const color = (last?.value ?? 0) >= 0 ? '#34d399' : '#f87171';
+  const color = trendColor(last?.value);
   const zero = geometry?.yTicks.find((tick) => tick.value === 0)?.y;
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
