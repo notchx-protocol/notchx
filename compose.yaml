@@ -43,6 +43,18 @@ services:
       LEAGUE_BACKER_SHARE_BPS: '2000'
     volumes: [data:/data]
 
+  # Indexes the receipts and arena programs' accounts into the database with Carbon: the API,
+  # the web and the arena read them from there instead of asking the RPC on every view.
+  chain:
+    build: { context: ., target: chain }
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      DATABASE_PATH: /data/notchx.db
+      SOLANA_RPC_URL: https://api.devnet.solana.com
+      CHAIN_SNAPSHOT_MINUTES: '5'
+    volumes: [data:/data]
+
   web:
     build: { context: ., target: web }
     restart: unless-stopped

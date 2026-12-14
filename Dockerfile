@@ -23,6 +23,21 @@ CMD ["node", "apps/api/src/main.ts"]
 FROM server AS indexer
 CMD ["node", "apps/indexer/src/main.ts"]
 
+# chain: the Carbon indexer (Rust). Only its binary ships, as the same uid as the node user,
+# so both can write the shared SQLite database on the data volume.
+FROM rust:1.98.1-slim-trixie AS chain-build
+WORKDIR /app/apps/chain
+COPY apps/chain ./
+RUN cargo build --release --locked
+
+FROM debian:trixie-slim AS chain
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --uid 1000 --no-create-home chain
+COPY --from=chain-build /app/apps/chain/target/release/notchx-chain /usr/local/bin/notchx-chain
+USER chain
+CMD ["notchx-chain"]
+
 # web: Next.js standalone output, which carries only the files the server needs.
 FROM base AS web-build
 COPY . .
