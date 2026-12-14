@@ -9,6 +9,7 @@ import type { RunRecord, Store } from '@notchx/store';
 
 import { gradeBadge } from './badge.ts';
 import { actionsFeed } from './feed.ts';
+import { leagueRoutes } from './league.ts';
 import { methodology } from './methodology.ts';
 
 /** Base58 Solana address. */
@@ -285,6 +286,8 @@ export function createApp({
       ? c.json({ error: 'run_not_found' }, 404)
       : c.body(run.payload, 200, { 'Content-Type': 'application/json; charset=utf-8' });
   });
+
+  app.route('/v1/league', leagueRoutes(store));
 
   app.notFound((c) => c.json({ error: 'not_found' }, 404));
   app.onError((_error, c) => c.json({ error: 'internal_error' }, 500));
