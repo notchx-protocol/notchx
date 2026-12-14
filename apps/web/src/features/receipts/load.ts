@@ -21,7 +21,12 @@ export async function loadReceipts(
     url.searchParams.set(key, value);
   }
   try {
-    const response = await fetch(url, { next: { revalidate: 5 } });
+    // One wallet's or token's list isn't kept: a data-cache entry per address anyone asks
+    // for would pile up on disk. The API reuses one decode per index write for all of them.
+    const response = await fetch(
+      url,
+      query.length === 0 ? { next: { revalidate: 5 } } : { cache: 'no-store' },
+    );
     if (!response.ok) {
       return undefined;
     }
