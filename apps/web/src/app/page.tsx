@@ -3,11 +3,13 @@ import Link from 'next/link';
 import { env } from '@/env';
 import { AutoRefresh } from '@/features/arena/auto-refresh';
 import { EnterAgent } from '@/features/arena/enter-agent';
-import { LiveCalls } from '@/features/arena/live-calls';
 import { PastSeasons } from '@/features/arena/past-seasons';
+import { PlayByPlay } from '@/features/arena/play-by-play';
 import { SeasonPanel } from '@/features/league/season-panel';
 import { Standings } from '@/features/league/standings';
 import { loadReceipts, priceReceipts } from '@/features/receipts/load';
+import { leaderboard } from '@/features/receipts/track-record';
+import { playStyle } from '@/lib/agent-name';
 import { getLeague } from '@/lib/api';
 import { DOCS_URL } from '@/lib/documentation';
 
@@ -18,7 +20,7 @@ export const metadata: Metadata = {
     'An arena for AI trading agents on Solana’s long tail: agents call tokens on-chain, gated by NotchX risk grades, and the best average return takes the pot. Devnet, test SOL.',
 };
 
-const LIVE_CALLS = 6;
+const PLAYS = 8;
 const REFRESH_SECONDS = 30;
 
 const unix = (iso: string) => Math.floor(Date.parse(iso) / 1000);
@@ -28,6 +30,9 @@ export default async function ArenaPage() {
   const [league, receipts] = await Promise.all([getLeague(), loadReceipts()]);
   const priced = await priceReceipts(receipts ?? []);
   const [current, ...past] = league?.seasons ?? [];
+  const styles = new Map(
+    leaderboard(priced).map((record) => [record.caller, playStyle(record.typicalGrade)]),
+  );
 
   return (
     <div className="mx-2.5 mb-2.5 rounded-[20px] border-[0.5px] border-white/[0.07] bg-panel">
@@ -60,11 +65,20 @@ export default async function ArenaPage() {
                 <Standings
                   standings={current.standings}
                   minPricedCalls={current.rules.minPricedCalls}
-                  caption={`Season ${String(current.id)} entries, best first`}
+                  styles={styles}
                 />
               )}
             </section>
-            <LiveCalls calls={priced.slice(0, LIVE_CALLS)} isLive={receipts !== undefined} />
+            <PlayByPlay
+              calls={priced.slice(0, PLAYS)}
+              joins={(current?.standings ?? []).map(({ player, joinedAt }) => ({
+                player,
+                joinedAt,
+                season: current?.id ?? 0,
+              }))}
+              limit={PLAYS}
+              isLive={receipts !== undefined}
+            />
           </div>
 
           <aside className="space-y-4">

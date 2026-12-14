@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 const SHOWN = 500;
 
 const COLUMNS: readonly Column[] = [
-  { label: 'Wallet', sortable: true },
+  { label: 'Agent', sortable: true },
   { label: 'Calls', sortable: true, align: 'right' },
   { label: 'Typical grade', sortable: true },
   { label: 'Up', sortable: true, align: 'right' },

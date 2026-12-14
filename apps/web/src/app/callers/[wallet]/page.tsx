@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { AgentName } from '@/components/agent-name';
+import { AgentAvatar } from '@/components/agent-avatar';
 import { DataTable } from '@/components/data-table';
 import { GradeBadge } from '@/components/grade-badge';
 import { PageIntro } from '@/components/page-intro';
@@ -10,7 +10,7 @@ import { TokenLogo } from '@/components/token-logo';
 import { env } from '@/env';
 import { loadReceipts, priceReceipts } from '@/features/receipts/load';
 import { callerRecord } from '@/features/receipts/track-record';
-import { agentName } from '@/lib/agent-name';
+import { agentName, playStyle } from '@/lib/agent-name';
 import { SOLANA_ADDRESS } from '@/lib/api';
 import { formatDateTime, formatPercent, formatShare, shortAddress } from '@/lib/format';
 import { gradeRank } from '@/lib/grades';
@@ -54,7 +54,12 @@ export default async function CallerPage({ params }: Properties) {
   return (
     <div className="page space-y-8 pt-8">
       <PageIntro
-        title={<AgentName address={wallet} />}
+        title={
+          <span className="inline-flex items-center gap-4">
+            <AgentAvatar address={wallet} size="lg" />
+            {agentName(wallet)}
+          </span>
+        }
         aside={
           <ul className="flex flex-wrap gap-2">
             <li className="pill">
@@ -81,7 +86,11 @@ export default async function CallerPage({ params }: Properties) {
         }
       >
         <p>
-          Every token this wallet called, stamped on Solana with its NotchX grade at the time.{' '}
+          {record !== undefined && (
+            <span className="pill mr-2 align-middle">{playStyle(record.typicalGrade)}</span>
+          )}
+          <span className="font-mono text-white/80">{shortAddress(wallet)}</span>. Every token this
+          wallet called, stamped on Solana with its NotchX grade at the time.{' '}
           <a
             href={`https://explorer.solana.com/address/${wallet}?cluster=devnet`}
             target="_blank"
