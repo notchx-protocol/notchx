@@ -161,6 +161,9 @@ importers:
       '@notchx/grading':
         specifier: workspace:*
         version: link:../../packages/grading
+      '@notchx/programs':
+        specifier: workspace:*
+        version: link:../../packages/programs
       '@notchx/store':
         specifier: workspace:*
         version: link:../../packages/store
@@ -262,6 +265,25 @@ importers:
       '@notchx/coingecko':
         specifier: workspace:*
         version: link:../coingecko
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.5
+        version: 24.19.5
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@24.19.5)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
+  packages/programs:
+    dependencies:
+      '@notchx/grading':
+        specifier: workspace:*
+        version: link:../grading
+      '@solana/kit':
+        specifier: ^8.6.0
+        version: 8.6.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0)
     devDependencies:
       '@types/node':
         specifier: ^24.19.5

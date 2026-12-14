@@ -14,7 +14,7 @@ import {
 } from '@solana/kit';
 import { VersionedTransaction } from '@solana/web3.js';
 
-import { receiptErrorMessage } from './program.ts';
+import { receiptErrorMessage } from '@notchx/programs';
 
 import type { Instruction, Signature } from '@solana/kit';
 

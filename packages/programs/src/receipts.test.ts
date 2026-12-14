@@ -7,7 +7,7 @@ import {
   postInstruction,
   RECEIPT_SIZE,
   receiptErrorMessage,
-} from './program.ts';
+} from './receipts.ts';
 
 const MINT = address('2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM');
 const CALLER = address('7ThWmmKvpFHn7RPwYuYdPYy5SmuCoEHjWDae8ug2EE8x');

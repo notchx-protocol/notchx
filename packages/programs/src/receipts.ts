@@ -1,14 +1,9 @@
-import {
-  AccountRole,
-  address,
-  getAddressDecoder,
-  getAddressEncoder,
-  getBase64Encoder,
-  getProgramDerivedAddress,
-} from '@solana/kit';
+import { AccountRole, address, getAddressDecoder, getProgramDerivedAddress } from '@solana/kit';
 
 import { GRADES } from '@notchx/grading';
 import type { Grade } from '@notchx/grading';
+
+import { addressBytes, customErrorCode, hasDiscriminator, SYSTEM_PROGRAM } from './codec.ts';
 
 import type { Address, Instruction } from '@solana/kit';
 
@@ -17,7 +12,6 @@ export const RECEIPT_PROGRAM = address('Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph
 const SAS_PROGRAM = address('22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG');
 const NOTCHX_CREDENTIAL = address('CF7U6aEtS5oLAmEkLqjr2HsCkQn5hpjV97Du7EYstVXi');
 const NOTCHX_SCHEMA = address('ACUG6gCp4ZEiroBihrUzXXpbP7fj1V8FNtTNxFwq6sxG');
-const SYSTEM_PROGRAM = address('11111111111111111111111111111111');
 
 /** Grades from worst to best: the program stores a grade as its index here. */
 const RANKED = GRADES.toReversed();
@@ -49,7 +43,7 @@ export function decodeReceipt(account: Address, data: Uint8Array): Receipt | und
   if (
     grade === undefined ||
     data.length !== RECEIPT_SIZE ||
-    RECEIPT_ACCOUNT.some((byte, index) => data[index] !== byte)
+    !hasDiscriminator(data, RECEIPT_ACCOUNT)
   ) {
     return undefined;
   }
@@ -64,8 +58,6 @@ export function decodeReceipt(account: Address, data: Uint8Array): Receipt | und
     postedAt: Number(view.getBigInt64(77, true)),
   };
 }
-
-const addressBytes = (value: Address) => getAddressEncoder().encode(value);
 
 export async function receiptAddress(mint: Address, caller: Address): Promise<Address> {
   const [pda] = await getProgramDerivedAddress({
@@ -113,28 +105,8 @@ const ERROR_MESSAGES = new Map([
   [6000, 'NotchX has no current grade for this token on Solana.'],
 ]);
 
-/** Everything an error says about itself: message, fields and causes. */
-function errorText(error: unknown, depth = 0): string {
-  if (!(error instanceof Error)) {
-    return JSON.stringify(error, (_, value: unknown) =>
-      typeof value === 'bigint' ? value.toString() : value,
-    );
-  }
-  const own = errorText(Object.fromEntries(Object.entries(error)), depth + 1);
-  return depth < 3 ? `${error.message} ${own} ${errorText(error.cause, depth + 1)}` : own;
-}
-
-// Kit returns RPC numbers as bigints, which `errorText` writes as strings.
-const CUSTOM_ERROR = /"Custom":"?(\d+)|custom program error: (0x[\da-f]+|#?\d+)/i;
-
 /** A readable message for a program error in a failed transaction, from any layer. */
 export function receiptErrorMessage(error: unknown): string | undefined {
-  const match = CUSTOM_ERROR.exec(errorText(error));
-  const code = match?.[1] ?? match?.[2];
-  return code === undefined ? undefined : ERROR_MESSAGES.get(Number(code.replace('#', '')));
-}
-
-/** Decodes a base64 account data field from a JSON-RPC response. */
-export function accountBytes(base64: string): Uint8Array {
-  return Uint8Array.from(getBase64Encoder().encode(base64));
+  const code = customErrorCode(error);
+  return code === undefined ? undefined : ERROR_MESSAGES.get(code);
 }

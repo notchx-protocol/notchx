@@ -4,12 +4,11 @@ import { createSolanaRpc } from '@solana/kit';
 
 import { env } from '@/env';
 import { getToken } from '@/lib/api';
+import { accountBytes, decodeReceipt, RECEIPT_PROGRAM, RECEIPT_SIZE } from '@notchx/programs';
+import type { Receipt } from '@notchx/programs';
 import type { RatedToken } from '@notchx/store';
 
-import { accountBytes, decodeReceipt, RECEIPT_PROGRAM, RECEIPT_SIZE } from './program.ts';
 import { changeSince } from './track-record.ts';
-
-import type { Receipt } from './program.ts';
 
 /** How long one read of every receipt serves all pages: bursts of views share one RPC call. */
 const FRESH_MS = 5000;

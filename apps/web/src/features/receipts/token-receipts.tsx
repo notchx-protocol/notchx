@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { GradeBadge } from '@/components/grade-badge';
 import { PercentChange } from '@/components/percent-change';
 import { formatDateTime, shortAddress } from '@/lib/format';
+import type { Receipt } from '@notchx/programs';
 
 import { changeSince } from './track-record.ts';
 
-import type { Receipt } from './program.ts';
 import type { PricePoint } from '@/lib/api';
 
 /** Everyone who called this token, newest first, with the grade they called it at. */

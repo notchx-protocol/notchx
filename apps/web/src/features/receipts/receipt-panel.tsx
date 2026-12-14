@@ -13,13 +13,13 @@ import { Row } from '@/components/detail-layout';
 import { GradeBadge } from '@/components/grade-badge';
 import { shortAddress } from '@/lib/format';
 import type { Grade } from '@notchx/grading';
-
 import {
   attestationAddress,
   postInstruction,
   receiptAddress,
   receiptErrorMessage,
-} from './program.ts';
+} from '@notchx/programs';
+
 import { signAndSend } from './wallet.ts';
 
 import type { Address } from '@solana/kit';
