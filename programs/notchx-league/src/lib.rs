@@ -39,4 +39,19 @@ pub mod notchx_league {
     pub fn join(ctx: Context<Join>) -> Result<()> {
         handle_join(ctx)
     }
+
+    /// Pays the pot, less the NotchX fee, to the winning entry.
+    pub fn settle(ctx: Context<Settle>, result_sha256: [u8; 32]) -> Result<()> {
+        handle_settle(ctx, result_sha256)
+    }
+
+    /// Ends the season with no winner; every entry can then take its fee back.
+    pub fn cancel(ctx: Context<Cancel>, result_sha256: [u8; 32]) -> Result<()> {
+        handle_cancel(ctx, result_sha256)
+    }
+
+    /// Returns an entry's fee and rent after a cancel or a missed settlement window.
+    pub fn refund(ctx: Context<Refund>) -> Result<()> {
+        handle_refund(ctx)
+    }
 }
