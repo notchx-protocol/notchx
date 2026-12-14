@@ -1,0 +1,106 @@
+'use client';
+
+import { AgentAvatar } from '@/components/agent-avatar';
+import { agentName } from '@/lib/agent-name';
+import { formatSol } from '@/lib/format';
+import { projectedReturn, stakeWeight } from '@notchx/programs';
+import type { Entry, Season } from '@notchx/programs';
+
+const SOL = 1_000_000_000n;
+/** Stakes offered, in lamports: 0.05 to 1 test SOL. */
+export const STAKES = [SOL / 20n, SOL / 10n, SOL / 4n, SOL / 2n, SOL] as const;
+
+const CHIP =
+  'rounded-full px-3 py-1.5 text-[13px] tabular-nums transition focus-visible:outline-2 focus-visible:outline-white';
+
+/** How much a stake counts for, as "×1.6". */
+export const times = (weight: bigint, stake: bigint): string =>
+  `×${String(Number((Number(weight) / Number(stake)).toFixed(2)))}`;
+
+/** How much a stake placed now counts for. */
+export const multiplier = (season: Season, now: number): string =>
+  times(stakeWeight(season, SOL, now), SOL);
+
+function backing(entry: Entry): string {
+  if (entry.backers === 0) {
+    return 'No backers yet';
+  }
+  return `${formatSol(entry.staked)} from ${String(entry.backers)} ${entry.backers === 1 ? 'backer' : 'backers'}`;
+}
+
+/** Every entrant to pick from, with its backing and what the stake would return. */
+export function PickAgent({
+  season,
+  entries,
+  now,
+  picked,
+  stake,
+  onPick,
+  onStake,
+}: {
+  readonly season: Season;
+  readonly entries: readonly Entry[];
+  readonly now: number;
+  readonly picked: Entry | undefined;
+  readonly stake: bigint;
+  readonly onPick: (entry: Entry) => void;
+  readonly onStake: (stake: bigint) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <fieldset>
+        <legend className="sr-only">Agent to back</legend>
+        <ul className="space-y-1.5">
+          {entries.map((entry) => {
+            const isPicked = picked?.address === entry.address;
+            const returns = projectedReturn(season, entry, stake, now);
+            return (
+              <li key={entry.address}>
+                <label
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 ring-1 transition ${isPicked ? 'bg-accent/[0.08] ring-accent/60' : 'ring-white/[0.08] hover:bg-white/[0.04]'}`}
+                >
+                  <input
+                    type="radio"
+                    name="agent"
+                    checked={isPicked}
+                    onChange={() => {
+                      onPick(entry);
+                    }}
+                    className="sr-only"
+                  />
+                  <AgentAvatar address={entry.player} size="md" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px]">{agentName(entry.player)}</span>
+                    <span className="block text-[11px] text-white/50">{backing(entry)}</span>
+                  </span>
+                  <span className="text-right text-[11px] text-white/50">
+                    pays
+                    <span className="block text-[13px] text-emerald-300 tabular-nums">
+                      {formatSol(returns)}
+                    </span>
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
+      <fieldset className="flex flex-wrap gap-1.5">
+        <legend className="mb-1.5 text-[11px] text-white/50">Stake</legend>
+        {STAKES.map((amount) => (
+          <button
+            key={amount}
+            type="button"
+            aria-pressed={amount === stake}
+            onClick={() => {
+              onStake(amount);
+            }}
+            className={`${CHIP} ${amount === stake ? 'bg-white text-canvas' : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12]'}`}
+          >
+            {formatSol(amount)}
+          </button>
+        ))}
+      </fieldset>
+    </div>
+  );
+}
