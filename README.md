@@ -166,10 +166,10 @@ Without `WALLET_PK`, runs are saved but neither committed nor attested. The land
 
 ## Deployment
 
-`compose.yaml` runs the whole stack from one multi-stage `Dockerfile`: api, engine (hourly), chain (the Carbon index), web (Next.js standalone) and landing (nginx with a strict CSP). The services share one SQLite volume and bind to `127.0.0.1` only. The host's nginx terminates TLS; `deploy/nginx/install.sh` issues the certificate and installs the site.
+`compose.yaml` runs the whole stack from one multi-stage `Dockerfile`: api, engine (hourly), chain (the Carbon index), web (Next.js standalone) and landing (nginx with a strict CSP). The services share one SQLite volume and bind to `127.0.0.1` only. The host's nginx terminates TLS; `deploy/nginx/install.sh` issues the certificate with the system certbot and installs the site. The production host runs Ubuntu 24.04 with its own `docker.io`, `docker-compose-v2`, `docker-buildx`, `nginx` and `certbot` packages.
 
 ```bash
-docker compose up -d --build   # .env holds only COINGECKO_PRO_API_KEY and WALLET_PK (mode 600)
+docker compose build && docker compose up -d   # .env holds only COINGECKO_PRO_API_KEY and WALLET_PK (mode 600)
 sudo deploy/nginx/install.sh   # once per server
 ```
 
