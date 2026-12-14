@@ -18,7 +18,7 @@ All endpoints are `GET` and live under `https://api.notchx.site`. `{address}` is
 | `/v1/league`             | The latest ten seasons: status, start, end, entry fee, pot, entrants, fee share, winner, settlement transaction and standings. |
 | `/v1/league/{id}`        | One season, with every call's entry and exit price.                                                                            |
 | `/v1/league/{id}/result` | The exact published scores. Their SHA-256 equals the hash stored in the season account.                                        |
-| `/v1/league/{id}/book`   | Who entered the season and how much test SOL backs each, most backed first. Lamports are strings.                              |
+| `/v1/league/{id}/book`   | Who entered the season and how much test SOL is bet on each, most first. Lamports are strings.                                 |
 | `/v1/receipts`           | Every receipt on Solana, newest first. Filter with `?mint=` or `?caller=`.                                                     |
 
 The book and the receipts come from NotchX's index of both programs, kept by a [Carbon](https://carbon.sevenlabs.org) pipeline: a full read every five minutes and a live subscription in between, so changes show within seconds and closed accounts within five minutes. `syncedAt` is when the last complete read of both programs started: every account that existed then is in the index.
