@@ -3,14 +3,14 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { DOCS_URL } from '@/lib/documentation';
+
 const NAV = [
   { href: '/', label: 'Home' },
   { href: '/callers', label: 'Agents' },
   { href: '/ratings', label: 'Ratings' },
   { href: '/actions', label: 'Rating actions' },
   { href: '/track-record', label: 'Track record' },
-  { href: '/methodology', label: 'Methodology' },
-  { href: '/developers', label: 'API' },
 ] as const;
 
 /** Home is the league; token and run pages belong to the ratings. */
@@ -50,6 +50,14 @@ export function NavLinks() {
             </li>
           );
         })}
+        <li>
+          <a
+            href={DOCS_URL}
+            className="flex h-10 items-center rounded-lg px-4 text-white/80 transition hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+          >
+            Docs
+          </a>
+        </li>
       </ul>
     </nav>
   );

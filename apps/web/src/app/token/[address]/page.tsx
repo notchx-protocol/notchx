@@ -18,6 +18,7 @@ import { PriceChart } from '@/features/token/price-chart';
 import { SectionTabs } from '@/features/token/section-tabs';
 import { TokenLinks, tokenLinks } from '@/features/token/token-links';
 import { getMethodology, getRatings, getToken } from '@/lib/api';
+import { DOCS_URL } from '@/lib/documentation';
 import { formatDateTime, formatPrice, formatUsd, humanize, shortAddress } from '@/lib/format';
 import { gradeRank } from '@/lib/grades';
 import { sameTicker } from '@/lib/same-ticker';
@@ -361,9 +362,12 @@ export default async function TokenPage({ params }: Properties) {
                   >
                     View attestation account ↗
                   </a>
-                  <Link href="/developers#onchain" className="text-white/65 hover:text-white">
+                  <a
+                    href={`${DOCS_URL}/solana/attestations`}
+                    className="text-white/65 hover:text-white"
+                  >
                     How to read it
-                  </Link>
+                  </a>
                 </p>
               </>
             )}

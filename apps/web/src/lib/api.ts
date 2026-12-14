@@ -51,14 +51,6 @@ export interface TokenAttestation {
   readonly explorerUrl: string;
 }
 
-export interface Attestations {
-  readonly program: string;
-  readonly cluster: string | null;
-  readonly credential: string | null;
-  readonly schema: string | null;
-  readonly attestations: readonly { tokenAddress: string; address: string; runId: number }[];
-}
-
 export interface Methodology {
   readonly version: string;
   readonly scale: readonly { readonly grade: Grade; readonly minScore: number }[];
@@ -130,10 +122,6 @@ export async function getTrackRecord() {
 
 export async function getGradeMix(runs: number) {
   return get<{ runs: GradeMix[] }>(`/v1/grade-mix?runs=${String(runs)}`);
-}
-
-export async function getAttestations() {
-  return get<Attestations>('/v1/attestations');
 }
 
 export interface LeagueStanding {

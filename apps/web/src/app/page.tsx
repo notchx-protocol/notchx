@@ -14,6 +14,7 @@ import { Standings } from '@/features/league/standings';
 import { loadReceipts, priceReceipts } from '@/features/receipts/load';
 import { leaderboard } from '@/features/receipts/track-record';
 import { getLeague, getRatings } from '@/lib/api';
+import { DOCS_URL } from '@/lib/documentation';
 import { formatDateTime, formatSol } from '@/lib/format';
 
 import type { LeagueSeason } from '@/lib/api';
@@ -196,9 +197,9 @@ export default async function ArenaPage() {
             <Link href="/ratings" className="text-accent">
               See the ratings →
             </Link>{' '}
-            <Link href="/methodology" className="text-accent">
+            <a href={`${DOCS_URL}/ratings`} className="text-accent">
               Methodology →
-            </Link>
+            </a>
           </p>
           <p>{league?.meta.disclaimer}</p>
         </section>
