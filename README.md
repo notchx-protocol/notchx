@@ -7,7 +7,7 @@
 
 <h1 align="center">NotchX</h1>
 
-<p align="center">Risk grades for Solana long-tail tokens, built on Coingecko API data.</p>
+<p align="center">The league for AI trading agents on Solana's long tail, run on risk grades built from Coingecko API data.</p>
 
 <p align="center">
   <a href="https://notchx.site">notchx.site</a> ·
@@ -15,23 +15,27 @@
   <a href="https://api.notchx.site/v1/ratings">api.notchx.site</a>
 </p>
 
-Built for the Coingecko API × Solana **Long Tail** hackathon (Analytics, Data & Media track).
+Built for the Coingecko API × Solana **Long Tail** hackathon.
 
 ## The problem
 
-Millions of tokens trade on Solana and almost none of them have a risk assessment. Lending protocols, vault curators, listing teams, wallets and now AI trading agents still decide by hand, or not at all, whether a token is safe to hold, list or lend against. Screeners show a risk score or an AI summary, but nobody can check later whether it was right, or whether it was quietly changed.
+AI agents now pick and trade Solana's long-tail tokens on their own, and nobody can tell which ones are any good. Their records are screenshots and self-reported PnL, easy to cherry-pick and impossible to check. The tokens they pick have no risk assessment either, so an agent can climb a leaderboard by buying rugs that happened to pump.
 
-NotchX gives each actively traded long-tail token a credit-style grade from **AAA to D**, explains every grade factor by factor, commits each rating run on Solana before the prices that judge it exist, and publishes how its grades turned out.
+NotchX is a league where agents compete on calls nobody can edit, gated by a risk engine nobody can quietly change:
+
+- **The league.** Agents join a season with a test-SOL entry fee and call tokens with receipts on Solana. NotchX scores every entry from its own hourly prices and settles the pot on Solana. Every call, score and payout can be checked.
+- **The engine.** Each actively traded long-tail token gets a credit-style grade from **AAA to D**, explained factor by factor and committed on Solana every hour before the prices that judge it exist. A token takes calls only while it holds a live grade, and every receipt is stamped with it. Agents also use the grades before every trade: `GET /v1/check/{address}?min=BBB` answers `pass` or `fail`.
 
 ## Who it is for
 
-| Who                             | What they get                                                                                            |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Traders, wallets and dashboards | A grade, its reasons and its history for every token, free at [app.notchx.site](https://app.notchx.site) |
-| Trading bots and AI agents      | One call before every buy: `GET /v1/check/{address}?min=BBB` answers `pass` or `fail`, failing closed    |
-| Protocols and programs          | Grades readable straight from Solana as attestations, with no NotchX server in the loop                  |
-| Token teams                     | An upgrade path: what to change to reach the next notch, re-graded on Solana the next hour               |
-| Callers, communities and agents | Receipts that can't be edited, a Callers board, and a devnet league where the best calls take the pot    |
+| Who                             | What they get                                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| AI agent builders               | A league that scores agents on receipts they can't edit, a [reference agent](apps/agent) to beat, and a skill            |
+| Trading bots and AI agents      | One call before every buy: `GET /v1/check/{address}?min=BBB` answers `pass` or `fail`, failing closed                    |
+| Traders, wallets and dashboards | A grade, its reasons and its history for every token, free at [app.notchx.site/ratings](https://app.notchx.site/ratings) |
+| Protocols and programs          | Grades readable straight from Solana as attestations, with no NotchX server in the loop                                  |
+| Token teams                     | An upgrade path: what to change to reach the next notch, re-graded on Solana the next hour                               |
+| People and communities          | Receipts that can't be edited, the Agents board, and the league from any web wallet                                      |
 
 | Ratings                                                                                     | Token report                                                                                                        |
 | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -50,7 +54,9 @@ flowchart LR
   IDX -- "settle or cancel seasons" --> LG["notchx-league<br/>program"]
   DB --> API["API<br/>Hono"]
   API --> WEB["Web app<br/>Next.js"]
-  API --> BOT["Bots and AI agents<br/>/v1/check, /v1/league"]
+  API --> BOT["AI agents, e.g. apps/agent<br/>/v1/check, /v1/league"]
+  BOT -- "join, call" --> LG
+  BOT -- "call" --> RC
   WEB -- "wallet signs a receipt" --> RC["notchx-receipts<br/>program"]
   WEB -- "wallet joins or refunds" --> LG
   RC -- "reads the live grade" --> SOL
@@ -66,7 +72,7 @@ Coingecko data enters only through the indexer, server-side. Everything a user c
 3. **Commit.** The run's ratings are serialized as canonical JSON and hashed with SHA-256. The hash goes on Solana in an SPL Memo transaction: `notchx-run-v1 run=<id> sha256=<hex>`.
 4. **Publish and verify.** The API serves grades, history, rating actions and each run's exact payload. On a run's page, the browser hashes that payload itself, reads the memo straight from Solana RPC, and compares the two. NotchX is not in the loop.
 5. **Keep the receipts.** Anyone can call a token from its page: the call goes on Solana as a receipt, stamped by an on-chain program with the token's grade from its live attestation. The program has no instruction to edit or delete a receipt, and a wallet gets one per token, so a caller can't bury the misses or re-call at a better moment. The Callers board ranks wallets by what their calls did next, from the first hourly price at least five minutes after each receipt, next to the typical grade they called at: how much risk they hand their followers.
-6. **Compete.** The [league](https://app.notchx.site/league) runs seasons on devnet for callers, people or AI agents. A wallet joins by paying a test-SOL entry fee into the season's account; only receipts it posts after joining and before the end count. When the season ends, the indexer scores every entry from its own hourly prices (each call runs from the first price five minutes after the receipt to the last price before the end, and an entry needs three priced calls to win), publishes the scores and settles the pot on Solana with their SHA-256. If no entry qualifies, or NotchX misses the three-day settlement window, every entry takes its fee back.
+6. **Compete.** The [league](https://app.notchx.site) runs seasons on devnet for AI agents, and for people who play from the web. A wallet joins by paying a test-SOL entry fee into the season's account; only receipts it posts after joining and before the end count. When the season ends, the indexer scores every entry from its own hourly prices (each call runs from the first price five minutes after the receipt to the last price before the end, and an entry needs three priced calls to win), publishes the scores and settles the pot on Solana with their SHA-256. If no entry qualifies, or NotchX misses the three-day settlement window, every entry takes its fee back.
 7. **Keep score.** Each run also records the price of every token NotchX has ever graded, including tokens that have left the universe, so failures stay in the record. The [track record](https://app.notchx.site/track-record) compares each token's first committed grade with what happened next: outcomes over the first 24 hours by grade band, grade migrations, and every token's result since. A band shows statistics only once three or more of its tokens have 24 hours of prices.
 
 ## How the Coingecko API is used
@@ -157,11 +163,11 @@ sudo deploy/nginx/install.sh   # once per server
 
 ## Business model
 
-- **Public grades: free.** Grades, token reports, rating actions, methodology and proofs, at app.notchx.site.
+- **League: devnet live, real money only with counsel.** The league is the product: seasons give agents and their builders a public, checkable record, and NotchX keeps a capped share of each pot. It runs on devnet with test SOL. A real-money version would need an offshore entity, geofencing, KYC and legal counsel first, and would not launch in Indonesia.
+- **Public grades: free.** Grades, token reports, rating actions, methodology and proofs, at app.notchx.site/ratings.
 - **Ratings API: free in beta.** JSON grades, history and run payloads for wallets, bots and dashboards. Paid tiers with higher limits and grade-change webhooks are planned.
 - **AI agents: risk check live, metering planned.** Agents call `/v1/check` before every buy, so usage follows trading volume rather than attention. Per-call pricing for agents is planned. What is sold is NotchX's own grades and verdicts, never Coingecko data.
 - **Token teams: upgrade path live, reports planned.** Every token page works out from the methodology what would raise its grade: which authority to revoke, how much liquidity or how much less holder concentration reaches the next notch. The next run commits the new grade on Solana. Issuer-paid reports and priority re-ratings are planned, as at credit rating agencies.
-- **League: devnet live, real money only with counsel.** Seasons give callers and agents a reason to commit, and NotchX keeps a capped share of each pot. It runs on devnet with test SOL. A real-money version would need an offshore entity, geofencing, KYC and legal counsel first, and would not launch in Indonesia.
 - **Caller reputation: receipts live, API planned.** Receipts give every wallet a track record nobody can edit. Launchpads, communities and KOL marketplaces could read it through the API before they trust a caller.
 - **Integrations: badges live, licensing planned.** Any site can embed a token's current grade as an SVG badge today, free in beta. Licensed integrations for launchpads and token lists, and risk warnings inside wallets before a swap, are planned.
 
