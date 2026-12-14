@@ -1,34 +1,32 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { loadReceipts } from '@/features/receipts/load';
 
-import type * as Kit from '@solana/kit';
-
 vi.mock('server-only', () => ({}));
 
-const send = vi.hoisted(() => vi.fn<() => Promise<[]>>());
-vi.mock('@solana/kit', async (importOriginal) => ({
-  ...(await importOriginal<typeof Kit>()),
-  createSolanaRpc: () => ({ getProgramAccounts: () => ({ send }) }),
-}));
+const CALLER = '7ThWmmKvpFHn7RPwYuYdPYy5SmuCoEHjWDae8ug2EE8x';
 
 describe('loadReceipts', () => {
-  it('never starts a second Solana read while one is still running', async () => {
-    vi.useFakeTimers();
-    const slow = Promise.withResolvers<[]>();
-    send.mockReturnValue(slow.promise);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
-    const first = loadReceipts();
-    // A slow RPC: views keep arriving long after the receipts would have gone stale.
-    vi.advanceTimersByTime(60_000);
-    const second = loadReceipts();
-    expect(send).toHaveBeenCalledTimes(1);
+  it("asks apps/api for one wallet's receipts", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(() =>
+      Promise.resolve(Response.json({ receipts: [{ address: 'r1' }] })),
+    );
+    vi.stubGlobal('fetch', fetch);
+    await expect(loadReceipts({ caller: CALLER })).resolves.toStrictEqual([{ address: 'r1' }]);
+    expect(fetch).toHaveBeenCalledWith(
+      new URL(`http://localhost:8787/v1/receipts?caller=${CALLER}`),
+      expect.anything(),
+    );
+  });
 
-    slow.resolve([]);
-    await expect(Promise.all([first, second])).resolves.toStrictEqual([[], []]);
-    vi.advanceTimersByTime(60_000);
-    void loadReceipts();
-    expect(send).toHaveBeenCalledTimes(2);
-    vi.useRealTimers();
+  it('lets a page render without receipts when the API fails', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: 503 })));
+    await expect(loadReceipts()).resolves.toBeUndefined();
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('down')));
+    await expect(loadReceipts()).resolves.toBeUndefined();
   });
 });

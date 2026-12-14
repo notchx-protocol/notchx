@@ -93,6 +93,9 @@ export default async function ArenaPage() {
                 endsAt={unix(current.endsAt)}
                 status={current.status}
                 rpcUrl={env.SOLANA_RPC_URL}
+                bookUrl={
+                  new URL(`/v1/league/${String(current.id)}/book`, env.NOTCHX_PUBLIC_API_URL).href
+                }
               />
             )}
             <EnterAgent />

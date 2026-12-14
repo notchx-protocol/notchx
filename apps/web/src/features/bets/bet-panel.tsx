@@ -28,6 +28,7 @@ const percent = (bps: number) => `${String(bps / 100)}%`;
 /** Back an agent in the season, then claim the payout. Devnet test SOL only. */
 export function BetPanel({
   rpcUrl,
+  bookUrl,
   seasonAddress,
   season,
   phase,
@@ -36,6 +37,8 @@ export function BetPanel({
   onChange,
 }: {
   readonly rpcUrl: string;
+  /** Where apps/api serves the season's entries and their backing. */
+  readonly bookUrl: string;
   readonly seasonAddress: Address;
   /** Live from Solana; undefined until read. */
   readonly season: Season | undefined;
@@ -47,7 +50,7 @@ export function BetPanel({
 }) {
   const router = useRouter();
   const signer = useWalletSigner();
-  const { book, refresh } = useBook(rpcUrl, seasonAddress, signer.owner, now);
+  const { book, refresh } = useBook(bookUrl, rpcUrl, seasonAddress, signer.owner, now);
   const [picked, setPicked] = useState<Entry>();
   const [stake, setStake] = useState<bigint>(STAKES[1]);
   const [isBusy, setIsBusy] = useState(false);
