@@ -1,20 +1,28 @@
 // @ts-check
 /**
- * Fills the landing page with the latest run from the NotchX API: the hero figures and the run's
- * proof in the verification receipt. The page reads fine without it, so any failure leaves the
- * static copy in place. Text goes in through textContent only.
+ * Fills the landing page with the current arena season from the NotchX API: the hero figures and
+ * the season's proof in the verification receipt, and lights the hero grid under the pointer.
+ * The page reads fine without it, so any failure leaves the static copy in place. Text goes in
+ * through textContent only.
  */
 
 /**
- * @typedef {{ signature: string, explorerUrl: string }} Commitment
- * @typedef {{ id: number, asOf: string, tokenCount: number, payloadSha256: string, commitment: Commitment | null }} Run
- * @typedef {{ grade: string }} Rating
- * @typedef {{ run: Run, ratings: Rating[] }} RatingsResponse
+ * @typedef {{ average: number | null, eligible: boolean }} Standing
+ * @typedef {{
+ *   id: number, explorerUrl: string, status: string, startsAt: string, endsAt: string,
+ *   entrants: number, potLamports: string, resultSha256: string | null,
+ *   rules: { version: string }, standings: Standing[]
+ * }} Season
  */
 
-const INVESTMENT_GRADES = new Set(['AAA', 'AA', 'A', 'BBB']);
+const { api = '' } = document.body.dataset;
 
-const { api = '', app = '' } = document.body.dataset;
+const STATUS = /** @type {Record<string, string>} */ ({
+  open: 'taking bets',
+  locked: 'running',
+  settled: 'settled',
+  cancelled: 'cancelled',
+});
 
 /** @param {string} name */
 function field(name) {
@@ -27,60 +35,79 @@ function setText(name, text) {
   if (element) element.textContent = text;
 }
 
-/** @param {string} name @param {string} href */
-function setHref(name, href) {
-  const element = field(name);
-  if (element instanceof HTMLAnchorElement) element.href = href;
+/** @param {number} seconds */
+function timeLeft(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  return minutes < 60
+    ? `${String(minutes)} min`
+    : `${String(Math.floor(minutes / 60))} h ${String(minutes % 60)} min`;
 }
 
-/** @param {string} iso */
-function formatDate(iso) {
-  return `${new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'UTC',
-  }).format(new Date(iso))} UTC`;
-}
-
-/** @param {unknown} value @returns {value is RatingsResponse} */
-function isRatingsResponse(value) {
+/** @param {unknown} value @returns {value is { seasons: Season[] }} */
+function isLeague(value) {
   if (typeof value !== 'object' || value === null) return false;
-  const { run, ratings } = /** @type {Partial<RatingsResponse>} */ (value);
+  const { seasons } = /** @type {{ seasons?: unknown }} */ (value);
   return (
-    typeof run?.id === 'number' &&
-    typeof run.asOf === 'string' &&
-    typeof run.payloadSha256 === 'string' &&
-    Array.isArray(ratings) &&
-    ratings.every((r) => typeof r.grade === 'string')
+    Array.isArray(seasons) &&
+    seasons.every(
+      (season) =>
+        typeof season?.id === 'number' &&
+        typeof season.entrants === 'number' &&
+        typeof season.startsAt === 'string' &&
+        typeof season.endsAt === 'string' &&
+        Array.isArray(season.standings),
+    )
   );
 }
 
-/** @param {RatingsResponse} data */
-function render({ run, ratings }) {
-  const investment = ratings.filter((rating) => INVESTMENT_GRADES.has(rating.grade)).length;
-  setText('stat-count', String(run.tokenCount));
-  setText('stat-ig', `${String(investment)} of ${String(ratings.length)}`);
-  setText('stat-run', `#${String(run.id)}`);
+/** @param {Season} season */
+function render(season) {
+  const now = Date.now();
+  const startsAt = Date.parse(season.startsAt);
+  const lockAt = startsAt + (Date.parse(season.endsAt) - startsAt) / 2;
+  const isOpen = season.status === 'open' && now < lockAt;
+  const status = isOpen ? 'taking bets' : (STATUS[season.status] ?? season.status);
+  const top = season.standings.find((standing) => standing.eligible)?.average;
 
-  setText('receipt-status', run.commitment ? 'Latest run · committed on Solana' : 'Latest run');
-  setText('receipt-run', String(run.id));
-  setText('receipt-count', String(run.tokenCount));
-  setText('receipt-date', formatDate(run.asOf));
-  setText('receipt-sha', run.payloadSha256);
-  setHref('receipt-verify', `${app}/runs/${String(run.id)}`);
-  if (run.commitment) setHref('receipt-explorer', run.commitment.explorerUrl);
+  setText('season-status', `Season ${String(season.id)} · ${status}`);
+  setText('stat-agents', String(season.entrants));
+  const sign = typeof top === 'number' && top > 0 ? '+' : '';
+  setText('stat-leader', typeof top === 'number' ? `${sign}${top.toFixed(1)}%` : '–');
+  setText('stat-close', isOpen ? timeLeft((lockAt - now) / 1000) : 'Closed');
+
+  setText('receipt-status', `Season ${String(season.id)} · ${status}`);
+  setText('receipt-season', String(season.id));
+  setText('receipt-agents', String(season.entrants));
+  setText('receipt-pot', `${String(Number(season.potLamports) / 1e9)} test SOL`);
+  setText('receipt-sha', season.resultSha256 ?? 'published when scored');
+  setText('receipt-rules', `"${season.rules.version}"`);
+  const explorer = field('receipt-explorer');
+  if (explorer instanceof HTMLAnchorElement) explorer.href = season.explorerUrl;
 }
 
 async function load() {
-  const response = await fetch(`${api}/v1/ratings`, { headers: { accept: 'application/json' } });
+  const response = await fetch(`${api}/v1/league`, { headers: { accept: 'application/json' } });
   if (!response.ok) return;
   const data = /** @type {unknown} */ (await response.json());
-  if (isRatingsResponse(data)) render(data);
+  const season = isLeague(data) ? data.seasons[0] : undefined;
+  if (season) render(season);
 }
 
+/**
+ * Moves the hero's grid light to the pointer, through CSS custom properties: CSSOM writes, which
+ * the CSP allows, unlike inline style attributes.
+ */
+function followPointer() {
+  const hero = document.querySelector('.hero .frame');
+  if (!(hero instanceof HTMLElement) || !matchMedia('(pointer: fine)').matches) return;
+  hero.addEventListener('pointermove', (event) => {
+    const box = hero.getBoundingClientRect();
+    hero.style.setProperty('--x', `${String(event.clientX - box.left)}px`);
+    hero.style.setProperty('--y', `${String(event.clientY - box.top)}px`);
+  });
+}
+
+followPointer();
 try {
   await load();
 } catch {

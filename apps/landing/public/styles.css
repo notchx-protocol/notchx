@@ -319,8 +319,36 @@ button:focus-visible {
   color: var(--text-soft);
 }
 
-.hero__copy .btn {
+.hero__live {
+  display: inline-flex;
+  gap: 0.6rem;
+  align-items: center;
   justify-self: start;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--slate);
+  text-transform: uppercase;
+}
+
+.hero__pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--aqua);
+  box-shadow: 0 0 0 0 rgb(168 216 220 / 60%);
+  animation: hero-pulse 2s ease-out infinite;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: center;
 }
 
 .hero__stats {
@@ -357,19 +385,135 @@ button:focus-visible {
   }
 }
 
+/*
+ * Hero motion, simple on purpose: the title's words rise out of a blur one after another, the
+ * rest follows, an aqua glow breathes in the corner and the grid lights up under the pointer
+ * (main.js sets --x and --y). All of it stops with reduced motion.
+ */
+
+.hero .frame {
+  isolation: isolate;
+  overflow: clip;
+}
+
+.hero .frame::before,
+.hero .frame::after {
+  position: absolute;
+  z-index: -1;
+  content: '';
+  pointer-events: none;
+}
+
+.hero .frame::before {
+  inset: -40% -20% 30% 35%;
+  background: radial-gradient(closest-side, rgb(168 216 220 / 16%), transparent);
+  animation: hero-breathe 9s ease-in-out infinite alternate;
+}
+
+.hero .frame::after {
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(168 216 220 / 22%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(168 216 220 / 22%) 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0;
+  mask-image: radial-gradient(240px circle at var(--x, 70%) var(--y, 30%), #000, transparent);
+  transition: opacity 0.6s;
+}
+
+.hero .frame:hover::after {
+  opacity: 1;
+}
+
+.hero__title .word {
+  display: inline-block;
+  animation: hero-word 0.9s var(--ease-out) both;
+}
+
+.hero__title .word:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.hero__title .word:nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+.hero__title .word:nth-child(4) {
+  animation-delay: 0.18s;
+}
+
+.hero__title .word:nth-child(5) {
+  animation-delay: 0.24s;
+}
+
+.hero__title .word:nth-child(6) {
+  animation-delay: 0.3s;
+}
+
+.hero__title .word:nth-child(7) {
+  animation-delay: 0.36s;
+}
+
+.hero__title .word:nth-child(8) {
+  animation-delay: 0.42s;
+}
+
+.hero__title .word:nth-child(9) {
+  animation-delay: 0.48s;
+}
+
+.hero__live,
+.hero__lede,
+.hero__actions,
+.hero__stats {
+  animation: hero-rise 0.9s var(--ease-out) both;
+}
+
+.hero__lede {
+  animation-delay: 0.5s;
+}
+
+.hero__actions {
+  animation-delay: 0.6s;
+}
+
+.hero__stats {
+  animation-delay: 0.75s;
+}
+
+@keyframes hero-word {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    translate: 0 0.3em;
+  }
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@keyframes hero-breathe {
+  to {
+    opacity: 0.55;
+    scale: 1.15;
+  }
+}
+
+@keyframes hero-pulse {
+  to {
+    box-shadow: 0 0 0 8px rgb(168 216 220 / 0%);
+  }
+}
+
 /* Strip of what NotchX is built on */
 
 .strip {
   overflow: hidden;
   margin: 0 -1.5rem;
-}
-
-.strip--dim {
-  opacity: 0.35;
-}
-
-.strip--dim .strip__track {
-  animation-direction: reverse;
 }
 
 .strip__track {
@@ -591,21 +735,6 @@ button:focus-visible {
   box-shadow: inset 0 0 40px rgb(255 255 255 / 12%);
 }
 
-.glass--circle {
-  left: 30%;
-  width: 40%;
-  height: 40%;
-  border-radius: 50%;
-}
-
-.glass--circle1 {
-  top: 20%;
-}
-
-.glass--circle2 {
-  top: 40%;
-}
-
 .art__line {
   position: absolute;
   inset: 30% 18%;
@@ -821,9 +950,8 @@ button:focus-visible {
   }
 }
 
-/* Caps */
+/* Access plans */
 
-.caps,
 .access {
   display: grid;
   gap: 2.5rem;
@@ -832,36 +960,6 @@ button:focus-visible {
   margin: 0 auto;
   padding: 7rem 0 0;
   text-align: center;
-}
-
-.caps__grid {
-  display: grid;
-  width: min(1010px, 100%);
-  border-top: 1px solid var(--hairline);
-  text-align: left;
-}
-
-.caps__grid li {
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-  border-bottom: 1px solid var(--hairline);
-  padding: 1.75rem 1.5rem;
-}
-
-.caps__grid p {
-  font-size: 0.95rem;
-  color: var(--text-soft);
-}
-
-@media (width >= 760px) {
-  .caps__grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .caps__grid li:not(:nth-child(3n + 1)) {
-    border-left: 1px solid var(--hairline);
-  }
 }
 
 /* Access plans, after Morpho's product cards */
@@ -1072,6 +1170,16 @@ button:focus-visible {
   }
 
   .strip__track {
+    animation: none;
+  }
+
+  .hero .frame::before,
+  .hero__pulse,
+  .hero__title .word,
+  .hero__live,
+  .hero__lede,
+  .hero__actions,
+  .hero__stats {
     animation: none;
   }
 
