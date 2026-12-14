@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { Row } from '@/components/detail-layout';
+import { BetPanel } from '@/features/bets/bet-panel';
 import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
 import { WalletProviders } from '@/features/wallet/wallet-providers';
 import { agentName } from '@/lib/agent-name';
@@ -13,32 +14,27 @@ import {
   entryAddress,
   joinInstruction,
   leagueErrorMessage,
+  lockAt,
   refundInstruction,
 } from '@notchx/programs';
 import type { Season } from '@notchx/programs';
 
 import { seasonPhase, timeLeft, useNow, useSeason } from './live.ts';
+import { NoticeLine, PrimaryButton } from './notice.tsx';
 
 import type { Phase } from './live.ts';
+import type { Notice } from './notice.tsx';
 import type { Address } from '@solana/kit';
-import type { ReactNode } from 'react';
 
 const FAUCET_URL = 'https://faucet.solana.com';
-const PRIMARY =
-  'inline-flex h-11 w-full items-center justify-center rounded-lg bg-accent px-5 text-[15px] text-canvas transition hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60';
 
 const PHASE_LABELS: Record<Phase, string> = {
-  open: 'Taking entries',
+  open: 'Taking entries and bets',
+  locked: 'Running, entries closed',
   scoring: 'Ended, being settled',
   settled: 'Settled',
   refunding: 'Refunding entries',
 };
-
-interface Notice {
-  readonly isError: boolean;
-  readonly text: string;
-  readonly signature?: string;
-}
 
 const describeError = (error: unknown) => describeWalletError(error, leagueErrorMessage);
 
@@ -49,6 +45,7 @@ export interface SeasonPanelProperties {
   readonly potLamports: string;
   readonly entrants: number;
   /** Unix seconds. */
+  readonly startsAt: number;
   readonly endsAt: number;
   readonly status: Season['status'];
   readonly rpcUrl: string;
@@ -69,44 +66,6 @@ export function SeasonPanel(properties: SeasonPanelProperties) {
   );
 }
 
-function PrimaryButton({
-  disabled,
-  onClick,
-  children,
-}: {
-  readonly disabled?: boolean;
-  readonly onClick: () => void;
-  readonly children: ReactNode;
-}) {
-  return (
-    <button type="button" disabled={disabled} onClick={onClick} className={PRIMARY}>
-      {children}
-    </button>
-  );
-}
-
-function NoticeLine({ notice }: { readonly notice: Notice | undefined }) {
-  return (
-    <div aria-live="polite">
-      {notice !== undefined && (
-        <p className={`mb-2 text-[13px] ${notice.isError ? 'text-red-300' : 'text-emerald-300'}`}>
-          {notice.text}{' '}
-          {notice.signature !== undefined && (
-            <a
-              href={`https://explorer.solana.com/tx/${notice.signature}?cluster=devnet`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-accent"
-            >
-              View transaction ↗
-            </a>
-          )}
-        </p>
-      )}
-    </div>
-  );
-}
-
 function Panel({
   notice,
   onNotice: setNotice,
@@ -122,7 +81,8 @@ function Panel({
   const seasonAddress = address(season.address);
   const live = useSeason(season.rpcUrl, seasonAddress, signer.owner);
   const endsAt = live.season?.endsAt ?? season.endsAt;
-  const phase = seasonPhase(live.season?.status ?? season.status, endsAt, now);
+  const times = { startsAt: live.season?.startsAt ?? season.startsAt, endsAt };
+  const phase = seasonPhase(live.season?.status ?? season.status, times, now);
   const fee = formatSol(live.season?.entryFee ?? season.entryFeeLamports);
 
   async function act(kind: 'join' | 'refund', player: Address) {
@@ -166,7 +126,10 @@ function Panel({
         <dl className="divide-y divide-white/[0.06]">
           <Row label="Entrants">{live.season?.entrants ?? season.entrants}</Row>
           <Row label="Entry fee">{fee}</Row>
-          {phase === 'open' && now !== null ? (
+          {now !== null && phase === 'open' && (
+            <Row label="Entries and bets close in">{timeLeft(lockAt(times) - now)}</Row>
+          )}
+          {now !== null && (phase === 'open' || phase === 'locked') ? (
             <Row label="Ends in">{timeLeft(endsAt - now)}</Row>
           ) : (
             <Row label="Ends">{formatDateTime(new Date(endsAt * 1000).toISOString())}</Row>
@@ -189,6 +152,16 @@ function Panel({
         onAct={(kind, player) => {
           void act(kind, player);
         }}
+      />
+
+      <BetPanel
+        rpcUrl={season.rpcUrl}
+        seasonAddress={seasonAddress}
+        season={live.season}
+        phase={phase}
+        now={now}
+        onNotice={setNotice}
+        onChange={live.refresh}
       />
 
       <div className="text-xs text-white/65">

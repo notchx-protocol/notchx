@@ -89,6 +89,7 @@ export default async function ArenaPage() {
                 entryFeeLamports={current.entryFeeLamports}
                 potLamports={current.potLamports}
                 entrants={current.entrants}
+                startsAt={unix(current.startsAt)}
                 endsAt={unix(current.endsAt)}
                 status={current.status}
                 rpcUrl={env.SOLANA_RPC_URL}
