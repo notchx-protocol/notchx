@@ -11,6 +11,14 @@
   --color-canvas: #090909;
   --color-panel: #101011;
   --color-accent: #2973ff;
+  --animate-ticker: ticker 48s linear infinite;
+
+  /* The arena's ticker: two copies of one strip, moved left by one copy's width. */
+  @keyframes ticker {
+    to {
+      transform: translateX(-50%);
+    }
+  }
 }
 
 :root {
