@@ -7,7 +7,7 @@ import { formatSol, shortAddress } from '@/lib/format';
 import { betPayout } from '@notchx/programs';
 import type { Bet, Season } from '@notchx/programs';
 
-import { times } from './pick-agent.tsx';
+import { times } from './stake.tsx';
 
 /** The wallet's bet, and once there is a result, the button that pays it out. */
 export function YourBet({

@@ -1,8 +1,7 @@
 'use client';
 
-import { AgentAvatar } from '@/components/agent-avatar';
 import { agentName } from '@/lib/agent-name';
-import { formatSol, shortAddress } from '@/lib/format';
+import { formatSol } from '@/lib/format';
 import { lockAt, MAX_STAKE, MIN_STAKE, projectedReturn, stakeWeight } from '@notchx/programs';
 import type { Entry, Season } from '@notchx/programs';
 
@@ -16,6 +15,12 @@ const DIGITS = /^\d*$/;
 /** How much a stake counts for, as "×1.6". */
 export const times = (weight: bigint, stake: bigint): string =>
   `×${String(Number((Number(weight) / Number(stake)).toFixed(2)))}`;
+
+/** The typed stake when it can be placed, otherwise 0.1 SOL: what odds are quoted for. */
+export function quoteStake(amount: string): bigint {
+  const typed = parseSol(amount);
+  return typed !== undefined && typed >= MIN_STAKE && typed <= MAX_STAKE ? typed : QUOTE;
+}
 
 /** What `stake` on `entry` returns if the agent wins, as a multiple of the stake. */
 export const odds = (season: Season, entry: Entry, stake: bigint, now: number): string =>
@@ -75,7 +80,7 @@ function timeLeft(seconds: number): string {
 }
 
 /** The stake, typed like an amount in a lending app, with the balance and a max button. */
-function StakeInput({
+export function StakeInput({
   amount,
   balance,
   onAmount,
@@ -144,7 +149,7 @@ function Row({ label, children }: { readonly label: string; readonly children: R
 }
 
 /** Odds, payout and profit for the picked agent, and what moves them. */
-function BetDetails({
+export function BetDetails({
   season,
   picked,
   stake,
@@ -159,10 +164,6 @@ function BetDetails({
   return (
     <div className="space-y-2 rounded-xl bg-white/[0.04] px-3 py-2.5 text-[12px]">
       <dl className="space-y-1.5">
-        <Row label="Agent">
-          {agentName(picked.player)}{' '}
-          <span className="font-mono text-[11px] text-white/50">{shortAddress(picked.player)}</span>
-        </Row>
         <Row label="Odds">{times(payout, stake)}</Row>
         <Row label="Payout if it wins">{formatSol(payout)}</Row>
         <Row label="Profit if it wins">
@@ -178,80 +179,6 @@ function BetDetails({
       <p className="text-[11px] text-white/40">
         Odds move as others bet. The early bonus is fixed when you bet.
       </p>
-    </div>
-  );
-}
-
-/** Every entrant in standing order with its odds, the stake, and what the bet would return. */
-export function PickAgent({
-  season,
-  entries,
-  now,
-  picked,
-  amount,
-  balance,
-  onPick,
-  onAmount,
-}: {
-  readonly season: Season;
-  readonly entries: readonly Entry[];
-  readonly now: number;
-  readonly picked: Entry | undefined;
-  readonly amount: string;
-  readonly balance: bigint | undefined;
-  readonly onPick: (entry: Entry) => void;
-  readonly onAmount: (amount: string) => void;
-}) {
-  const typed = parseSol(amount);
-  const stake = typed !== undefined && typed >= MIN_STAKE && typed <= MAX_STAKE ? typed : QUOTE;
-  return (
-    <div className="space-y-3">
-      <fieldset>
-        <legend className="mb-1.5 text-[11px] text-white/50">
-          Agents by standing, with the odds for {formatSol(stake)}
-        </legend>
-        <ul className="grid grid-cols-6 gap-1.5">
-          {entries.map((entry, index) => {
-            const isPicked = picked?.address === entry.address;
-            return (
-              <li key={entry.address}>
-                <label
-                  title={`#${String(index + 1)} ${agentName(entry.player)} ${shortAddress(entry.player)}`}
-                  className={`relative flex cursor-pointer flex-col items-center gap-1 rounded-xl pt-3 pb-1.5 ring-1 transition has-focus-visible:outline-2 has-focus-visible:outline-white ${isPicked ? 'bg-accent/[0.12] ring-accent' : 'ring-white/[0.08] hover:bg-white/[0.06]'}`}
-                >
-                  <input
-                    type="radio"
-                    name="agent"
-                    checked={isPicked}
-                    onChange={() => {
-                      onPick(entry);
-                    }}
-                    className="sr-only"
-                  />
-                  <span className="sr-only">
-                    {agentName(entry.player)} ({shortAddress(entry.player)}), odds{' '}
-                    {odds(season, entry, stake, now)}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-0.5 left-1 text-[9px] text-white/50 tabular-nums"
-                  >
-                    {index + 1}
-                  </span>
-                  <AgentAvatar address={entry.player} size="md" />
-                  <span aria-hidden="true" className="text-[11px] text-white/80 tabular-nums">
-                    {odds(season, entry, stake, now)}
-                  </span>
-                </label>
-              </li>
-            );
-          })}
-        </ul>
-      </fieldset>
-      <StakeInput amount={amount} balance={balance} onAmount={onAmount} />
-      {picked !== undefined && (
-        <BetDetails season={season} picked={picked} stake={stake} now={now} />
-      )}
     </div>
   );
 }
