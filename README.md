@@ -146,11 +146,12 @@ cp .env.example .env   # set COINGECKO_PRO_API_KEY; WALLET_PK (a funded devnet w
 pnpm indexer           # one rating run into data/notchx.db, committed on Solana if WALLET_PK is set
 pnpm api               # http://localhost:8787
 pnpm build && pnpm web # http://localhost:3000
+pnpm landing           # http://localhost:3001, with links and figures from the local app and API
 ```
 
 Both programs are deployed, so the app needs nothing more. To build and test them yourself (Rust, Solana CLI 4.1 and Anchor 1.2.1): `anchor build && cargo test`. The tests run the compiled programs in LiteSVM: receipts against fake attestations, and league seasons from opening to settlement and refunds. Set `LEAGUE_SEASON_HOURS` to let the indexer run league seasons; `WALLET_PK` must then be the admin wallet the league program hardcodes.
 
-Without `WALLET_PK`, runs are saved but neither committed nor attested. The landing page is static: serve `apps/landing/public` with any file server. Every variable is documented in [`.env.example`](.env.example).
+Without `WALLET_PK`, runs are saved but neither committed nor attested. The landing page is static HTML; `pnpm landing --api https://api.notchx.site` shows production figures instead. Every variable is documented in [`.env.example`](.env.example).
 
 ## Deployment
 

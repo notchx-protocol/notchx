@@ -1016,7 +1016,7 @@ button:focus-visible {
 
 @media (width >= 760px) {
   .footer__cols {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
   }
 }
 
