@@ -7,9 +7,10 @@ import { createSender, signerFromSecret, websocketUrl } from '@notchx/programs/s
 import { openStore } from '@notchx/store';
 
 import { createAttester } from './attest.ts';
+import { storedLeagueChain } from './chain.ts';
 import { createMemoCommitter } from './commit.ts';
 import { loadEnv } from './env.ts';
-import { runLeague, storedLeagueChain } from './league.ts';
+import { runLeague } from './league.ts';
 import { errorFields, log } from './log.ts';
 import { runIndexer } from './run.ts';
 

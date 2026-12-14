@@ -1,10 +1,6 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 
-import { address, getAddressEncoder } from '@solana/kit';
+import { address } from '@solana/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { seasonAddress } from '@notchx/programs';
@@ -12,9 +8,9 @@ import type { Entry, Receipt, Season } from '@notchx/programs';
 import { openStore } from '@notchx/store';
 import type { PriceObservation, Store } from '@notchx/store';
 
-import { runLeague, storedLeagueChain } from './league.ts';
+import { runLeague } from './league.ts';
 
-import type { LeagueChain } from './league.ts';
+import type { LeagueChain } from './chain.ts';
 import type { Instruction } from '@solana/kit';
 
 const START = 1_800_000_000;
@@ -239,67 +235,5 @@ describe('runLeague', () => {
     await run([season()], START + 2 * HOUR);
     expect(store.leagueSeason(2)).toBeUndefined();
     expect(store.leagueSeason(1)).toBeDefined();
-  });
-});
-
-/** Alice's entry in `season`, as apps/chain stores it. */
-function entryBytes(season: string): Uint8Array {
-  const data = new Uint8Array(101);
-  data.set([63, 18, 152, 113, 215, 246, 221, 250]);
-  data.set(getAddressEncoder().encode(address(season)), 8);
-  data.set(getAddressEncoder().encode(ALICE), 40);
-  return data;
-}
-
-const NOW = Date.UTC(2027, 0, 1);
-
-/** A store whose chain index holds Alice's entries in seasons 1 and 2, synced at `syncedAt`. */
-async function indexed(syncedAt?: number): Promise<{ store: Store; done: () => void }> {
-  const directory = mkdtempSync(path.join(tmpdir(), 'notchx-league-'));
-  const file = path.join(directory, 'notchx.db');
-  const store = openStore(file);
-  const database = new DatabaseSync(file);
-  const rows = [
-    ['config', 'config', new Uint8Array(1)],
-    ['e1', 'entry', entryBytes(SEASON)],
-    ['e2', 'entry', entryBytes(await seasonAddress(2))],
-  ] as const;
-  for (const [account, kind, data] of rows) {
-    database
-      .prepare(
-        'INSERT INTO chain_accounts (address, program, kind, data, slot, seen_at) VALUES (?, ?, ?, ?, 1, 1)',
-      )
-      .run(account, 'program', kind, data);
-  }
-  if (syncedAt !== undefined) {
-    database.prepare('INSERT INTO chain_sync (id, synced_at) VALUES (1, ?)').run(syncedAt);
-  }
-  database.close();
-  return {
-    store,
-    done: () => {
-      store.close();
-      rmSync(directory, { recursive: true });
-    },
-  };
-}
-
-describe('storedLeagueChain', () => {
-  it('reads the accounts apps/chain indexed', async () => {
-    const { store, done } = await indexed(NOW - 60_000);
-    const chain = storedLeagueChain(store, () => NOW);
-    expect(chain.hasConfig()).toBe(true);
-    expect(chain.entries(SEASON)).toMatchObject([{ address: 'e1', player: ALICE }]);
-    expect(chain.seasons()).toStrictEqual([]);
-    done();
-  });
-
-  it('refuses to read before the first snapshot, or once the index is stale', async () => {
-    for (const syncedAt of [undefined, NOW - 16 * 60_000]) {
-      // eslint-disable-next-line no-await-in-loop -- each case opens and closes its own store.
-      const { store, done } = await indexed(syncedAt);
-      expect(() => storedLeagueChain(store, () => NOW).hasConfig()).toThrow(/stale/);
-      done();
-    }
   });
 });
