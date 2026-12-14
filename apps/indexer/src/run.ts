@@ -1,3 +1,4 @@
+import { TOKENS_PER_REQUEST } from '@notchx/coingecko';
 import type { CoingeckoClient, TokenPrice } from '@notchx/coingecko';
 import { METHODOLOGY_VERSION } from '@notchx/grading';
 import type { PriceQuote, RatingEntry, Store } from '@notchx/store';
@@ -44,23 +45,30 @@ async function observeOthers(
   asOf: string,
   rated: ReadonlySet<string>,
 ): Promise<number> {
-  const others = new Set(options.store.ratedAddresses().filter((address) => !rated.has(address)));
-  if (others.size === 0) {
-    return 0;
+  const others = options.store.ratedAddresses().filter((address) => !rated.has(address));
+  let observed = 0;
+  // Batch by batch, so one failed request loses only its own tokens' prices for this run.
+  for (let start = 0; start < others.length; start += TOKENS_PER_REQUEST) {
+    const batch = new Set(others.slice(start, start + TOKENS_PER_REQUEST));
+    try {
+      // eslint-disable-next-line no-await-in-loop -- sequential on purpose, to stay under the rate limit.
+      const quotes = await options.client.getTokenPrices(NETWORK, [...batch]);
+      const usable = quotes.filter(
+        (quote): quote is TokenPrice & PriceQuote =>
+          quote.priceUsd !== null && batch.has(quote.address),
+      );
+      options.store.recordPrices(runId, asOf, usable);
+      options.store.recordLogos(quotes.filter((quote) => batch.has(quote.address)));
+      observed += usable.length;
+    } catch (error) {
+      log('warn', 'Could not price tokens outside the run', {
+        runId,
+        tokens: batch.size,
+        ...errorFields(error),
+      });
+    }
   }
-  try {
-    const quotes = await options.client.getTokenPrices(NETWORK, [...others]);
-    const usable = quotes.filter(
-      (quote): quote is TokenPrice & PriceQuote =>
-        quote.priceUsd !== null && others.has(quote.address),
-    );
-    options.store.recordPrices(runId, asOf, usable);
-    options.store.recordLogos(quotes.filter((quote) => others.has(quote.address)));
-    return usable.length;
-  } catch (error) {
-    log('warn', 'Could not price tokens outside the run', { runId, ...errorFields(error) });
-    return 0;
-  }
+  return observed;
 }
 
 /** Publishes the run's grades as attestations. A failure here never fails the run. */
