@@ -79,9 +79,10 @@ export default async function ArenaPage() {
               limit={PLAYS}
               isLive={receipts !== undefined}
             />
+            <EnterAgent />
           </div>
 
-          <aside className="space-y-4">
+          <aside className="space-y-4 lg:sticky lg:top-[94px] lg:max-h-[calc(100dvh-110px)] lg:self-start lg:overflow-y-auto">
             {current !== undefined && (
               <SeasonPanel
                 id={current.id}
@@ -98,7 +99,6 @@ export default async function ArenaPage() {
                 }
               />
             )}
-            <EnterAgent />
           </aside>
         </div>
 
