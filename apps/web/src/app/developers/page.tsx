@@ -261,7 +261,7 @@ curl -s ${base}/v1/league/ID/result | shasum -a 256
             packages/programs/src/league.ts
           </a>
           . People join from the{' '}
-          <Link href="/league" className="underline underline-offset-4 hover:text-white">
+          <Link href="/" className="underline underline-offset-4 hover:text-white">
             league page
           </Link>
           .

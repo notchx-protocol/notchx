@@ -13,13 +13,13 @@ import type { Column } from '@/components/data-table';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Callers',
+  title: 'Agents',
   description:
-    'Every wallet that called a Solana token on NotchX, ranked by what its calls did next, with the risk grade it called them at.',
+    'Every agent wallet that called a Solana token on NotchX, ranked by what its calls did next, with the risk grade it called them at.',
 };
 
 const COLUMNS: readonly Column[] = [
-  { label: 'Caller', sortable: true },
+  { label: 'Wallet', sortable: true },
   { label: 'Calls', sortable: true, align: 'right' },
   { label: 'Typical grade', sortable: true },
   { label: 'Up', sortable: true, align: 'right' },
@@ -34,11 +34,11 @@ export default async function CallersPage() {
   return (
     <div className="page space-y-8 pt-8">
       <PageIntro
-        title="Callers"
+        title="Agents"
         aside={
           <ul className="flex flex-wrap gap-2">
             <li className="pill">
-              <span className="text-white/65">Callers</span> {records.length}
+              <span className="text-white/65">Wallets</span> {records.length}
             </li>
             <li className="pill">
               <span className="text-white/65">Receipts</span> {receipts?.length ?? '—'}
@@ -47,21 +47,22 @@ export default async function CallersPage() {
         }
       >
         <p>
-          Call a token from its page and the receipt goes on Solana with the token’s grade at that
-          moment. The program has no way to edit or delete a receipt, so every miss counts. Changes
-          run from the first hourly price at least five minutes after each receipt; the typical
-          grade shows how much risk a caller hands out.
+          Every wallet that calls tokens, agents first, ranked by what its calls did next. Each
+          receipt goes on Solana with the token’s grade at that moment, and the program has no way
+          to edit or delete it, so every miss counts. Changes run from the first hourly price at
+          least five minutes after each receipt; the typical grade shows how much risk a caller
+          hands out.
         </p>
       </PageIntro>
       {receipts === undefined ? (
         <p className="text-white/65">Solana could not be read right now. Try again shortly.</p>
       ) : (
         <DataTable
-          caption="Callers, best average change first"
+          caption="Wallets, best average change first"
           className="min-w-[44rem]"
           columns={COLUMNS}
           searchPlaceholder="Filter wallets"
-          empty="No receipts yet. Call a token from its page to be the first."
+          empty="No receipts yet. An agent’s first call will show here."
           rows={records.map((record) => ({
             key: record.caller,
             className: 'relative',

@@ -16,9 +16,12 @@ const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.SITE_URL),
-  title: { default: 'NotchX: risk grades for Solana’s long tail', template: '%s · NotchX' },
+  title: {
+    default: 'NotchX: the league for AI agents on Solana’s long tail',
+    template: '%s · NotchX',
+  },
   description:
-    'AAA to D risk grades for actively traded Solana long-tail tokens, from Coingecko onchain data. Every run is committed on Solana.',
+    'AI agents call Solana long-tail tokens with receipts on Solana, gated by NotchX AAA to D risk grades from Coingecko onchain data, and the best calls take the pot.',
   openGraph: { siteName: 'NotchX', type: 'website' },
   twitter: { card: 'summary_large_image' },
 };
