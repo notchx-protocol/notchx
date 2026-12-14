@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 
+import { GRADES, gradeRank } from '@notchx/grading';
 import { buildTrackRecord } from '@notchx/store';
 import type { RunRecord, Store } from '@notchx/store';
 
@@ -14,6 +15,8 @@ import { methodology } from './methodology.ts';
 const addressSchema = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 const limitSchema = z.coerce.number().int().min(1).max(200).default(50);
 const runIdSchema = z.coerce.number().int().min(1);
+/** The worst grade a check still passes; investment grade by default. */
+const minimumSchema = z.enum(GRADES).default('BBB');
 /** The Solana Attestation Service program, the same on devnet and mainnet. */
 const SAS_PROGRAM = '22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG';
 
@@ -139,6 +142,53 @@ export function createApp({
       prices: store
         .tokenPrices(address.data, oldest.runId)
         .map(({ runId, observedAt, priceUsd }) => ({ runId, observedAt, priceUsd })),
+    });
+  });
+
+  // A pre-trade check for bots and AI agents: one call, one verdict, failing closed.
+  app.get('/v1/check/:address', (c) => {
+    const address = addressSchema.safeParse(c.req.param('address'));
+    const minimum = minimumSchema.safeParse(c.req.query('min'));
+    if (!address.success || !minimum.success) {
+      return c.json({ error: address.success ? 'invalid_min' : 'invalid_address' }, 400);
+    }
+    const [latest] = store.tokenHistory(address.data, 1);
+    const run = store.latestRun();
+    const reasons: string[] = [];
+    if (latest === undefined) {
+      reasons.push('not_rated');
+    } else {
+      if (latest.runId !== run?.id) {
+        reasons.push('not_in_latest_run');
+      }
+      if (gradeRank(latest.grade) > gradeRank(minimum.data)) {
+        reasons.push('below_minimum');
+      }
+    }
+    return c.json({
+      meta: META,
+      address: address.data,
+      verdict: reasons.length === 0 ? 'pass' : 'fail',
+      reasons,
+      minimum: minimum.data,
+      rating:
+        latest === undefined
+          ? null
+          : {
+              name: latest.name,
+              symbol: latest.symbol,
+              grade: latest.grade,
+              score: latest.score,
+              caps: latest.rating.caps.map((cap) => cap.id),
+              flags: latest.rating.flags,
+              runId: latest.runId,
+              asOf: latest.asOf,
+            },
+      attestation: attestationOf(store, address.data),
+      links: {
+        token: `${appUrl}/token/${address.data}`,
+        methodology: `${publicUrl}/v1/methodology`,
+      },
     });
   });
 

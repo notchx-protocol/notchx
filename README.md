@@ -59,7 +59,11 @@ One run makes about 150 calls (3 per rated token, plus discovery and one or two 
 
 ## Public API
 
-Read-only and keyless during the beta, documented at [app.notchx.site/developers](https://app.notchx.site/developers): the latest ratings, a token's rating and history, rating actions (also as an [Atom feed](https://api.notchx.site/v1/actions/feed)), the track record, the grade mix by run, every run with its exact committed payload, the methodology, and SVG grade badges (`/v1/badges/{address}.svg`). Every data response carries the Coingecko attribution and the NotchX disclaimer.
+Read-only and keyless during the beta, documented at [app.notchx.site/developers](https://app.notchx.site/developers): a pre-trade check for bots and AI agents (`/v1/check/{address}?min=BBB`), the latest ratings, a token's rating and history, rating actions (also as an [Atom feed](https://api.notchx.site/v1/actions/feed)), the track record, the grade mix by run, every run with its exact committed payload, the methodology, and SVG grade badges (`/v1/badges/{address}.svg`). Every data response carries the Coingecko attribution and the NotchX disclaimer.
+
+### For AI agents
+
+Trading agents buy long-tail tokens faster than anyone can research them. `GET /v1/check/{address}?min=BBB` returns one verdict, `pass` or `fail`, against the worst grade the agent's owner accepts, with the reasons, caps and the token's attestation. It fails closed: an unrated token, a token that left the rated universe, or any error is a `fail`. The [`notchx-risk-check`](skills/notchx-risk-check/SKILL.md) skill teaches an agent the rules (check the mint, never the ticker; act only on a pass; explain a fail). It needs no key, no wallet and no private key.
 
 ## Run it locally
 
@@ -90,6 +94,7 @@ sudo deploy/nginx/install.sh   # once per server
 
 - **Public grades: free.** Grades, token reports, rating actions, methodology and proofs, at app.notchx.site.
 - **Ratings API: free in beta.** JSON grades, history and run payloads for wallets, bots and dashboards. Paid tiers with higher limits and grade-change webhooks are planned.
+- **AI agents: risk check live, metering planned.** Agents call `/v1/check` before every buy, so usage follows trading volume rather than attention. Per-call pricing for agents is planned. What is sold is NotchX's own grades and verdicts, never Coingecko data.
 - **Token teams: upgrade path live, reports planned.** Every token page works out from the methodology what would raise its grade: which authority to revoke, how much liquidity or how much less holder concentration reaches the next notch. The next run commits the new grade on Solana. Issuer-paid reports and priority re-ratings are planned, as at credit rating agencies.
 - **Caller reputation: receipts live, API planned.** Receipts give every wallet a track record nobody can edit. Launchpads, communities and KOL marketplaces could read it through the API before they trust a caller.
 - **Integrations: badges live, licensing planned.** Any site can embed a token's current grade as an SVG badge today, free in beta. Licensed integrations for launchpads and token lists, and risk warnings inside wallets before a swap, are planned.
