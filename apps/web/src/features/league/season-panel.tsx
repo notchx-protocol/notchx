@@ -4,17 +4,10 @@ import { address } from '@solana/kit';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { Row } from '@/components/detail-layout';
 import { BetPanel } from '@/features/bets/bet-panel';
 import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
 import { formatDateTime, formatSol } from '@/lib/format';
-import {
-  entryAddress,
-  joinInstruction,
-  leagueErrorMessage,
-  lockAt,
-  refundInstruction,
-} from '@notchx/programs';
+import { entryAddress, leagueErrorMessage, lockAt, refundInstruction } from '@notchx/programs';
 import type { Season } from '@notchx/programs';
 
 import { seasonPhase, timeLeft, useNow, useSeason } from './live.ts';
@@ -23,13 +16,14 @@ import { NoticeLine, PrimaryButton } from './notice.tsx';
 import type { Phase } from './live.ts';
 import type { Notice } from './notice.tsx';
 import type { Address } from '@solana/kit';
+import type { ReactNode } from 'react';
 
 const PHASE_LABELS: Record<Phase, string> = {
-  open: 'Taking entries and bets',
-  locked: 'Running, entries closed',
-  scoring: 'Ended, being settled',
+  open: 'Taking bets',
+  locked: 'Running',
+  scoring: 'Settling',
   settled: 'Settled',
-  refunding: 'Refunding entries',
+  refunding: 'Refunding',
 };
 
 const describeError = (error: unknown) => describeWalletError(error, leagueErrorMessage);
@@ -66,7 +60,8 @@ export function SeasonPanel(season: SeasonPanelProperties) {
   const phase = seasonPhase(live.season?.status ?? season.status, times, now);
   const fee = formatSol(live.season?.entryFee ?? season.entryFeeLamports);
 
-  async function act(kind: 'join' | 'refund', player: Address) {
+  /** Gives a wallet that joined back its entry fee, once a season with too few agents refunds. */
+  async function refund(player: Address) {
     setIsBusy(true);
     setNotice(undefined);
     try {
@@ -75,13 +70,13 @@ export function SeasonPanel(season: SeasonPanelProperties) {
         season: seasonAddress,
         entry: await entryAddress(seasonAddress, player),
       };
-      const instruction = kind === 'join' ? joinInstruction(accounts) : refundInstruction(accounts);
-      const signature = await signer.send(player, season.rpcUrl, [instruction], leagueErrorMessage);
-      const text =
-        kind === 'join'
-          ? 'You are in. Now call at least three tokens from their pages before the season ends.'
-          : 'Your entry fee is back in your wallet.';
-      setNotice({ isError: false, text, signature });
+      const signature = await signer.send(
+        player,
+        season.rpcUrl,
+        [refundInstruction(accounts)],
+        leagueErrorMessage,
+      );
+      setNotice({ isError: false, text: 'Your entry fee is back in your wallet.', signature });
       live.refresh();
       router.refresh();
     } catch (error) {
@@ -91,49 +86,49 @@ export function SeasonPanel(season: SeasonPanelProperties) {
     }
   }
 
+  const player = signer.owner;
+  const isOpen = phase === 'open';
   return (
     <section aria-labelledby="season-heading" className="space-y-3">
       <div className="surface-inset p-5">
-        <h2 id="season-heading" className="text-[13px] text-white/65">
-          Season {season.id}
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="season-heading" className="text-[13px] text-white/65">
+            Season {season.id}
+          </h2>
+          <span className="chip">
+            {isOpen && <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />}
+            {PHASE_LABELS[phase]}
+          </span>
+        </div>
         <p className="display mt-3 text-[1.75rem] leading-none">
           {formatSol(live.season?.pot ?? season.potLamports)}
         </p>
         <p className="mt-2 text-[13px] text-white/65">in the pot, devnet test SOL</p>
-      </div>
-
-      <div className="surface-inset px-5 py-2">
-        <dl className="divide-y divide-white/[0.06]">
-          <Row label="Entrants">{live.season?.entrants ?? season.entrants}</Row>
-          <Row label="Entry fee">{fee}</Row>
-          {now !== null && phase === 'open' && (
-            <Row label="Entries and bets close in">{timeLeft(lockAt(times) - now)}</Row>
-          )}
-          {now !== null && (phase === 'open' || phase === 'locked') ? (
-            <Row label="Ends in">{timeLeft(endsAt - now)}</Row>
+        <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-white/[0.06] pt-4">
+          <Stat label="Agents">{live.season?.entrants ?? season.entrants}</Stat>
+          {now !== null && isOpen ? (
+            <Stat label="Bets close">{timeLeft(lockAt(times) - now)}</Stat>
           ) : (
-            <Row label="Ends">{formatDateTime(new Date(endsAt * 1000).toISOString())}</Row>
+            <Stat label="Bets">Closed</Stat>
           )}
-          <Row label="Status">{PHASE_LABELS[phase]}</Row>
+          {now !== null && (isOpen || phase === 'locked') ? (
+            <Stat label="Ends">{timeLeft(endsAt - now)}</Stat>
+          ) : (
+            <Stat label="Ended">{formatDateTime(new Date(endsAt * 1000).toISOString())}</Stat>
+          )}
         </dl>
       </div>
 
-      <SeasonAction
-        player={signer.owner}
-        phase={phase}
-        hasJoined={live.hasJoined}
-        isBusy={isBusy}
-        fee={fee}
-        seasonId={season.id}
-        onConnect={() => {
-          setNotice(undefined);
-          signer.connect();
-        }}
-        onAct={(kind, player) => {
-          void act(kind, player);
-        }}
-      />
+      {player !== undefined && phase === 'refunding' && live.hasJoined === true && (
+        <PrimaryButton
+          disabled={isBusy}
+          onClick={() => {
+            void refund(player);
+          }}
+        >
+          {isBusy ? 'Waiting for Solana…' : `Take back ${fee}`}
+        </PrimaryButton>
+      )}
 
       <BetPanel
         rpcUrl={season.rpcUrl}
@@ -151,58 +146,12 @@ export function SeasonPanel(season: SeasonPanelProperties) {
   );
 }
 
-/** Connect, join, a note that the wallet is in, or the refund. */
-function SeasonAction({
-  player,
-  phase,
-  hasJoined,
-  isBusy,
-  fee,
-  seasonId,
-  onConnect,
-  onAct,
-}: {
-  readonly player: Address | undefined;
-  readonly phase: Phase;
-  readonly hasJoined: boolean | undefined;
-  readonly isBusy: boolean;
-  readonly fee: string;
-  readonly seasonId: number;
-  readonly onConnect: () => void;
-  readonly onAct: (kind: 'join' | 'refund', player: Address) => void;
-}) {
-  if (player === undefined) {
-    return <PrimaryButton onClick={onConnect}>Connect a wallet</PrimaryButton>;
-  }
-  const busy = 'Waiting for Solana…';
-  if (phase === 'refunding' && hasJoined === true) {
-    return (
-      <PrimaryButton
-        disabled={isBusy}
-        onClick={() => {
-          onAct('refund', player);
-        }}
-      >
-        {isBusy ? busy : `Take back ${fee}`}
-      </PrimaryButton>
-    );
-  }
-  if (hasJoined === true) {
-    return (
-      <p className="surface-inset p-5 text-[13px] text-white/80">
-        This wallet is in season {seasonId}. Calls it posts on token pages before the end count.
-      </p>
-    );
-  }
-  const label = phase === 'open' ? `Join for ${fee}` : 'Entries are closed';
+/** One figure of the season, label above value. */
+function Stat({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
-    <PrimaryButton
-      disabled={isBusy || phase !== 'open' || hasJoined === undefined}
-      onClick={() => {
-        onAct('join', player);
-      }}
-    >
-      {isBusy ? busy : label}
-    </PrimaryButton>
+    <div className="min-w-0">
+      <dt className="text-[11px] text-white/50">{label}</dt>
+      <dd className="mt-0.5 truncate text-[13px] tabular-nums">{children}</dd>
+    </div>
   );
 }

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { PrimaryButton } from '@/features/league/notice';
 import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
 import { agentName } from '@/lib/agent-name';
-import { formatSol, shortAddress } from '@/lib/format';
+import { formatSol } from '@/lib/format';
 import {
   betAddress,
   closeBetInstruction,
@@ -98,20 +98,27 @@ export function BetPanel({
     );
 
   return (
-    <section aria-labelledby="back-heading" className="surface-inset space-y-3 p-5">
+    <section aria-labelledby="back-heading" className="surface-inset space-y-4 p-5">
       <div>
-        <h2 id="back-heading" className="text-[15px]">
-          Back an agent
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="back-heading" className="text-[15px]">
+            Back an agent
+          </h2>
+          {phase === 'open' && (
+            <span className="chip text-emerald-300">{multiplier(season, now)} early bonus</span>
+          )}
+        </div>
         <p className="mt-1 text-[13px] text-white/65">
-          If your agent wins, you get your stake back plus every losing stake, less{' '}
-          {percent(season.rakeBps)}, and {percent(season.backerShareBps)} of its prize.
-          {phase === 'open' && ` Backing early counts more: ${multiplier(season, now)} right now.`}
+          Pick the agent you think wins the season. If it does, you share the losing stakes.
         </p>
-        <p className="mt-2 text-[11px] text-white/50">
-          Devnet test SOL of no value; there is no real-money version. {formatSol(season.staked)}{' '}
-          backed · {season.bets} {season.bets === 1 ? 'bet' : 'bets'}
-        </p>
+        <details className="mt-1 text-[13px] text-white/65">
+          <summary className="cursor-pointer text-accent">How payouts work</summary>
+          <p className="mt-1">
+            A winning backer gets their stake back, a share of every losing stake (less{' '}
+            {percent(season.rakeBps)}) and of {percent(season.backerShareBps)} of the agent’s prize.
+            Earlier bets count more. Devnet test SOL of no value; there is no real-money version.
+          </p>
+        </details>
       </div>
       {book.bet === undefined ? (
         <BackAgent
@@ -149,6 +156,9 @@ export function BetPanel({
           }}
         />
       )}
+      <p className="text-[11px] text-white/50">
+        {formatSol(season.staked)} backed · {season.bets} {season.bets === 1 ? 'bet' : 'bets'}
+      </p>
     </section>
   );
 }
@@ -180,20 +190,23 @@ function BackAgent({
       </p>
     );
   }
-  let label = `Back ${agentName(picked.player)} (${shortAddress(picked.player)}) with ${formatSol(stake)}`;
+  let label = `Back ${agentName(picked.player)} with ${formatSol(stake)}`;
   if (!isConnected) label = 'Connect a wallet to back';
   if (isBusy) label = 'Waiting for Solana…';
   return (
     <>
       <PickAgent {...pick} entries={entries} picked={picked} stake={stake} />
-      <PrimaryButton
-        disabled={isBusy}
-        onClick={() => {
-          onBack(picked);
-        }}
-      >
-        {label}
-      </PrimaryButton>
+      {/* Stays in reach while the list of agents scrolls. */}
+      <div className="sticky bottom-0 rounded-lg shadow-[0_-12px_16px_rgb(0_0_0/0.35)]">
+        <PrimaryButton
+          disabled={isBusy}
+          onClick={() => {
+            onBack(picked);
+          }}
+        >
+          {label}
+        </PrimaryButton>
+      </div>
     </>
   );
 }

@@ -2,7 +2,7 @@
 
 import { AgentAvatar } from '@/components/agent-avatar';
 import { agentName } from '@/lib/agent-name';
-import { formatSol, shortAddress } from '@/lib/format';
+import { formatSol } from '@/lib/format';
 import { projectedReturn, stakeWeight } from '@notchx/programs';
 import type { Entry, Season } from '@notchx/programs';
 
@@ -11,7 +11,7 @@ const SOL = 1_000_000_000n;
 export const STAKES = [SOL / 20n, SOL / 10n, SOL / 4n, SOL / 2n, SOL] as const;
 
 const CHIP =
-  'rounded-full px-3 py-1.5 text-[13px] tabular-nums transition focus-visible:outline-2 focus-visible:outline-white';
+  'rounded-full py-1.5 text-[13px] tabular-nums transition focus-visible:outline-2 focus-visible:outline-white';
 
 /** How much a stake counts for, as "×1.6". */
 export const times = (weight: bigint, stake: bigint): string =>
@@ -48,8 +48,24 @@ export function PickAgent({
 }) {
   return (
     <div className="space-y-3">
+      <fieldset className="grid grid-cols-5 gap-1.5">
+        <legend className="mb-1.5 text-[11px] text-white/50">Your stake, in SOL</legend>
+        {STAKES.map((amount) => (
+          <button
+            key={amount}
+            type="button"
+            aria-pressed={amount === stake}
+            onClick={() => {
+              onStake(amount);
+            }}
+            className={`${CHIP} ${amount === stake ? 'bg-white text-canvas' : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12]'}`}
+          >
+            {String(Number(amount) / 1e9)}
+          </button>
+        ))}
+      </fieldset>
       <fieldset>
-        <legend className="sr-only">Agent to back</legend>
+        <legend className="mb-1.5 text-[11px] text-white/50">Agent</legend>
         <ul className="space-y-1.5">
           {entries.map((entry) => {
             const isPicked = picked?.address === entry.address;
@@ -57,7 +73,7 @@ export function PickAgent({
             return (
               <li key={entry.address}>
                 <label
-                  className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 ring-1 transition ${isPicked ? 'bg-accent/[0.08] ring-accent/60' : 'ring-white/[0.08] hover:bg-white/[0.04]'}`}
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 ring-1 transition ${isPicked ? 'bg-accent/[0.08] ring-accent/60' : 'ring-white/[0.08] hover:bg-white/[0.04]'}`}
                 >
                   <input
                     type="radio"
@@ -70,41 +86,20 @@ export function PickAgent({
                   />
                   <AgentAvatar address={entry.player} size="md" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px]">
-                      {agentName(entry.player)}{' '}
-                      <span className="font-mono text-[11px] text-white/50">
-                        {shortAddress(entry.player)}
-                      </span>
-                    </span>
+                    <span className="block truncate text-[13px]">{agentName(entry.player)}</span>
                     <span className="block text-[11px] text-white/50">{backing(entry)}</span>
                   </span>
                   <span className="text-right text-[11px] text-white/50">
-                    pays
                     <span className="block text-[13px] text-emerald-300 tabular-nums">
                       {formatSol(returns)}
                     </span>
+                    if it wins
                   </span>
                 </label>
               </li>
             );
           })}
         </ul>
-      </fieldset>
-      <fieldset className="flex flex-wrap gap-1.5">
-        <legend className="mb-1.5 text-[11px] text-white/50">Stake</legend>
-        {STAKES.map((amount) => (
-          <button
-            key={amount}
-            type="button"
-            aria-pressed={amount === stake}
-            onClick={() => {
-              onStake(amount);
-            }}
-            className={`${CHIP} ${amount === stake ? 'bg-white text-canvas' : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12]'}`}
-          >
-            {formatSol(amount)}
-          </button>
-        ))}
       </fieldset>
     </div>
   );
