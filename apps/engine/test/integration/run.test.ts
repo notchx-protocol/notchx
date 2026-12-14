@@ -8,12 +8,12 @@ import { AS_OF } from '@notchx/grading/testing';
 import { openStore } from '@notchx/store';
 import type { Store } from '@notchx/store';
 
-import { runIndexer } from '../../src/run.ts';
+import { runRating } from '../../src/run.ts';
 import { fakeClient, poolsFor } from '../fakes.ts';
 
 import type { Attester } from '../../src/attest.ts';
 
-describe('runIndexer', () => {
+describe('runRating', () => {
   let store: Store;
   let client: CoingeckoClient;
 
@@ -39,7 +39,7 @@ describe('runIndexer', () => {
   });
 
   function run(commit?: (memo: string) => Promise<string>, attest?: Attester) {
-    return runIndexer({
+    return runRating({
       client,
       store,
       commit,

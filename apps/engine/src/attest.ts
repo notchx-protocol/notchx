@@ -35,7 +35,7 @@ const SCHEMA_LAYOUT = [
   SchemaDataType.VecU8,
   SchemaDataType.String,
 ];
-/** Outlives the hourly run, so a stalled indexer shows up as expired grades, not stale ones. */
+/** Outlives the hourly run, so a stalled engine shows up as expired grades, not stale ones. */
 const EXPIRY_SECONDS = 3 * 60 * 60;
 /** Five close-and-create pairs take about 1,190 of a transaction's 1,232 bytes. */
 const OPERATIONS_PER_TRANSACTION = 5;

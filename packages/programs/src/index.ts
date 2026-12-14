@@ -1,4 +1,4 @@
-export { accountBytes, customErrorCode } from './codec.ts';
+export { accountBytes, customErrorCode, decodeAccounts } from './codec.ts';
 export {
   attestationAddress,
   decodeReceipt,

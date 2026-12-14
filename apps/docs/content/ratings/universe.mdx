@@ -1,9 +1,9 @@
 ---
 title: The rated universe
-description: How the indexer picks the 40 long-tail tokens it grades every hour.
+description: How the engine picks the 40 long-tail tokens it grades every hour.
 ---
 
-Every hour the indexer screens Solana pools through the Coingecko onchain megafilter and keeps the 40 most active long-tail tokens.
+Every hour the engine screens Solana pools through the Coingecko onchain megafilter and keeps the 40 most active long-tail tokens.
 
 ## Screening
 
@@ -20,7 +20,7 @@ Two segments: established pools (older than 30 days) and new ones. Both require:
 
 ## Coingecko endpoints
 
-Coingecko data is the only market input. The indexer calls the Pro API on the server; the key never reaches a browser.
+Coingecko data is the only market input. The engine calls the Pro API on the server; the key never reaches a browser.
 
 | Endpoint                                                | Used for                                                                              |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------- |

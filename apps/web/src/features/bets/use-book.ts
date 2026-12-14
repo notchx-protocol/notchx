@@ -3,18 +3,10 @@
 import { createSolanaRpc } from '@solana/kit';
 import { useEffect, useState } from 'react';
 
-import {
-  accountBytes,
-  betAddress,
-  decodeBet,
-  decodeEntry,
-  ENTRY_SEASON_OFFSET,
-  ENTRY_SIZE,
-  LEAGUE_PROGRAM,
-} from '@notchx/programs';
+import { accountBytes, betAddress, decodeBet } from '@notchx/programs';
 import type { Bet, Entry } from '@notchx/programs';
 
-import type { Address, Base58EncodedBytes } from '@solana/kit';
+import type { Address } from '@solana/kit';
 
 /** Who is in a season with their backing, and the wallet's own bet. */
 export interface Book {
@@ -32,36 +24,34 @@ async function readBet(rpcUrl: string, season: Address, bettor: Address) {
   return value === null ? undefined : decodeBet(account, accountBytes(value.data[0]));
 }
 
+interface BookResponse {
+  readonly entries: readonly (Omit<Entry, 'staked' | 'weight'> & {
+    readonly staked: string;
+    readonly weight: string;
+  })[];
+}
+
+/** The entries from apps/api, which apps/chain keeps current; the bet straight from Solana. */
 async function readBook(
+  bookUrl: string,
   rpcUrl: string,
   season: Address,
   bettor: Address | undefined,
 ): Promise<Book | undefined> {
-  const rpc = createSolanaRpc(rpcUrl);
   try {
-    const [accounts, bet] = await Promise.all([
-      rpc
-        .getProgramAccounts(LEAGUE_PROGRAM, {
-          encoding: 'base64',
-          filters: [
-            { dataSize: BigInt(ENTRY_SIZE) },
-            {
-              memcmp: {
-                offset: BigInt(ENTRY_SEASON_OFFSET),
-                bytes: season as string as Base58EncodedBytes,
-                encoding: 'base58',
-              },
-            },
-          ],
-        })
-        .send(),
+    const [response, bet] = await Promise.all([
+      fetch(bookUrl),
       bettor === undefined ? undefined : readBet(rpcUrl, season, bettor),
     ]);
-    const entries = accounts
-      .flatMap(({ pubkey, account }) => decodeEntry(pubkey, accountBytes(account.data[0])) ?? [])
-      .toSorted(
-        (left, right) => Number(right.staked - left.staked) || left.joinedAt - right.joinedAt,
-      );
+    if (!response.ok) {
+      return undefined;
+    }
+    const body = (await response.json()) as BookResponse;
+    const entries = body.entries.map((entry) => ({
+      ...entry,
+      staked: BigInt(entry.staked),
+      weight: BigInt(entry.weight),
+    }));
     return { entries, bet };
   } catch {
     return undefined;
@@ -69,10 +59,11 @@ async function readBook(
 }
 
 /**
- * The season's book live from Solana, read again on every `tick` so the odds follow other
- * people's stakes; `refresh` reads at once. Undefined until the first read.
+ * The season's book, read again on every `tick` so the odds follow other people's stakes;
+ * `refresh` reads at once. Undefined until the first read.
  */
 export function useBook(
+  bookUrl: string,
   rpcUrl: string,
   season: Address,
   bettor: Address | undefined,
@@ -82,7 +73,7 @@ export function useBook(
   const [reads, setReads] = useState(0);
   useEffect(() => {
     let isCurrent = true;
-    void readBook(rpcUrl, season, bettor).then((next) => {
+    void readBook(bookUrl, rpcUrl, season, bettor).then((next) => {
       if (isCurrent && next !== undefined) {
         setBook(next);
       }
@@ -90,7 +81,7 @@ export function useBook(
     return () => {
       isCurrent = false;
     };
-  }, [rpcUrl, season, bettor, reads, tick]);
+  }, [bookUrl, rpcUrl, season, bettor, reads, tick]);
   return {
     book,
     refresh: () => {

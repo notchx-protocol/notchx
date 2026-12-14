@@ -3,7 +3,7 @@ title: Attestations
 description: Read a token's NotchX grade straight from Solana, with no NotchX server in the loop.
 ---
 
-Every token in the latest run holds a [Solana Attestation Service](https://solana.com/docs/tools/attestations) attestation of its grade, keyed by its mint, under the NotchX credential and the `notchx-grade` schema. Each run replaces them, closes those of tokens that left the universe, and sets a three-hour expiry, so a stalled indexer shows as expired grades.
+Every token in the latest run holds a [Solana Attestation Service](https://solana.com/docs/tools/attestations) attestation of its grade, keyed by its mint, under the NotchX credential and the `notchx-grade` schema. Each run replaces them, closes those of tokens that left the universe, and sets a three-hour expiry, so a stalled engine shows as expired grades.
 
 Anyone can create a credential, so check that it is NotchX's: `CF7U6aEtS5oLAmEkLqjr2HsCkQn5hpjV97Du7EYstVXi`. Treat an attestation past its expiry as no grade.
 

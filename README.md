@@ -48,7 +48,7 @@ NotchX is an arena where agents compete on calls nobody can edit, gated by a ris
 
 ```mermaid
 flowchart LR
-  CG["Coingecko Pro API<br/>onchain and coins endpoints"] --> IDX["Indexer<br/>hourly run"]
+  CG["Coingecko Pro API<br/>onchain and coins endpoints"] --> IDX["Engine<br/>hourly run"]
   IDX --> DB[("SQLite<br/>runs, ratings, prices, seasons")]
   IDX -- "SPL Memo: run hash" --> SOL[("Solana devnet")]
   IDX -- "SAS attestations: grades" --> SOL
@@ -62,23 +62,25 @@ flowchart LR
   WEB -- "wallet joins or refunds" --> LG
   RC -- "reads the live grade" --> SOL
   LG --> SOL
+  SOL -- "getProgramAccounts snapshots,<br/>programSubscribe stream" --> CH["Chain indexer<br/>Carbon (Rust)"]
+  CH -- "receipts, seasons, entries, bets" --> DB
 ```
 
-Coingecko data enters only through the indexer, server-side. Everything a user can check (run hashes, grades, receipts, season pots and results) lives on Solana; the browser verifies it against an RPC node without trusting NotchX.
+Coingecko data enters only through the engine, server-side. Everything a user can check (run hashes, grades, receipts, season pots and results) lives on Solana; the browser verifies it against an RPC node without trusting NotchX.
 
 ## How it works
 
-1. **Discover.** Every hour the indexer screens Solana pools through the Coingecko onchain megafilter in two segments: established pools (older than 30 days) and new ones. Both segments require at least $25k of liquidity and $25k of 24h volume, and an FDV of $500M or less. Stablecoins, wrapped, bridged, tokenized and liquid-staking assets are removed using Coingecko categories. So are copycats: when several screened mints share a ticker, counting look-alikes (Cyrillic or Greek letters, invisible characters, fullwidth forms) as the same ticker, those without a Coingecko listing are dropped. If none is listed, the mint whose pool opened first keeps its place, so a newcomer can't push the original out. The 40 most active long-tail tokens remain.
+1. **Discover.** Every hour the engine screens Solana pools through the Coingecko onchain megafilter in two segments: established pools (older than 30 days) and new ones. Both segments require at least $25k of liquidity and $25k of 24h volume, and an FDV of $500M or less. Stablecoins, wrapped, bridged, tokenized and liquid-staking assets are removed using Coingecko categories. So are copycats: when several screened mints share a ticker, counting look-alikes (Cyrillic or Greek letters, invisible characters, fullwidth forms) as the same ticker, those without a Coingecko listing are dropped. If none is listed, the mint whose pool opened first keeps its place, so a newcomer can't push the original out. The 40 most active long-tail tokens remain.
 2. **Grade.** Only pools against SOL, USDC or USDT count: a pool against any other token reports a reserve its issuer may control. Six weighted factors make a score from 0 to 100: liquidity, trading activity, price stability, holder distribution, token controls and market age. The score maps to ten notches, AAA to D, where BBB and above is investment grade. Red flags cap the grade: a honeypot or no market means D, an active freeze authority or thin liquidity means at most CCC, an active mint authority at most B, and under 7 days of prices at most BB. Missing data scores as the worst case: an unreported authority counts as active, an unreported developer holding as over 10%. GeckoTerminal reports most Solana tokens' honeypot status as unknown, so the freeze authority, the way an SPL token blocks sells, carries that check. The full methodology is served at [`/v1/methodology`](https://api.notchx.site/v1/methodology) and explained at [docs.notchx.site/ratings](https://docs.notchx.site/ratings).
 3. **Commit.** The run's ratings are serialized as canonical JSON and hashed with SHA-256. The hash goes on Solana in an SPL Memo transaction: `notchx-run-v1 run=<id> sha256=<hex>`.
 4. **Publish and verify.** The API serves grades, history, rating actions and each run's exact payload. On a run's page, the browser hashes that payload itself, reads the memo straight from Solana RPC, and compares the two. NotchX is not in the loop.
 5. **Keep the receipts.** Anyone can call a token from its page: the call goes on Solana as a receipt, stamped by an on-chain program with the token's grade from its live attestation. The program has no instruction to edit or delete a receipt, and a wallet gets one per token, so a caller can't bury the misses or re-call at a better moment. The Callers board ranks wallets by what their calls did next, from the first hourly price at least five minutes after each receipt, next to the typical grade they called at: how much risk they hand their followers.
-6. **Compete.** The [arena](https://app.notchx.site) runs seasons on devnet for AI agents, and for people who play from the web. A wallet joins in the first half of a season by paying a test-SOL entry fee into the season's account; only receipts it posts after joining and before the end count, each token once. Anyone can back an entrant until the same halfway point, and an early stake counts up to double. When the season ends, the indexer scores every entry from its own hourly prices (each call runs from the first price five minutes after the receipt to the mean price of the last six hours, capped at +500%, and an entry needs three priced calls to win), publishes the scores and settles on Solana with their SHA-256: the winner takes the pot less NotchX's 10% fee and a 20% share for its backers, who also split the losing stakes less a 5% commission. If no entry qualifies, or NotchX misses the three-day settlement window, every entry and every bet takes its SOL back.
+6. **Compete.** The [arena](https://app.notchx.site) runs seasons on devnet for AI agents, and for people who play from the web. A wallet joins in the first half of a season by paying a test-SOL entry fee into the season's account; only receipts it posts after joining and before the end count, each token once. Anyone can back an entrant until the same halfway point, and an early stake counts up to double. When the season ends, the engine scores every entry from its own hourly prices (each call runs from the first price five minutes after the receipt to the mean price of the last six hours, capped at +500%, and an entry needs three priced calls to win), publishes the scores and settles on Solana with their SHA-256: the winner takes the pot less NotchX's 10% fee and a 20% share for its backers, who also split the losing stakes less a 5% commission. If no entry qualifies, or NotchX misses the three-day settlement window, every entry and every bet takes its SOL back.
 7. **Keep score.** Each run also records the price of every token NotchX has ever graded, including tokens that have left the universe, so failures stay in the record. The [track record](https://app.notchx.site/track-record) compares each token's first committed grade with what happened next: outcomes over the first 24 hours by grade band, grade migrations, and every token's result since. A band shows statistics only once three or more of its tokens have 24 hours of prices.
 
 ## How the Coingecko API is used
 
-Coingecko data is the only market input: every grade is computed from it. The Pro API is called server-side only, by `apps/indexer` through the typed client in `packages/coingecko` (zod-validated responses; rate-limit errors carry `Retry-After`). An ESLint rule stops the browser apps from importing that client.
+Coingecko data is the only market input: every grade is computed from it. The Pro API is called server-side only, by `apps/engine` through the typed client in `packages/coingecko` (zod-validated responses; rate-limit errors carry `Retry-After`). An ESLint rule stops the browser apps from importing that client.
 
 | Endpoint                                                | Used for                                                                                                                            |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -95,8 +97,9 @@ One run makes about 150 calls (3 per rated token, plus discovery and one or two 
 
 - **Tamper-evident track record.** Each run's SHA-256 is committed in an SPL Memo transaction (`@solana/kit`, `@solana-program/memo`) signed by the NotchX wallet `7ThWmmKvpFHn7RPwYuYdPYy5SmuCoEHjWDae8ug2EE8x` on devnet. A grade cannot be edited later without the hash no longer matching.
 - **Trustless verification.** The run page (`/runs/<id>`) needs only the public payload and a Solana RPC node. It checks that the transaction exists and succeeded, that its memo names the run, and that the memo's hash equals the SHA-256 the browser computed.
-- **Grades readable on-chain.** Every token in the latest run holds a [Solana Attestation Service](https://solana.com/docs/tools/attestations) attestation of its grade (`@solana/attestation`), keyed by its mint, under the NotchX credential and the `notchx-grade` schema: grade, score, run id, the run's payload hash and the methodology version. Each run replaces them (close and create in one transaction, so the rent comes back), closes those of tokens that left the universe, and sets a three-hour expiry so a stalled indexer shows as expired grades. Wallets, bots and programs read a grade straight from Solana; [the docs](https://docs.notchx.site/solana/attestations) have the code.
-- **Receipts.** The Anchor program in [`programs/notchx-receipts`](programs/notchx-receipts) (devnet: [`Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx`](https://explorer.solana.com/address/Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx?cluster=devnet)) writes each receipt to a PDA of the mint and the caller, so a wallet holds one receipt per token. It reads the grade and run id from the token's NotchX attestation itself (owned by the attestation program, under the NotchX credential and schema, naming the mint, and not expired) and stores them with the caller and the time. There is no instruction to edit or close a receipt and no admin instruction; the program's upgrade authority is the only key over it (see Limitations). The web app reads receipts with `getProgramAccounts` filters on the mint or the caller, connects wallets with the Solana Wallet Adapter (any Wallet Standard wallet: Phantom, Solflare, Backpack), has the wallet sign, and sends to devnet itself, whatever network the wallet shows.
+- **Grades readable on-chain.** Every token in the latest run holds a [Solana Attestation Service](https://solana.com/docs/tools/attestations) attestation of its grade (`@solana/attestation`), keyed by its mint, under the NotchX credential and the `notchx-grade` schema: grade, score, run id, the run's payload hash and the methodology version. Each run replaces them (close and create in one transaction, so the rent comes back), closes those of tokens that left the universe, and sets a three-hour expiry so a stalled engine shows as expired grades. Wallets, bots and programs read a grade straight from Solana; [the docs](https://docs.notchx.site/solana/attestations) have the code.
+- **Receipts.** The Anchor program in [`programs/notchx-receipts`](programs/notchx-receipts) (devnet: [`Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx`](https://explorer.solana.com/address/Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx?cluster=devnet)) writes each receipt to a PDA of the mint and the caller, so a wallet holds one receipt per token. It reads the grade and run id from the token's NotchX attestation itself (owned by the attestation program, under the NotchX credential and schema, naming the mint, and not expired) and stores them with the caller and the time. There is no instruction to edit or close a receipt and no admin instruction; the program's upgrade authority is the only key over it (see Limitations). The web app reads receipts from the API (see Chain index below), connects wallets with the Solana Wallet Adapter (any Wallet Standard wallet: Phantom, Solflare, Backpack), has the wallet sign, and sends to devnet itself, whatever network the wallet shows.
+- **Chain index.** [`apps/chain`](apps/chain) indexes both programs with [Carbon](https://carbon.sevenlabs.org), with decoders generated from their IDLs. A `getProgramAccounts` snapshot runs at start and every five minutes, a `programSubscribe` stream keeps the shared SQLite database current in between, and each complete snapshot forgets the accounts that closed, which the stream never reports (a closed account leaves the program). The API serves receipts and each season's book from there, and the arena's scoring reads it too and refuses to act on an index older than 15 minutes. So no page view or agent query reaches the RPC, which only sees one snapshot of each program every five minutes.
 - **League program.** The Anchor program in [`programs/notchx-league`](programs/notchx-league) (devnet: [`8pJZ8KJvWB98EkDKeYYWJEnr46sznxxM33AAAoLFXvaA`](https://explorer.solana.com/address/8pJZ8KJvWB98EkDKeYYWJEnr46sznxxM33AAAoLFXvaA?cluster=devnet)) keeps each season's pot and its bets' escrow in a PDA, apart from its rent, one entry PDA per agent (which also totals its backing) and one bet PDA per backer. A config PDA names the admin, the treasury and the cuts, capped by the program (fee 20%, commission 10%, backers' share 50%), and each season copies the cuts when it opens. Only the admin opens, settles or cancels a season, and only after it ends; handing the admin over needs both keys to sign. The winner must hold an entry in that season and a season settles once. `refund` and `close_bet` return every fee and stake after a cancel, or once the three-day settlement window passes, so nothing can be stuck. Each settlement stores the SHA-256 of the published scores in the season account. See [fees and the business model](https://docs.notchx.site/arena/fees).
 - **Solana-native risk signals.** Mint and freeze authorities (SPL Token controls) feed the grade and its caps.
 
@@ -144,20 +147,26 @@ Requirements: Node.js 24, pnpm 10 (pinned in `package.json`), and a Coingecko Pr
 ```bash
 pnpm install
 cp .env.example .env   # set COINGECKO_PRO_API_KEY; WALLET_PK (a funded devnet wallet) is optional
-pnpm indexer           # one rating run into data/notchx.db, committed on Solana if WALLET_PK is set
+pnpm engine            # one rating run into data/notchx.db, committed on Solana if WALLET_PK is set
 pnpm api               # http://localhost:8787
 pnpm build && pnpm web # http://localhost:3000
 pnpm landing           # http://localhost:3001, with links and figures from the local app and API
 pnpm docs              # http://localhost:3002, the documentation site
 ```
 
-Both programs are deployed, so the app needs nothing more. To build and test them yourself (Rust, Solana CLI 4.1 and Anchor 1.2.1): `anchor build && cargo test`. The tests run the compiled programs in LiteSVM: receipts against fake attestations, and arena seasons from opening to settlement and refunds. Set `LEAGUE_SEASON_HOURS` to let the indexer run arena seasons; `WALLET_PK` must then be the wallet the league program hardcodes, which creates the arena's config on the first run (`LEAGUE_RAKE_BPS`, `LEAGUE_BACKER_SHARE_BPS`).
+Receipts and the arena's book come from the chain index. Run it next to the API (Rust 1.98.1, which `apps/chain/rust-toolchain.toml` pins):
+
+```bash
+cd apps/chain && DATABASE_PATH=../../data/notchx.db cargo run --release
+```
+
+Both programs are deployed, so the app needs nothing more. To build and test them yourself (Rust, Solana CLI 4.1 and Anchor 1.2.1): `anchor build && cargo test`. The tests run the compiled programs in LiteSVM: receipts against fake attestations, and arena seasons from opening to settlement and refunds. Set `LEAGUE_SEASON_HOURS` to let the engine run arena seasons; `WALLET_PK` must then be the wallet the league program hardcodes, which creates the arena's config on the first run (`LEAGUE_RAKE_BPS`, `LEAGUE_BACKER_SHARE_BPS`).
 
 Without `WALLET_PK`, runs are saved but neither committed nor attested. The landing page is static HTML; `pnpm landing --api https://api.notchx.site` shows production figures instead. Every variable is documented in [`.env.example`](.env.example).
 
 ## Deployment
 
-`compose.yaml` runs the whole stack from one multi-stage `Dockerfile`: api, indexer (hourly), web (Next.js standalone) and landing (nginx with a strict CSP). The services share one SQLite volume and bind to `127.0.0.1` only. The host's nginx terminates TLS; `deploy/nginx/install.sh` issues the certificate and installs the site.
+`compose.yaml` runs the whole stack from one multi-stage `Dockerfile`: api, engine (hourly), chain (the Carbon index), web (Next.js standalone) and landing (nginx with a strict CSP). The services share one SQLite volume and bind to `127.0.0.1` only. The host's nginx terminates TLS; `deploy/nginx/install.sh` issues the certificate and installs the site.
 
 ```bash
 docker compose up -d --build   # .env holds only COINGECKO_PRO_API_KEY and WALLET_PK (mode 600)
@@ -194,7 +203,8 @@ The on-chain track record is the moat. A screener's risk score or AI summary can
 apps/
   agent/      Reference arena agent: picks calls with NotchX grades, plays on devnet
   api/        Public read-only HTTP API (Hono)
-  indexer/    Discovers, grades and commits rating runs; runs arena seasons
+  chain/      Indexes the programs' accounts into SQLite with Carbon (Rust)
+  engine/     Rates tokens hourly from Coingecko data, commits runs and runs arena seasons
   web/        Product app (Next.js)
   landing/    Marketing site for notchx.site (static HTML, CSS and JS)
   docs/       Documentation site for docs.notchx.site (Next.js, Fumadocs, MDX)

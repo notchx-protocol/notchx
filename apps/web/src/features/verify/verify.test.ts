@@ -68,7 +68,7 @@ describe('parseMemo', () => {
 });
 
 describe('COMMIT_AUTHORITY', () => {
-  it('is the wallet the indexer signs with, which also runs the league', () => {
+  it('is the wallet the engine signs with, which also runs the league', () => {
     expect(COMMIT_AUTHORITY).toBe(LEAGUE_ADMIN);
   });
 });

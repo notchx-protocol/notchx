@@ -49,6 +49,8 @@ export interface SeasonPanelProperties {
   readonly endsAt: number;
   readonly status: Season['status'];
   readonly rpcUrl: string;
+  /** Where apps/api serves the season's entries and their backing. */
+  readonly bookUrl: string;
 }
 
 /** Join the current season, or take the fee back once it refunds. */
@@ -156,6 +158,7 @@ function Panel({
 
       <BetPanel
         rpcUrl={season.rpcUrl}
+        bookUrl={season.bookUrl}
         seasonAddress={seasonAddress}
         season={live.season}
         phase={phase}

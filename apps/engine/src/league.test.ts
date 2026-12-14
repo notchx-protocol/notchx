@@ -10,7 +10,7 @@ import type { PriceObservation, Store } from '@notchx/store';
 
 import { runLeague } from './league.ts';
 
-import type { LeagueChain } from './league.ts';
+import type { LeagueChain } from './chain.ts';
 import type { Instruction } from '@solana/kit';
 
 const START = 1_800_000_000;
@@ -101,10 +101,10 @@ const PRICES: PriceObservation[] = ['m1', 'm2', 'm3'].flatMap((mint) =>
 
 function chain(seasons: Season[], receipts = RECEIPTS, hasConfig = true): LeagueChain {
   return {
-    hasConfig: () => Promise.resolve(hasConfig),
-    seasons: () => Promise.resolve(seasons),
-    entries: () => Promise.resolve(ENTRIES),
-    receipts: () => Promise.resolve(receipts),
+    hasConfig: () => hasConfig,
+    seasons: () => seasons,
+    entries: () => ENTRIES,
+    receipts: () => receipts,
   };
 }
 

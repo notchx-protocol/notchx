@@ -12,6 +12,17 @@ export function accountBytes(base64: string): Uint8Array {
   return Uint8Array.from(getBase64Encoder().encode(base64));
 }
 
+/**
+ * Decodes stored accounts, such as the rows apps/chain indexes, with one of this package's
+ * decoders; the ones it doesn't recognise are left out.
+ */
+export function decodeAccounts<T>(
+  accounts: readonly { readonly address: string; readonly data: Uint8Array }[],
+  decode: (account: Address, data: Uint8Array) => T | undefined,
+): T[] {
+  return accounts.flatMap(({ address, data }) => decode(address as Address, data) ?? []);
+}
+
 /** Whether `data` starts with an Anchor account discriminator. */
 export function hasDiscriminator(data: Uint8Array, discriminator: readonly number[]): boolean {
   return discriminator.every((byte, index) => data[index] === byte);

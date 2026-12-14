@@ -14,6 +14,7 @@ import { healthRoutes } from './routes/health.ts';
 import { leagueRoutes } from './routes/league.ts';
 import { methodologyRoutes } from './routes/methodology.ts';
 import { ratingsRoutes } from './routes/ratings.ts';
+import { receiptsRoutes } from './routes/receipts.ts';
 import { runsRoutes } from './routes/runs.ts';
 import { trackRecordRoutes } from './routes/track-record.ts';
 
@@ -50,6 +51,7 @@ export function createApp({ corsOrigins, ...options }: AppOptions): Hono {
   app.route('/v1/track-record', trackRecordRoutes(dependencies));
   app.route('/v1/runs', runsRoutes(dependencies));
   app.route('/v1/league', leagueRoutes(dependencies));
+  app.route('/v1/receipts', receiptsRoutes(dependencies));
 
   app.notFound((c) => c.json({ error: 'not_found' }, 404));
   app.onError((_error, c) => c.json({ error: 'internal_error' }, 500));

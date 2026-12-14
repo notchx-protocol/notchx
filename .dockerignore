@@ -8,6 +8,8 @@ docs
 coverage
 .git
 **/node_modules
+# Rust build output; the root one also holds program keypairs.
+**/target
 **/.next
 **/.turbo
 **/*.tsbuildinfo
