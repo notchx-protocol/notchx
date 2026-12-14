@@ -1,0 +1,34 @@
+---
+title: The rated universe
+description: How the indexer picks the 40 long-tail tokens it grades every hour.
+---
+
+Every hour the indexer screens Solana pools through the Coingecko onchain megafilter and keeps the 40 most active long-tail tokens.
+
+## Screening
+
+Two segments: established pools (older than 30 days) and new ones. Both require:
+
+- at least $25k of liquidity,
+- at least $25k of 24-hour volume,
+- an FDV of $500M or less.
+
+## What is removed
+
+- **Not long tail.** Stablecoins, wrapped, bridged, tokenized and liquid-staking assets, using Coingecko categories.
+- **Copycats.** When several screened mints share a ticker, counting look-alikes (Cyrillic or Greek letters, invisible characters, fullwidth forms) as the same ticker, those without a Coingecko listing are dropped. If none is listed, the mint whose pool opened first keeps its place, so a newcomer can't push the original out.
+
+## Coingecko endpoints
+
+Coingecko data is the only market input. The indexer calls the Pro API on the server; the key never reaches a browser.
+
+| Endpoint                                                | Used for                                                                              |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `GET /onchain/pools/megafilter` (`include=base_token`)  | Discovering candidate Solana pools by liquidity, volume, FDV and pool age             |
+| `GET /coins/markets?category=…`                         | Coin IDs in the categories to exclude                                                 |
+| `GET /onchain/networks/solana/tokens/{address}/info`    | Holders, top-10 share, mint and freeze authorities, developer holdings, honeypot flag |
+| `GET /onchain/networks/solana/tokens/{address}/pools`   | Liquidity, 24h traders and volume, pool ages, price, FDV                              |
+| `GET /onchain/networks/solana/pools/{pool}/ohlcv/day`   | 30 daily candles for volatility and drawdown                                          |
+| `GET /onchain/networks/solana/tokens/multi/{addresses}` | Hourly prices of graded tokens, including those that left the universe                |
+
+One run makes about 150 calls and finishes in under 20 seconds. Market data is shown "via GeckoTerminal" with "Powered by Coingecko API".

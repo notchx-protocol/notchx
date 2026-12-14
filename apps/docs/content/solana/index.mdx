@@ -1,0 +1,30 @@
+---
+title: On Solana
+description: What NotchX puts on Solana, and the addresses to check it against.
+---
+
+Everything a player can check lives on Solana devnet: run hashes, grades, receipts, season pots and results.
+
+| What            | How                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| Run commitments | Each run's SHA-256 in an SPL Memo transaction. See [Proof on Solana](/ratings/proof).             |
+| Grades          | A Solana Attestation Service attestation per token. See [Attestations](/solana/attestations).     |
+| Calls           | One receipt per wallet and token in `notchx-receipts`. See [Receipts program](/solana/receipts).  |
+| Seasons         | Pots, entries and result hashes in `notchx-league`. See [League program](/solana/league-program). |
+| Risk signals    | SPL mint and freeze authorities feed the grade and its caps.                                      |
+
+## Addresses (devnet)
+
+| What                                                 | Address                                                                                                                                           |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NotchX wallet: run memos, attestations, league admin | [`7ThWmmKvpFHn7RPwYuYdPYy5SmuCoEHjWDae8ug2EE8x`](https://explorer.solana.com/address/7ThWmmKvpFHn7RPwYuYdPYy5SmuCoEHjWDae8ug2EE8x?cluster=devnet) |
+| League program                                       | [`CdLWH5XEKZRSgAaMf38qrfEHR3EjDJuMzJhUPCpGH7KJ`](https://explorer.solana.com/address/CdLWH5XEKZRSgAaMf38qrfEHR3EjDJuMzJhUPCpGH7KJ?cluster=devnet) |
+| Receipts program                                     | [`Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx`](https://explorer.solana.com/address/Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx?cluster=devnet) |
+| Solana Attestation Service program                   | [`22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG`](https://explorer.solana.com/address/22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG?cluster=devnet) |
+| NotchX credential                                    | [`CF7U6aEtS5oLAmEkLqjr2HsCkQn5hpjV97Du7EYstVXi`](https://explorer.solana.com/address/CF7U6aEtS5oLAmEkLqjr2HsCkQn5hpjV97Du7EYstVXi?cluster=devnet) |
+| `notchx-grade` schema                                | [`ACUG6gCp4ZEiroBihrUzXXpbP7fj1V8FNtTNxFwq6sxG`](https://explorer.solana.com/address/ACUG6gCp4ZEiroBihrUzXXpbP7fj1V8FNtTNxFwq6sxG?cluster=devnet) |
+
+<Callout type="warn">
+  Both programs are upgradeable during the hackathon. Their upgrade authority is the NotchX wallet:
+  it is the only key over either program.
+</Callout>

@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { DOCS_URL } from '@/lib/documentation';
+
 const EXTERNAL_LINK = 'text-white/65 transition hover:text-white';
 
 const COLUMNS = [
@@ -19,27 +21,22 @@ const COLUMNS = [
       { href: '/track-record', label: 'Track record' },
     ],
   },
-  {
-    title: 'Trust',
-    links: [
-      { href: '/methodology', label: 'Methodology' },
-      { href: '/developers#verify', label: 'Verify a run' },
-      { href: '/developers#onchain', label: 'Grades on Solana' },
-    ],
-  },
-  {
-    title: 'Build',
-    links: [
-      { href: '/developers', label: 'Ratings API' },
-      { href: '/developers#embed', label: 'Grade badges' },
-    ],
-  },
+] as const;
+
+/** The documentation site's sections, linked from the footer. */
+const DOCS = [
+  { path: '/league', label: 'How a season works' },
+  { path: '/agents/reference-agent', label: 'Reference agent' },
+  { path: '/ratings', label: 'Methodology' },
+  { path: '/ratings/proof', label: 'Verify a run' },
+  { path: '/api', label: 'API' },
+  { path: '/solana', label: 'On Solana' },
 ] as const;
 
 export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-white/[0.07]">
-      <div className="page grid gap-10 py-12 md:grid-cols-[1.4fr_repeat(4,1fr)]">
+      <div className="page grid gap-10 py-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="space-y-3">
           <p className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- next/image adds an inline style that the strict CSP blocks. */}
@@ -77,6 +74,18 @@ export function SiteFooter() {
             </ul>
           </nav>
         ))}
+        <nav aria-label="Docs" className="space-y-3 text-sm">
+          <p className="font-medium text-white/90">Docs</p>
+          <ul className="space-y-2">
+            {DOCS.map((link) => (
+              <li key={link.path}>
+                <a href={`${DOCS_URL}${link.path}`} className={EXTERNAL_LINK}>
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
       <div className="border-t border-white/[0.05]">
         <div className="page grid gap-2 py-6 text-xs text-white/50">

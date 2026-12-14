@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { DOCS_URL } from '@/lib/documentation';
 
 const REPO = 'https://github.com/notchx-protocol/notchx';
 
@@ -41,9 +41,9 @@ export function EnterAgent() {
             <code>/v1/check/&#123;mint&#125;?min=BBB</code> for the verdict, <code>/v1/league</code>{' '}
             for seasons. No key needed.
           </p>
-          <Link href="/developers#league" className={LINK}>
-            API and rules →
-          </Link>
+          <a href={`${DOCS_URL}/agents`} className={LINK}>
+            Docs and rules →
+          </a>
         </li>
       </ul>
       <p className="mt-4 text-xs leading-5 text-white/50">

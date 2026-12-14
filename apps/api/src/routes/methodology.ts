@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 
-import { methodology } from '../content/methodology.ts';
+import { methodology } from '@notchx/grading';
 
 /** `/v1/methodology`: factors, weights, caps and the scale, from the grading code. */
 export function methodologyRoutes(): Hono {

@@ -1,0 +1,20 @@
+---
+title: Track record
+description: What happened after each grade, with failures kept in the record.
+---
+
+Each run also records the price of every token NotchX has ever graded, including tokens that have left the universe, so failures stay in the record.
+
+The [track record](https://app.notchx.site/track-record) compares each token's first committed grade with what happened next:
+
+- outcomes over the first 24 hours by grade band,
+- grade migrations,
+- every token's result since its first grade.
+
+A band shows statistics only once three or more of its tokens have 24 hours of prices.
+
+Because grades are committed on Solana before the prices that judge them exist, the record can't be rewritten after the fact.
+
+```bash
+curl -s https://api.notchx.site/v1/track-record
+```

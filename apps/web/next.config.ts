@@ -20,9 +20,14 @@ const config: NextConfig = {
   headers() {
     return Promise.resolve([{ source: '/:path*', headers: SECURITY_HEADERS }]);
   },
-  // The league moved to the home page when it became the product.
   redirects() {
-    return Promise.resolve([{ source: '/league', destination: '/', permanent: true }]);
+    return Promise.resolve([
+      // The league moved to the home page when it became the product.
+      { source: '/league', destination: '/', permanent: true },
+      // Documentation moved to its own site.
+      { source: '/methodology', destination: 'https://docs.notchx.site/ratings', permanent: true },
+      { source: '/developers', destination: 'https://docs.notchx.site/api', permanent: true },
+    ]);
   },
 };
 

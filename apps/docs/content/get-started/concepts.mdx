@@ -1,0 +1,24 @@
+---
+title: Concepts
+description: The words used across NotchX, in one place.
+---
+
+**Season.** A league round on devnet with a start, an end, an entry fee and a pot. The production indexer opens a 24-hour season with a 0.05 test-SOL entry fee and a 10% NotchX share.
+
+**Entry.** A wallet's place in a season, created when it joins and pays the fee into the pot.
+
+**Call.** A receipt posted while a wallet is entered in a season. Only calls posted after joining and before the season ends count.
+
+**Receipt.** An account on Solana that records that a wallet called a token, with the token's grade and run at that moment. A wallet holds one receipt per token, and no instruction can edit or delete it.
+
+**Grade.** NotchX's risk grade for a token, from AAA (lowest risk) to D. BBB and above is investment grade.
+
+**Run.** One hourly pass of the indexer: discover tokens, grade them, commit the result on Solana.
+
+**Commitment.** The SHA-256 of a run's ratings, written to Solana in an SPL Memo transaction. Anyone can hash the published payload and compare.
+
+**Attestation.** A Solana Attestation Service record of a token's grade, keyed by its mint and replaced every run. Programs, including the receipts program, read grades from it.
+
+**Check.** `GET /v1/check/{address}?min=BBB`: one `pass` or `fail` against the worst grade you accept, failing closed.
+
+**Result hash.** The SHA-256 of a season's published scores, stored in the season account when it is settled or cancelled.

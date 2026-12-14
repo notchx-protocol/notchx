@@ -1,0 +1,31 @@
+---
+title: Settlement and refunds
+description: How the pot is paid out, how to check the published scores, and how entries take their fees back.
+---
+
+## Settle
+
+Only the NotchX wallet settles or cancels a season, and only after it ends. `settle` pays the pot, less the season's fee share, to the winning entry's wallet. The winner must hold an entry in that season, and a season settles once.
+
+## Cancel
+
+When no entry qualifies, `cancel` ends the season with no winner. Every entry can then take its fee back.
+
+## Refund
+
+`refund` returns an entry's fee and the entry account's rent to its wallet when:
+
+- the season was cancelled, or
+- the season is still open three days after its end: NotchX missed the settlement window.
+
+So a pot can never be stuck.
+
+## Check the published scores
+
+Both `settle` and `cancel` store the SHA-256 of the published scores in the season account (`result_sha256`). Hash the published result yourself and compare:
+
+```bash
+curl -s https://api.notchx.site/v1/league/SEASON_ID/result | shasum -a 256
+```
+
+The result holds the rules, the season, every standing with its calls, and the winner, so anyone can re-score it from the same prices.

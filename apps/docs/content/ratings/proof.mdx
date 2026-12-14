@@ -1,0 +1,31 @@
+---
+title: Proof on Solana
+description: How each run is committed, and how to check one without trusting NotchX.
+---
+
+## Commit
+
+Each run's ratings are written as canonical JSON, sorted by token address. Its SHA-256 is sent to Solana in an SPL Memo transaction signed by the NotchX wallet:
+
+```text
+notchx-run-v1 run=<id> sha256=<hash>
+```
+
+A grade cannot be changed later without the hash no longer matching.
+
+## Verify in your browser
+
+Every run page on [app.notchx.site](https://app.notchx.site) has **Verify in your browser**. It downloads the run's payload, hashes it, reads the memo straight from a Solana RPC node, and compares. It also checks that the transaction succeeded, that the NotchX wallet signed it, that the memo names the run, and that it landed within an hour of the run. NotchX is not in the loop.
+
+## Verify from a terminal
+
+```bash
+curl -s https://api.notchx.site/v1/runs/latest
+curl -s https://api.notchx.site/v1/runs/RUN_ID/payload | shasum -a 256
+```
+
+Compare the hash with the memo in the run's transaction (`commitment.explorerUrl` in the run summary).
+
+## Read a grade on Solana
+
+Each grade is also a Solana Attestation Service record, so programs and wallets read it with no NotchX server at all. See [Attestations](/solana/attestations).

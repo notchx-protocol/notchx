@@ -1,13 +1,9 @@
-import {
-  CAPS,
-  FACTOR_WEIGHTS,
-  GRADE_THRESHOLDS,
-  HIGH_CHURN_TURNOVER,
-  METHODOLOGY_VERSION,
-  MIN_PRICE_HISTORY_DAYS,
-  THIN_LIQUIDITY_USD,
-} from '@notchx/grading';
-import type { CapId, FactorId } from '@notchx/grading';
+import { FACTOR_WEIGHTS, HIGH_CHURN_TURNOVER, MIN_PRICE_HISTORY_DAYS } from './factors.ts';
+import { CAPS, METHODOLOGY_VERSION, THIN_LIQUIDITY_USD } from './rate.ts';
+import { GRADE_THRESHOLDS } from './scale.ts';
+
+import type { FactorId } from './factors.ts';
+import type { CapId } from './rate.ts';
 
 const FACTOR_DESCRIPTIONS: Readonly<Record<FactorId, string>> = {
   liquidity:
