@@ -27,7 +27,7 @@ import globals from 'globals';
 import { configs as typescriptConfigs } from 'typescript-eslint';
 
 const JS_FILES = ['**/*.{js,mjs,cjs}'];
-const REACT_FILES = ['apps/web/**/*.{ts,tsx}'];
+const REACT_FILES = ['apps/{web,docs}/**/*.{ts,tsx}'];
 /** Plain scripts served to browsers as is (the static landing site). */
 const BROWSER_SCRIPTS = ['apps/landing/public/**/*.js'];
 const TEST_FILES = ['**/*.test.{ts,tsx}', '**/test/**/*.{ts,tsx}'];
@@ -168,7 +168,11 @@ export function createBaseConfig({ rootDirectory }) {
         'unicorn/filename-case': ['error', { case: 'kebabCase' }],
         'unicorn/no-null': 'off', // JSON APIs and Coingecko payloads use null on purpose.
         // Spell names out, except `env`: every app reads configuration through `src/env.ts`.
-        'unicorn/name-replacements': ['error', { replacements: { env: false } }],
+        'unicorn/name-replacements': [
+          'error',
+          // generateStaticParams is a Next.js export name, fixed by the framework.
+          { replacements: { env: false }, allowList: { generateStaticParams: true } },
+        ],
         // These two reject the standard JSDoc/TSDoc layout (`/** ... */` with leading asterisks).
         'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
         'unicorn/single-line-block-comment-style': 'off',
@@ -188,7 +192,7 @@ export function createBaseConfig({ rootDirectory }) {
     {
       name: 'notchx/react',
       files: REACT_FILES,
-      settings: { next: { rootDir: 'apps/web/' } },
+      settings: { next: { rootDir: ['apps/web/', 'apps/docs/'] } },
       plugins: {
         // Its rule types predate ESLint 10's stricter `Plugin` type; the rules run fine.
         '@next/next': /** @type {import('eslint').ESLint.Plugin} */ (next),
@@ -208,7 +212,7 @@ export function createBaseConfig({ rootDirectory }) {
     {
       // The Coingecko client carries the API key, so browser apps must go through apps/api.
       name: 'notchx/server-only',
-      files: ['apps/web/**', 'apps/landing/**'],
+      files: ['apps/web/**', 'apps/docs/**', 'apps/landing/**'],
       rules: {
         'no-restricted-imports': [
           'error',
