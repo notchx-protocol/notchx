@@ -35,7 +35,13 @@ export async function generateMetadata({ params }: Properties): Promise<Metadata
   if (data === undefined) {
     return { title: 'Token not rated' };
   }
-  const { symbol, name, grade, score } = data.rating;
+  const { symbol, name, grade, score, runId } = data.rating;
+  if (!data.current) {
+    return {
+      title: `${symbol} not rated`,
+      description: `${name} (${symbol}) left the NotchX rated universe after run ${String(runId)}.`,
+    };
+  }
   return {
     title: `${symbol} rated ${grade}`,
     description: `${name} (${symbol}) holds a NotchX risk grade of ${grade} (score ${score.toFixed(1)} of 100).`,
@@ -95,7 +101,7 @@ export default async function TokenPage({ params }: Properties) {
   if (data === undefined) {
     notFound();
   }
-  const { rating: token, run, history, prices, attestation } = data;
+  const { current: isCurrent, rating: token, run, history, prices, attestation } = data;
   const twins = sameTicker(latest?.ratings ?? [], token);
   const { metadata, market } = token;
   const description = metadata?.description ?? null;
@@ -103,7 +109,9 @@ export default async function TokenPage({ params }: Properties) {
     methodology?.methodology.caps.map((cap) => [cap.id, cap.description]),
   );
   const pageUrl = new URL(`/token/${address}`, env.SITE_URL).href;
-  const shareText = `${token.symbol} is rated ${token.grade} by NotchX, risk grades for Solana's long tail.`;
+  const shareText = isCurrent
+    ? `${token.symbol} is rated ${token.grade} by NotchX, risk grades for Solana's long tail.`
+    : `${token.symbol} is no longer rated by NotchX, risk grades for Solana's long tail.`;
   const shareUrl = `https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`;
   const isCapped = token.rating.grade !== token.rating.scoreGrade;
   const badgeUrl = new URL(`/v1/badges/${address}.svg`, env.NOTCHX_PUBLIC_API_URL).href;
@@ -219,21 +227,42 @@ export default async function TokenPage({ params }: Properties) {
             Project details and links come from the project via GeckoTerminal and are not verified.
           </p>
         )}
+        {!isCurrent && (
+          <p
+            role="status"
+            className="mt-6 rounded-[20px] border-[0.5px] border-amber-400/25 bg-amber-400/[0.06] p-5 text-[13px] text-amber-100"
+          >
+            {token.symbol} left the rated universe after run {token.runId} and has no current grade.
+            The price, liquidity, volume and rating details below are from that run.
+          </p>
+        )}
       </section>
 
       <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 xl:grid-cols-4">
         <Stat
           label="NotchX grade"
           hint="From AAA (safest) to D (riskiest). It follows the score, six weighted risk factors from 0 to 100, unless a cap holds it lower."
-          value={<GradeBadge grade={token.grade} size="lg" />}
+          value={
+            isCurrent ? (
+              <GradeBadge grade={token.grade} size="lg" />
+            ) : (
+              <span className="text-2xl text-white/65">Not rated</span>
+            )
+          }
           note={
-            <>
-              <span className="text-white/65">Score {token.score.toFixed(1)}</span>
-              {isCapped && (
-                <span className="text-amber-200"> · capped from {token.rating.scoreGrade}</span>
-              )}{' '}
-              · <RatingChange from={token.previousGrade} to={token.grade} />
-            </>
+            isCurrent ? (
+              <>
+                <span className="text-white/65">Score {token.score.toFixed(1)}</span>
+                {isCapped && (
+                  <span className="text-amber-200"> · capped from {token.rating.scoreGrade}</span>
+                )}{' '}
+                · <RatingChange from={token.previousGrade} to={token.grade} />
+              </>
+            ) : (
+              <span className="text-white/65">
+                Last {token.grade} in run {token.runId}
+              </span>
+            )
           }
         />
         <Stat
