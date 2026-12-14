@@ -35,8 +35,19 @@ impl Kind for NotchxReceiptsAccount {
     }
 }
 
+/// Saves what both pipelines decode; cheap to clone, one store behind it.
 #[derive(Clone)]
-pub struct Writer(pub Arc<Store>);
+pub struct Writer(Arc<Store>);
+
+impl Writer {
+    pub const fn new(store: Arc<Store>) -> Self {
+        Self(store)
+    }
+
+    pub fn store(&self) -> &Store {
+        &self.0
+    }
+}
 
 fn failed(error: rusqlite::Error) -> carbon_core::error::Error {
     carbon_core::error::Error::Custom(format!("SQLite: {error}"))

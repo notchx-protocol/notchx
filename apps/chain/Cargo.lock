@@ -2265,6 +2265,7 @@ dependencies = [
  "solana-account-decoder-client-types",
  "solana-client",
  "solana-commitment-config",
+ "solana-pubkey 4.4.0",
  "tokio",
  "tokio-util",
 ]
