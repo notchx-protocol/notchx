@@ -5,6 +5,7 @@ import type { SeasonResult } from '@notchx/programs';
 
 import { LEAGUE_META } from '../http/meta.ts';
 import { idSchema } from '../http/parameters.ts';
+import { untilChanged } from '../http/until-changed.ts';
 import { syncedAt } from '../presenters/chain.ts';
 import { LEAGUE_CLUSTER, seasonSummary } from '../presenters/season.ts';
 
@@ -13,6 +14,11 @@ import type { ApiDependencies } from '../dependencies.ts';
 /** League seasons as NotchX last scored them, and their published scores. */
 export function leagueRoutes({ store }: ApiDependencies): Hono {
   const routes = new Hono();
+  const mostBackedFirst = untilChanged(store, () =>
+    decodeAccounts(store.chainAccounts('entry'), decodeEntry).toSorted(
+      (left, right) => Number(right.staked - left.staked) || left.joinedAt - right.joinedAt,
+    ),
+  );
 
   routes.get('/', (c) =>
     c.json({
@@ -42,11 +48,7 @@ export function leagueRoutes({ store }: ApiDependencies): Hono {
       return c.json({ error: 'season_not_found' }, 404);
     }
     const season = await seasonAddress(id.data);
-    const entries = decodeAccounts(store.chainAccounts('entry'), decodeEntry)
-      .filter((entry) => entry.season === season)
-      .toSorted(
-        (left, right) => Number(right.staked - left.staked) || left.joinedAt - right.joinedAt,
-      );
+    const entries = mostBackedFirst().filter((entry) => entry.season === season);
     return c.json({
       meta: LEAGUE_META,
       syncedAt: syncedAt(store),
