@@ -49,7 +49,7 @@ export default async function ArenaPage() {
                 <h2 id="standings-heading" className="text-[15px]">
                   {current === undefined ? 'Standings' : `Season ${String(current.id)} standings`}
                 </h2>
-                <a href={`${DOCS_URL}/league/scoring`} className="text-[13px] text-accent">
+                <a href={`${DOCS_URL}/arena/scoring`} className="text-[13px] text-accent">
                   How scoring works →
                 </a>
               </div>
