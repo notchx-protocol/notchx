@@ -13,9 +13,16 @@ describe('receipt track record', () => {
   it('counts from a price at least five minutes after the receipt, never one before it', () => {
     // Posted at 10:30, after the 10:00 price: the entry is 11:00's $2.
     expect(changeSince(at('2026-12-13T10:30:00Z'), PRICES)).toBe(50);
-    // Posted at 10:57, too close to 11:00 to trust its price: the entry is 12:00's $3.
-    expect(changeSince(at('2026-12-13T10:57:00Z'), PRICES)).toBe(0);
-    expect(changeSince(at('2026-12-13T11:00:00Z'), PRICES)).toBe(0);
+    // Posted at 10:57, too close to 11:00 to trust its price: the entry is 12:00's $3, the latest,
+    // so nothing has moved yet.
+    expect(changeSince(at('2026-12-13T10:57:00Z'), PRICES)).toBeUndefined();
+    expect(changeSince(at('2026-12-13T11:00:00Z'), PRICES)).toBeUndefined();
+    expect(
+      changeSince(at('2026-12-13T10:57:00Z'), [
+        ...PRICES,
+        { observedAt: '2026-12-13T13:00:00Z', priceUsd: 3 },
+      ]),
+    ).toBe(0);
     expect(changeSince(at('2026-12-13T12:30:00Z'), PRICES)).toBeUndefined();
     expect(changeSince(0, [])).toBeUndefined();
   });
