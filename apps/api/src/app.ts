@@ -1,80 +1,29 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
-import { z } from 'zod';
 
-import { GRADES, gradeRank, METHODOLOGY_VERSION } from '@notchx/grading';
+import { gradeRank } from '@notchx/grading';
 import { buildTrackRecord } from '@notchx/store';
-import type { RunRecord, Store } from '@notchx/store';
+import type { Store } from '@notchx/store';
 
 import { gradeBadge } from './badge.ts';
 import { actionsFeed } from './feed.ts';
+import { publicCache } from './http/cache.ts';
+import { META } from './http/meta.ts';
+import {
+  addressSchema,
+  idSchema,
+  limitSchema,
+  minimumSchema,
+  runsSchema,
+} from './http/parameters.ts';
 import { leagueRoutes } from './league.ts';
 import { methodology } from './methodology.ts';
+import { attestationOf, SAS_PROGRAM } from './presenters/attestation.ts';
+import { runSummary } from './presenters/run.ts';
 
-/** Base58 Solana address. */
-const addressSchema = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
-const limitSchema = z.coerce.number().int().min(1).max(200).default(50);
-const runIdSchema = z.coerce.number().int().min(1);
-/** The worst grade a check still passes; investment grade by default. */
-const minimumSchema = z.enum(GRADES).default('BBB');
-/** The Solana Attestation Service program, the same on devnet and mainnet. */
-const SAS_PROGRAM = '22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG';
-
-function attestationOf(store: Store, tokenAddress: string) {
-  const found = store
-    .attestations()
-    .find((attestation) => attestation.tokenAddress === tokenAddress);
-  if (found === undefined) {
-    return null;
-  }
-  const { address, runId, signature, cluster, credential, schema } = found;
-  return {
-    address,
-    runId,
-    signature,
-    cluster,
-    credential,
-    schema,
-    program: SAS_PROGRAM,
-    explorerUrl: explorerUrl(`address/${address}`, cluster),
-  };
-}
-/** Hourly runs: 168 is a week, 720 a month. */
-const runsSchema = z.coerce.number().int().min(1).max(720).default(168);
 /** Enough rating history for a token page chart: three weeks of hourly runs. */
 const HISTORY_LIMIT = 500;
-
-/** Attribution and disclaimer, sent with every data response. */
-export const META = {
-  source:
-    'Onchain market data from GeckoTerminal via the Coingecko API (https://www.coingecko.com/en/api)',
-  disclaimer: `Grades, scores and rating actions are computed by NotchX (methodology ${METHODOLOGY_VERSION}). They are not Coingecko data and not investment advice.`,
-} as const;
-
-/** A Solana Explorer link; `path` is `tx/<signature>` or `address/<address>`. */
-function explorerUrl(path: string, cluster: string): string {
-  const suffix = cluster === 'mainnet-beta' ? '' : `?cluster=${cluster}`;
-  return `https://explorer.solana.com/${path}${suffix}`;
-}
-
-function runSummary(run: RunRecord) {
-  return {
-    id: run.id,
-    asOf: run.asOf,
-    methodology: run.methodology,
-    tokenCount: run.tokenCount,
-    payloadSha256: run.payloadSha256,
-    payloadPath: `/v1/runs/${run.id}/payload`,
-    commitment:
-      run.commitment === null
-        ? null
-        : {
-            ...run.commitment,
-            explorerUrl: explorerUrl(`tx/${run.commitment.signature}`, run.commitment.cluster),
-          },
-  };
-}
 
 export interface AppOptions {
   readonly store: Store;
@@ -98,12 +47,7 @@ export function createApp({
   // Routes may set their own policy headers (the badge must load on other sites).
   app.use(secureHeaders({ overwrite: false }));
   app.use('/v1/*', cors({ origin: [...corsOrigins], allowMethods: ['GET'] }));
-  app.use('/v1/*', async (c, next) => {
-    await next();
-    if (c.res.status === 200) {
-      c.header('Cache-Control', 'public, max-age=60');
-    }
-  });
+  app.use('/v1/*', publicCache);
 
   app.get('/healthz', (c) =>
     c.json({ status: 'ok', latestRunAt: store.latestRun()?.asOf ?? null }),
@@ -270,7 +214,7 @@ export function createApp({
   });
 
   app.get('/v1/runs/:id', (c) => {
-    const id = runIdSchema.safeParse(c.req.param('id'));
+    const id = idSchema.safeParse(c.req.param('id'));
     const run = id.success ? store.getRun(id.data) : undefined;
     return run === undefined
       ? c.json({ error: 'run_not_found' }, 404)
@@ -279,7 +223,7 @@ export function createApp({
 
   /** The exact bytes committed on Solana: sha256(body) equals the hash in the memo. */
   app.get('/v1/runs/:id/payload', (c) => {
-    const id = runIdSchema.safeParse(c.req.param('id'));
+    const id = idSchema.safeParse(c.req.param('id'));
     const run = id.success ? store.getRun(id.data) : undefined;
     return run === undefined
       ? c.json({ error: 'run_not_found' }, 404)
