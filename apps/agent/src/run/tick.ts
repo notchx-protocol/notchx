@@ -219,8 +219,8 @@ export async function tick(options: TickOptions): Promise<RunRecord> {
     if (since === undefined) {
       return;
     }
-    const mints = ratings.data.ratings.flatMap((token) => parseAddress(token.address) ?? []);
-    const receipts = await chain.receipts(mints);
+    // Every call this season counts, also on tokens that have since left the ratings.
+    const receipts = await chain.receipts();
     const madeThisSeason = receipts.data.filter(
       (receipt) => receipt.postedAt >= since && receipt.postedAt < open.season.endsAt,
     ).length;
