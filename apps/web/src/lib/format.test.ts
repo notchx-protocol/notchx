@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  formatAgo,
   formatDateTime,
   formatHours,
   formatPercent,
@@ -13,6 +14,15 @@ import {
 } from './format.ts';
 
 describe('format', () => {
+  it('says how long ago in the largest whole unit', () => {
+    const now = 1_000_000;
+    expect(
+      [now + 5, now - 59, now - 60, now - 3599, now - 3600, now - 86_400 * 3].map((at) =>
+        formatAgo(at, now),
+      ),
+    ).toStrictEqual(['just now', 'just now', '1 min ago', '59 min ago', '1 h ago', '3 d ago']);
+  });
+
   it('formats money compactly and marks missing values', () => {
     expect([formatUsd(1_250_000), formatUsd(null)]).toStrictEqual(['$1.3M', '—']);
   });

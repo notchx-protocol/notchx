@@ -57,6 +57,20 @@ export function formatDateTime(iso: string): string {
   return `${DATE_TIME.format(new Date(iso))} UTC`;
 }
 
+/** How long before `now` a moment was, both in Unix seconds: "just now", "5 min ago", "3 h ago", "2 d ago". */
+export function formatAgo(seconds: number, now: number): string {
+  const elapsed = Math.max(0, now - seconds);
+  if (elapsed < 60) {
+    return 'just now';
+  }
+  if (elapsed < 3600) {
+    return `${String(Math.floor(elapsed / 60))} min ago`;
+  }
+  return elapsed < 86_400
+    ? `${String(Math.floor(elapsed / 3600))} h ago`
+    : `${String(Math.floor(elapsed / 86_400))} d ago`;
+}
+
 export function shortAddress(address: string): string {
   return address.length <= 12 ? address : `${address.slice(0, 4)}…${address.slice(-4)}`;
 }
