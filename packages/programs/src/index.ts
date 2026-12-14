@@ -28,3 +28,12 @@ export {
   settleInstruction,
 } from './league.ts';
 export type { Entry, Season, SeasonStatus } from './league.ts';
+export { LEAGUE_RULES, scoreSeason } from './league-score.ts';
+export type {
+  LeaguePrice,
+  PricePoint,
+  ScoredCall,
+  ScoreInput,
+  SeasonResult,
+  Standing,
+} from './league-score.ts';
