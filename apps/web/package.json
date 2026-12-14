@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@notchx/grading": "workspace:*",
+    "@notchx/programs": "workspace:*",
     "@notchx/store": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.5",

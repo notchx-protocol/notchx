@@ -28,6 +28,10 @@ services:
       SOLANA_CLUSTER: devnet
       SOLANA_RPC_URL: https://api.devnet.solana.com
       INDEXER_INTERVAL_MINUTES: '60'
+      # Devnet league: 24-hour seasons, 0.05 test SOL to enter, 10% of each pot to NotchX.
+      LEAGUE_SEASON_HOURS: '24'
+      LEAGUE_ENTRY_FEE_SOL: '0.05'
+      LEAGUE_FEE_BPS: '1000'
     volumes: [data:/data]
 
   web:

@@ -22,6 +22,14 @@ const schema = z.object({
   SOLANA_WS_URL: optionalText.pipe(z.url().optional()),
   /** At most 100: a run makes about 3 calls per token, under the Analyst plan's 500 calls/min. */
   INDEXER_TOKEN_LIMIT: z.coerce.number().int().min(1).max(100).default(40),
+  /** Opens devnet league seasons this many hours long. Unset, the league is off. */
+  LEAGUE_SEASON_HOURS: optionalText
+    .transform((value) => (value === undefined ? undefined : Number(value)))
+    .pipe(z.number().int().min(1).max(168).optional()),
+  /** Each season's entry fee, in (devnet) SOL. */
+  LEAGUE_ENTRY_FEE_SOL: z.coerce.number().positive().max(10).default(0.05),
+  /** NotchX's share of a pot, in basis points; the program allows at most 2000. */
+  LEAGUE_FEE_BPS: z.coerce.number().int().min(0).max(2000).default(1000),
   /** Run on this interval instead of once. */
   INDEXER_INTERVAL_MINUTES: optionalText
     .transform((value) => (value === undefined ? undefined : Number(value)))

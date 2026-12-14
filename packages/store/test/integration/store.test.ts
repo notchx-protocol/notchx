@@ -241,6 +241,51 @@ describe('store', () => {
       ['BEE-mint', 0.5],
     ]);
   });
+
+  it('keeps league seasons, and never replaces a final result', () => {
+    const season = {
+      id: 1,
+      address: 'season-1',
+      status: 'open' as const,
+      entryFee: '50000000',
+      startsAt: 1_800_000_000,
+      endsAt: 1_800_086_400,
+      feeBps: 1000,
+      entrants: 1,
+      pot: '50000000',
+      winner: null,
+      result: '{"draft":1}',
+      resultSha256: 'aa',
+      final: false,
+      signature: null,
+      scoredAt: '2026-12-14T00:00:00Z',
+    };
+    store.saveLeagueSeason(season);
+    const settled = {
+      ...season,
+      status: 'settled' as const,
+      winner: 'alice',
+      result: '{"final":1}',
+      resultSha256: 'bb',
+      final: true,
+      signature: 'sig-settle',
+      pot: '0',
+    };
+    store.saveLeagueSeason(settled);
+    // A later run reads the settled season again and rescores it; the settled result stays.
+    store.saveLeagueSeason({
+      ...settled,
+      result: '{"late":1}',
+      resultSha256: 'cc',
+      final: false,
+      signature: null,
+      scoredAt: 'later',
+    });
+    expect(store.leagueSeason(1)).toStrictEqual({ ...settled, scoredAt: 'later' });
+    store.saveLeagueSeason({ ...season, id: 2, address: 'season-2' });
+    expect(store.leagueSeasons().map((stored) => stored.id)).toStrictEqual([2, 1]);
+    expect(store.leagueSeason(3)).toBeUndefined();
+  });
 });
 
 describe('store migration', () => {

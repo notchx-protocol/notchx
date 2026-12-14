@@ -6,6 +6,7 @@ import {
   formatPercent,
   formatPrice,
   formatShare,
+  formatSol,
   formatUsd,
   humanize,
   shortAddress,
@@ -38,6 +39,14 @@ describe('format', () => {
       '9 h',
       '47 h',
       '2.5 d',
+    ]);
+  });
+
+  it('formats lamports as SOL', () => {
+    expect([formatSol('50000000'), formatSol(1_234_567_890n), formatSol('0')]).toStrictEqual([
+      '0.05 SOL',
+      '1.2346 SOL',
+      '0 SOL',
     ]);
   });
 

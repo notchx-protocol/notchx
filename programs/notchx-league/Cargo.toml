@@ -1,0 +1,35 @@
+[package]
+name = "notchx-league"
+version = "0.1.0"
+description = "Seasons where wallets pay an entry fee, call tokens with receipts and the best calls take the pot"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "notchx_league"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+anchor-lang = "1.2.1"
+
+[dev-dependencies]
+# litesvm 0.17+ pulls agave 4.3+, which needs rustc 1.97; the solana-* crates match litesvm.
+litesvm = "0.16.0"
+solana-account = "4.3.0"
+solana-keypair = "3.1.2"
+solana-message = "4.2.4"
+solana-signer = "3.0.1"
+solana-transaction = "4.1.5"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

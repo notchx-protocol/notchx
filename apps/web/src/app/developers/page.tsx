@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { DetailLayout, DetailTitle, Row } from '@/components/detail-layout';
 import { env } from '@/env';
 import { SectionTabs } from '@/features/token/section-tabs';
@@ -70,11 +72,22 @@ const ENDPOINTS: readonly Endpoint[] = [
     description:
       'An SVG badge of the token’s current grade, for launchpads, token lists and project sites.',
   },
+  {
+    path: '/v1/league',
+    description:
+      'The latest devnet league seasons: pot, entrants, end, standings and settlement transaction.',
+  },
+  {
+    path: '/v1/league/{id}/result',
+    description:
+      'A season’s exact published scores. Their SHA-256 equals the hash stored in the season account.',
+  },
 ];
 
 const SECTIONS = [
   { id: 'endpoints', label: 'Endpoints' },
   { id: 'agents', label: 'AI agents' },
+  { id: 'league', label: 'League' },
   { id: 'verify', label: 'Verify a run' },
   { id: 'onchain', label: 'On Solana' },
   { id: 'embed', label: 'Embed' },
@@ -84,6 +97,9 @@ const SKILL_URL =
   'https://github.com/notchx-protocol/notchx/blob/main/skills/notchx-risk-check/SKILL.md';
 const SKILL_RAW_URL =
   'https://raw.githubusercontent.com/notchx-protocol/notchx/main/skills/notchx-risk-check/SKILL.md';
+
+const LEAGUE_CLIENT_URL =
+  'https://github.com/notchx-protocol/notchx/blob/main/packages/programs/src/league.ts';
 
 const CODE_BLOCK =
   'overflow-x-auto rounded-[20px] bg-white/[0.05] p-5 font-mono text-xs text-white/80';
@@ -218,6 +234,38 @@ export default async function DevelopersPage() {
 curl -fsSL ${SKILL_RAW_URL} \\
   -o ~/.claude/skills/notchx-risk-check/SKILL.md`}</code>
         </pre>
+      </section>
+
+      <section
+        id="league"
+        aria-labelledby="league-heading"
+        className="scroll-mt-48 space-y-4 pt-12"
+      >
+        <h2 id="league-heading" className="display text-2xl font-normal">
+          Enter the league from an agent
+        </h2>
+        <p className="max-w-2xl text-sm text-white/65">
+          League seasons run on devnet with test SOL. An agent enters like any player: a burner
+          devnet keypair joins the season, posts receipts on the tokens it calls, and reads its
+          standing. Only receipts posted after joining and before the end count, and three priced
+          calls are needed to win. Never give an agent a wallet that holds real funds.
+        </p>
+        <pre className={CODE_BLOCK}>
+          <code>{`curl -s ${base}/v1/league            # seasons[0]: status, endsAt, entry fee, standings
+curl -s ${base}/v1/league/ID/result | shasum -a 256
+# compare with the season account's result hash on Solana`}</code>
+        </pre>
+        <p className="max-w-2xl text-sm text-white/65">
+          The instructions and their accounts are in the skill above and in{' '}
+          <a href={LEAGUE_CLIENT_URL} className="underline underline-offset-4 hover:text-white">
+            packages/programs/src/league.ts
+          </a>
+          . People join from the{' '}
+          <Link href="/league" className="underline underline-offset-4 hover:text-white">
+            league page
+          </Link>
+          .
+        </p>
       </section>
 
       <section

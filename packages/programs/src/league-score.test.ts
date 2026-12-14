@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+
+import { scoreSeason } from './league-score.ts';
+
+import type { LeaguePrice, ScoreInput } from './league-score.ts';
+
+const START = 1_800_000_000;
+const END = START + 24 * 3600;
+const HOUR = 3600;
+
+const iso = (unix: number) => new Date(unix * 1000).toISOString();
+
+/** Hourly prices from the season start: one per value. */
+function hourly(...values: number[]): LeaguePrice[] {
+  return values.map((priceUsd, index) => ({ observedAt: iso(START + index * HOUR), priceUsd }));
+}
+
+function input(overrides: Partial<ScoreInput> = {}): ScoreInput {
+  return {
+    season: { id: 1, address: 'season', startsAt: START, endsAt: END },
+    entries: [],
+    receipts: [],
+    prices: new Map(),
+    ...overrides,
+  };
+}
+
+/** Three calls by `player`, one per mint, ten minutes after `from`. */
+function threeCalls(player: string, from = START) {
+  return ['up', 'flat', 'down'].map((mint) => ({
+    address: `${player}-${mint}`,
+    mint,
+    caller: player,
+    postedAt: from + 600,
+  }));
+}
+
+const PRICES = new Map([
+  ['up', hourly(1, 1, 2)],
+  ['flat', hourly(1, 1, 1)],
+  ['down', hourly(1, 1, 0.5)],
+]);
+
+describe('scoreSeason', () => {
+  it('prices each call from the first hourly price after a five-minute delay to the end', () => {
+    const result = scoreSeason(
+      input({
+        entries: [{ player: 'alice', joinedAt: START }],
+        receipts: threeCalls('alice'),
+        prices: PRICES,
+      }),
+    );
+    const [alice] = result.standings;
+    // Posted at START + 600, so the entry is the price at START + 1h, not the one at START.
+    expect(alice?.calls.map((call) => call.entry?.at)).toStrictEqual([
+      START + HOUR,
+      START + HOUR,
+      START + HOUR,
+    ]);
+    // Calls posted at the same time are listed by mint.
+    expect(alice?.calls.map((call) => [call.mint, call.change])).toStrictEqual([
+      ['down', -50],
+      ['flat', 0],
+      ['up', 100],
+    ]);
+    expect(alice?.average).toBeCloseTo(50 / 3);
+    expect(result.winner).toBe('alice');
+  });
+
+  it('counts only calls posted after joining and before the end', () => {
+    const result = scoreSeason(
+      input({
+        entries: [{ player: 'bob', joinedAt: START + HOUR }],
+        receipts: [
+          ...threeCalls('bob'),
+          { address: 'late', mint: 'up', caller: 'bob', postedAt: END },
+          { address: 'other', mint: 'up', caller: 'carol', postedAt: START + 2 * HOUR },
+        ],
+        prices: PRICES,
+      }),
+    );
+    expect(result.standings[0]?.calls).toHaveLength(0);
+    expect(result.winner).toBeNull();
+  });
+
+  it('needs three priced calls to win and ranks ties by the earlier entry', () => {
+    const result = scoreSeason(
+      input({
+        entries: [
+          { player: 'late', joinedAt: START + 60 },
+          { player: 'early', joinedAt: START },
+          { player: 'few', joinedAt: START },
+        ],
+        receipts: [
+          ...threeCalls('late'),
+          ...threeCalls('early'),
+          { address: 'few-up', mint: 'up', caller: 'few', postedAt: START + 600 },
+        ],
+        prices: PRICES,
+      }),
+    );
+    expect(result.standings.map((standing) => [standing.rank, standing.player])).toStrictEqual([
+      [1, 'early'],
+      [2, 'late'],
+      [3, 'few'],
+    ]);
+    expect(result.standings[2]).toMatchObject({ eligible: false, average: 100 });
+    expect(result.winner).toBe('early');
+  });
+
+  it('leaves calls unpriced without a usable price, and ignores prices after the end', () => {
+    const afterEnd = { observedAt: iso(END + HOUR), priceUsd: 9 };
+    const nearEnd = (priceUsd: number) => [{ observedAt: iso(END - 300), priceUsd }];
+    const prices = new Map([
+      ['up', [...hourly(1), afterEnd]],
+      ['flat', nearEnd(0)],
+      ['down', nearEnd(2)],
+    ]);
+    const receipts = threeCalls('alice', END - 1200);
+    const result = scoreSeason(
+      input({ entries: [{ player: 'alice', joinedAt: START }], receipts, prices }),
+    );
+    expect(result.standings[0]?.calls.map((call) => [call.mint, call.change])).toStrictEqual([
+      ['down', 0],
+      ['flat', null],
+      ['up', null],
+    ]);
+    expect(result.standings[0]?.pricedCalls).toBe(1);
+    expect(result.winner).toBeNull();
+  });
+});

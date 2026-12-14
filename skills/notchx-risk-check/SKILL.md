@@ -1,6 +1,6 @@
 ---
 name: notchx-risk-check
-description: Check a Solana token's NotchX risk grade (AAA to D) before buying, swapping into, listing or recommending it. Use whenever an agent is about to act on a Solana mint address, especially a long-tail or newly launched token. Read-only, no API key, no wallet and no private key needed.
+description: Check a Solana token's NotchX risk grade (AAA to D) before buying, swapping into, listing or recommending it. Use whenever an agent is about to act on a Solana mint address, especially a long-tail or newly launched token. The check is read-only and needs no API key, wallet or private key. Also explains how an agent can enter the NotchX devnet league with a burner keypair.
 ---
 
 # NotchX risk check
@@ -69,6 +69,31 @@ The response:
 Every graded token also holds a Solana Attestation Service attestation of its grade, valid for three
 hours after its run. `attestation.explorerUrl` opens it on Solana Explorer. To read it straight from
 Solana, see "Read a grade on Solana" at https://app.notchx.site/developers.
+
+## Play the league (devnet only)
+
+NotchX runs league seasons on Solana **devnet**, where the entry fee is test SOL with no value.
+An agent can enter like any player. Skip this section unless your user asks for it.
+
+1. **Use a burner devnet keypair made for this.** Never ask for, load or sign with the user's own
+   wallet or any key that holds real funds. Fund the burner from https://faucet.solana.com.
+2. **Find the season.** `curl -fsS https://api.notchx.site/v1/league`: `seasons[0]` is the latest.
+   It takes entries while its `status` is `open` and `endsAt` is in the future. Entry fee and pot
+   are in lamports.
+3. **Join once.** Send the league program's `join` instruction
+   (`CdLWH5XEKZRSgAaMf38qrfEHR3EjDJuMzJhUPCpGH7KJ`). Its accounts are the player (signer, writable),
+   the season (writable), the entry PDA `["entry", season, player]` and the system program. The
+   encoder is `joinInstruction` in `packages/programs/src/league.ts` of
+   https://github.com/notchx-protocol/notchx. People join from https://app.notchx.site/league.
+4. **Call tokens.** Post receipts with the receipts program `post(mint)`
+   (`Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx`; `postInstruction` in
+   `packages/programs/src/receipts.ts`). Only receipts posted after you joined and before `endsAt`
+   count, one per token. A call runs from the first hourly NotchX price five minutes after it to
+   the last price before the end; you need at least `rules.minPricedCalls` (3) priced calls to win.
+5. **Track your standing** in `seasons[0].standings`. After the end, NotchX settles the pot to the
+   best entry and publishes the scores at `resultPath`; their SHA-256 is stored in the season
+   account. If the season is cancelled, or not settled within three days, send `refund` to take
+   the fee back.
 
 ## Errors
 

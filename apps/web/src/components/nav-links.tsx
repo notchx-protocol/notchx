@@ -8,6 +8,7 @@ const NAV = [
   { href: '/actions', label: 'Rating actions' },
   { href: '/track-record', label: 'Track record' },
   { href: '/callers', label: 'Callers' },
+  { href: '/league', label: 'League' },
   { href: '/methodology', label: 'Methodology' },
   { href: '/developers', label: 'API' },
 ] as const;

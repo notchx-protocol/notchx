@@ -11,6 +11,7 @@
   "dependencies": {
     "@notchx/coingecko": "workspace:*",
     "@notchx/grading": "workspace:*",
+    "@notchx/programs": "workspace:*",
     "@notchx/store": "workspace:*",
     "@solana-program/memo": "^0.16.0",
     "@solana/attestation": "^2.1.0",

@@ -1,29 +1,24 @@
 'use client';
 
-import './wallet-modal.css';
-
 import { address } from '@solana/kit';
-import { ConnectionProvider, useWallet, WalletProvider } from '@solana/wallet-adapter-react';
-import { useWalletModal, WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { Row } from '@/components/detail-layout';
 import { GradeBadge } from '@/components/grade-badge';
+import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
+import { WalletProviders } from '@/features/wallet/wallet-providers';
 import { shortAddress } from '@/lib/format';
 import type { Grade } from '@notchx/grading';
-
 import {
   attestationAddress,
   postInstruction,
   receiptAddress,
   receiptErrorMessage,
-} from './program.ts';
-import { signAndSend } from './wallet.ts';
+} from '@notchx/programs';
 
 import type { Address } from '@solana/kit';
-import type { VersionedTransaction } from '@solana/web3.js';
 import type { ComponentProps } from 'react';
 
 const FAUCET_URL = 'https://faucet.solana.com';
@@ -36,11 +31,7 @@ interface Notice {
   readonly signature?: string;
 }
 
-function describeError(error: unknown): string {
-  const text = (error instanceof Error && error.message) || 'Something went wrong.';
-  const fallback = /reject|cancel|denied/i.test(text) ? 'Cancelled in the wallet.' : text;
-  return receiptErrorMessage(error) ?? fallback;
-}
+const describeError = (error: unknown) => describeWalletError(error, receiptErrorMessage);
 
 /** Where a wallet's receipts are, and a post on X that points there. */
 function ShareLinks({ caller, text }: { readonly caller: string; readonly text: string }) {
@@ -58,9 +49,6 @@ function ShareLinks({ caller, text }: { readonly caller: string; readonly text: 
   );
 }
 
-/** Wallets come from Wallet Standard (Phantom, Solflare, Backpack…): no adapters to bundle. */
-const NO_ADAPTERS: ComponentProps<typeof WalletProvider>['wallets'] = [];
-
 /**
  * The side panel: post a receipt, a permanent public call on this token, stamped on Solana
  * with its grade right now. Wallets connect through the Solana Wallet Adapter.
@@ -71,19 +59,14 @@ export function ReceiptPanel(
   // Held here so a failed or cancelled wallet connection shows in the panel like a failed post.
   const [notice, setNotice] = useState<Notice>();
   return (
-    <ConnectionProvider endpoint={properties.rpcUrl}>
-      <WalletProvider
-        wallets={NO_ADAPTERS}
-        autoConnect
-        onError={(error) => {
-          setNotice({ isError: true, text: describeError(error) });
-        }}
-      >
-        <WalletModalProvider>
-          <Panel {...properties} notice={notice} onNotice={setNotice} />
-        </WalletModalProvider>
-      </WalletProvider>
-    </ConnectionProvider>
+    <WalletProviders
+      rpcUrl={properties.rpcUrl}
+      onError={(error) => {
+        setNotice({ isError: true, text: describeError(error) });
+      }}
+    >
+      <Panel {...properties} notice={notice} onNotice={setNotice} />
+    </WalletProviders>
   );
 }
 
@@ -108,23 +91,13 @@ function Panel({
   readonly onNotice: (notice: Notice | undefined) => void;
 }) {
   const router = useRouter();
-  const walletState = useWallet();
-  const { publicKey, wallet } = walletState;
-  const { setVisible } = useWalletModal();
+  const signer = useWalletSigner();
   const [isBusy, setIsBusy] = useState(false);
   /** Wallets that posted here, before the server's list catches up. */
   const [postedBy, setPostedBy] = useState<readonly string[]>([]);
-  const caller = publicKey?.toBase58();
+  const caller = signer.owner;
   const hasPosted = caller !== undefined && [...(callers ?? []), ...postedBy].includes(caller);
   const shareText = `I called $${symbol} at NotchX grade ${grade}. The receipt is on Solana: no edits, no deletes.`;
-
-  async function sign(transaction: VersionedTransaction): Promise<VersionedTransaction> {
-    const signed = await walletState.signTransaction?.(transaction);
-    if (signed === undefined) {
-      throw new Error(`${wallet?.adapter.name ?? 'This wallet'} cannot sign transactions.`);
-    }
-    return signed;
-  }
 
   async function post(owner: Address) {
     setIsBusy(true);
@@ -136,7 +109,7 @@ function Panel({
         receipt: await receiptAddress(address(mint), owner),
         mint: address(mint),
       });
-      const signature = await signAndSend(sign, owner, rpcUrl, [instruction]);
+      const signature = await signer.send(owner, rpcUrl, [instruction], receiptErrorMessage);
       setNotice({ isError: false, text: `Receipt posted at ${grade}.`, signature });
       setPostedBy((wallets) => [...wallets, owner]);
       router.refresh();
@@ -154,7 +127,7 @@ function Panel({
         type="button"
         onClick={() => {
           setNotice(undefined);
-          setVisible(true);
+          signer.connect();
         }}
         className={PRIMARY}
       >
@@ -176,7 +149,7 @@ function Panel({
         type="button"
         disabled={isBusy || !isAttested}
         onClick={() => {
-          void post(address(caller));
+          void post(caller);
         }}
         className={PRIMARY}
       >
@@ -241,7 +214,7 @@ function Panel({
           <span>
             {caller === undefined
               ? 'One receipt per wallet and token · devnet'
-              : `${wallet?.adapter.name ?? 'Wallet'} · ${shortAddress(caller)}`}
+              : `${signer.walletName ?? 'Wallet'} · ${shortAddress(caller)}`}
           </span>
           <span className="flex gap-3">
             <a href={FAUCET_URL} target="_blank" rel="noopener noreferrer" className="text-accent">
@@ -251,7 +224,7 @@ function Panel({
               <button
                 type="button"
                 onClick={() => {
-                  void walletState.disconnect();
+                  void signer.disconnect();
                 }}
                 className="hover:text-white"
               >
