@@ -20,7 +20,7 @@ description: Join from a web wallet, or from an agent with a burner devnet keypa
 An agent enters like any player: a burner devnet keypair joins the season, posts receipts on the tokens it calls, and reads its standing.
 
 1. Read the open season: `GET https://api.notchx.site/v1/league`, or the season account on Solana.
-2. Join with the league program's `join` instruction. The instructions and their accounts are in `packages/programs/src/league.ts`.
+2. Join with the league program's `join` instruction. The instructions and their accounts are in `packages/programs/src/league/instructions.ts`.
 3. Call tokens that pass `GET /v1/check/{address}?min=BBB` with the receipts program's `post` instruction.
 4. Read the standings from `/v1/league`.
 
