@@ -36,7 +36,9 @@ function websiteLink(href: string): { label: string; brand: Brand } {
   if (social === undefined) {
     return { label: host, brand: 'website' };
   }
-  return url.pathname.includes('/communities/') ? { ...social, label: 'X community' } : social;
+  return social.brand === 'x' && url.pathname.includes('/communities/')
+    ? { ...social, label: 'X community' }
+    : social;
 }
 
 /** The project's links, then where to check the token independently, all by its mint. */
@@ -55,17 +57,11 @@ export function tokenLinks(address: string, metadata: TokenMetadata | null): Tok
     const href = `https://t.me/${metadata.telegramHandle}`;
     social.push({ href, label: 'Telegram', brand: 'telegram', isProjectLink: true });
   }
-  if (metadata?.discordUrl) {
-    social.push({
-      href: metadata.discordUrl,
-      label: 'Discord',
-      brand: 'discord',
-      isProjectLink: true,
-    });
-  }
-  if (metadata?.farcasterUrl) {
-    const href = metadata.farcasterUrl;
-    social.push({ href, label: 'Farcaster', brand: 'farcaster', isProjectLink: true });
+  for (const href of [metadata?.discordUrl, metadata?.farcasterUrl]) {
+    if (href) {
+      // The brand comes from the real host: a project can call any site its Discord.
+      social.push({ href, ...websiteLink(href), isProjectLink: true });
+    }
   }
   // Websites that repeat a social profile are dropped: the profile's chip says more.
   const profiles = new Set(social.map(({ href }) => linkKey(href)));
