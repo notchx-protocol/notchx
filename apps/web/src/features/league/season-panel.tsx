@@ -7,9 +7,7 @@ import { useState } from 'react';
 import { Row } from '@/components/detail-layout';
 import { BetPanel } from '@/features/bets/bet-panel';
 import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
-import { WalletProviders } from '@/features/wallet/wallet-providers';
-import { agentName } from '@/lib/agent-name';
-import { formatDateTime, formatSol, shortAddress } from '@/lib/format';
+import { formatDateTime, formatSol } from '@/lib/format';
 import {
   entryAddress,
   joinInstruction,
@@ -26,8 +24,6 @@ import type { Phase } from './live.ts';
 import type { Notice } from './notice.tsx';
 import type { Address } from '@solana/kit';
 
-const FAUCET_URL = 'https://faucet.solana.com';
-
 const PHASE_LABELS: Record<Phase, string> = {
   open: 'Taking entries and bets',
   locked: 'Running, entries closed',
@@ -37,6 +33,9 @@ const PHASE_LABELS: Record<Phase, string> = {
 };
 
 const describeError = (error: unknown) => describeWalletError(error, leagueErrorMessage);
+
+const connectionNotice = (error: Error | undefined): Notice | undefined =>
+  error === undefined ? undefined : { isError: true, text: describeError(error) };
 
 export interface SeasonPanelProperties {
   readonly id: number;
@@ -54,30 +53,10 @@ export interface SeasonPanelProperties {
 }
 
 /** Join the current season, or take the fee back once it refunds. */
-export function SeasonPanel(properties: SeasonPanelProperties) {
-  const [notice, setNotice] = useState<Notice>();
-  return (
-    <WalletProviders
-      rpcUrl={properties.rpcUrl}
-      onError={(error) => {
-        setNotice({ isError: true, text: describeError(error) });
-      }}
-    >
-      <Panel {...properties} notice={notice} onNotice={setNotice} />
-    </WalletProviders>
-  );
-}
-
-function Panel({
-  notice,
-  onNotice: setNotice,
-  ...season
-}: SeasonPanelProperties & {
-  readonly notice: Notice | undefined;
-  readonly onNotice: (notice: Notice | undefined) => void;
-}) {
+export function SeasonPanel(season: SeasonPanelProperties) {
   const router = useRouter();
   const signer = useWalletSigner();
+  const [notice, setNotice] = useState<Notice>();
   const now = useNow();
   const [isBusy, setIsBusy] = useState(false);
   const seasonAddress = address(season.address);
@@ -167,32 +146,7 @@ function Panel({
         onChange={live.refresh}
       />
 
-      <div className="text-xs text-white/65">
-        <NoticeLine notice={notice} />
-        <p className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-          <span>
-            {signer.owner === undefined
-              ? 'One entry per wallet · devnet'
-              : `You are ${agentName(signer.owner)} · ${shortAddress(signer.owner)}`}
-          </span>
-          <span className="flex gap-3">
-            <a href={FAUCET_URL} target="_blank" rel="noopener noreferrer" className="text-accent">
-              Get devnet SOL ↗
-            </a>
-            {signer.owner !== undefined && (
-              <button
-                type="button"
-                onClick={() => {
-                  void signer.disconnect();
-                }}
-                className="hover:text-white"
-              >
-                Disconnect
-              </button>
-            )}
-          </span>
-        </p>
-      </div>
+      <NoticeLine notice={notice ?? connectionNotice(signer.connectionError)} />
     </section>
   );
 }
