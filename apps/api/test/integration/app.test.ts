@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { rateToken } from '@notchx/grading';
 import { AS_OF, flatCandles, pool, token } from '@notchx/grading/testing';
 import { openStore } from '@notchx/store';
-import type { RatingEntry, Store } from '@notchx/store';
+import type { NewRun, RatingEntry, Store } from '@notchx/store';
 
 import { createApp } from '../../src/app.ts';
 
@@ -35,16 +35,20 @@ function entry(hasMarket: boolean): RatingEntry {
   };
 }
 
-function saveRun(store: Store, hasMarket: boolean): { id: number; payload: string } {
-  const payload = JSON.stringify({ hasMarket });
-  const id = store.saveRun({
+function newRun(payload = '{}'): NewRun {
+  return {
     startedAt: AS_OF.toISOString(),
     asOf: AS_OF.toISOString(),
     methodology: 'notchx-v1',
     payload,
     payloadSha256: createHash('sha256').update(payload).digest('hex'),
-    entries: [entry(hasMarket)],
-  });
+    entries: [],
+  };
+}
+
+function saveRun(store: Store, hasMarket: boolean): { id: number; payload: string } {
+  const payload = JSON.stringify({ hasMarket });
+  const id = store.saveRun({ ...newRun(payload), entries: [entry(hasMarket)] });
   return { id, payload };
 }
 
@@ -106,6 +110,48 @@ describe('api', () => {
     expect(actions.body).toMatchObject({ actions: [{ kind: 'downgrade', grade: 'D' }] });
   });
 
+  it('gives agents a fail-closed pre-trade verdict', async () => {
+    const unrated = await getJson(`/v1/check/${MINT}`);
+    expect(unrated.body).toMatchObject({
+      verdict: 'fail',
+      reasons: ['not_rated'],
+      minimum: 'BBB',
+      rating: null,
+    });
+
+    saveRun(store, true);
+    const healthy = await getJson(`/v1/check/${MINT}?min=A`);
+    expect(healthy.response.headers.get('cache-control')).toBe('public, max-age=60');
+    expect(healthy.body).toMatchObject({
+      verdict: 'pass',
+      reasons: [],
+      minimum: 'A',
+      rating: { symbol: 'ONE', grade: 'AAA', caps: [] },
+      links: { token: `http://localhost:3000/token/${MINT}` },
+    });
+
+    saveRun(store, false);
+    const capped = await getJson(`/v1/check/${MINT}`);
+    expect(capped.body).toMatchObject({
+      verdict: 'fail',
+      reasons: ['below_minimum'],
+      rating: { grade: 'D', caps: expect.arrayContaining(['no_market']) as unknown },
+    });
+    await expect(getJson(`/v1/check/${MINT}?min=D`)).resolves.toMatchObject({
+      body: { verdict: 'pass' },
+    });
+
+    // A grade from an older run no longer describes the token.
+    const other = 'Oth1'.padEnd(32, '1');
+    store.saveRun({
+      ...newRun(),
+      entries: [{ ...entry(true), token: { address: other, name: 'Other', symbol: 'OTH' } }],
+    });
+    await expect(getJson(`/v1/check/${MINT}?min=D`)).resolves.toMatchObject({
+      body: { verdict: 'fail', reasons: ['not_in_latest_run'] },
+    });
+  });
+
   it('serves the exact payload committed on chain', async () => {
     const { id, payload } = saveRun(store, true);
 
@@ -118,6 +164,8 @@ describe('api', () => {
 
   it.each([
     ['/v1/ratings/not-an-address', 400, 'invalid_address'],
+    ['/v1/check/not-an-address', 400, 'invalid_address'],
+    [`/v1/check/${MINT}?min=AAAA`, 400, 'invalid_min'],
     [`/v1/ratings/${'Z'.repeat(32)}`, 404, 'not_rated'],
     ['/v1/actions?limit=0', 400, 'invalid_limit'],
     ['/v1/runs/abc', 404, 'run_not_found'],
