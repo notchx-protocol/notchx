@@ -99,12 +99,18 @@ const PRICES: PriceObservation[] = ['m1', 'm2', 'm3'].flatMap((mint) =>
   })),
 );
 
-function chain(seasons: Season[], receipts = RECEIPTS, hasConfig = true): LeagueChain {
+function chain(
+  seasons: Season[],
+  receipts = RECEIPTS,
+  hasConfig = true,
+  completeFrom = Infinity,
+): LeagueChain {
   return {
     hasConfig: () => hasConfig,
     seasons: () => seasons,
     entries: () => ENTRIES,
     receipts: () => receipts,
+    completeFrom: () => completeFrom,
   };
 }
 
@@ -121,10 +127,16 @@ describe('runLeague', () => {
     send = vi.fn(() => Promise.resolve('signature'));
   });
 
-  const run = (seasons: Season[], now: number, receipts?: Receipt[], hasConfig?: boolean) =>
+  const run = (
+    seasons: Season[],
+    now: number,
+    receipts?: Receipt[],
+    hasConfig?: boolean,
+    completeFrom?: number,
+  ) =>
     runLeague({
       store,
-      chain: chain(seasons, receipts, hasConfig),
+      chain: chain(seasons, receipts, hasConfig, completeFrom),
       send,
       config: CONFIG,
       now: () => new Date(now * 1000),
@@ -171,6 +183,17 @@ describe('runLeague', () => {
         .digest('hex'),
     ).toBe(stored?.resultSha256);
     expect(discriminator(send.mock.calls[1]?.[0][0])).toStrictEqual(CREATE_SEASON);
+  });
+
+  it('settles only once a full snapshot that started after the end vouches for the index', async () => {
+    // The last complete snapshot started before the end: a call or entry may be missing.
+    await run([season()], END + 600, RECEIPTS, true, (END + 30) * 1000);
+    expect(send.mock.calls.map((call) => discriminator(call[0][0]))).not.toContainEqual(SETTLE);
+    expect(store.leagueSeason(1)).toMatchObject({ status: 'open', final: false });
+
+    await expect(
+      run([season()], END + HOUR, RECEIPTS, true, (END + 300) * 1000),
+    ).resolves.toMatchObject({ settled: [1] });
   });
 
   it('cancels an ended season with no eligible entry, so every entry can refund', async () => {
