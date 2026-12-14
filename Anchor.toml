@@ -5,6 +5,7 @@ resolution = true
 skip-lint = false
 
 [programs.devnet]
+notchx_league = "CdLWH5XEKZRSgAaMf38qrfEHR3EjDJuMzJhUPCpGH7KJ"
 notchx_receipts = "Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx"
 
 [provider]
