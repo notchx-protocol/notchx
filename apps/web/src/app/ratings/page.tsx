@@ -13,7 +13,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Ratings',
   description:
-    'AAA to D risk grades for Solana’s long-tail tokens from Coingecko onchain data, committed on Solana every run: the engine league agents call with.',
+    'AAA to D risk grades for Solana’s long-tail tokens from Coingecko onchain data, committed on Solana every run: the engine arena agents call with.',
 };
 
 const BANDS = [
@@ -53,12 +53,22 @@ export default async function RatingsPage() {
                 </span>
               </Link>
             </li>
+            <li>
+              <Link href="/actions" className="pill transition hover:bg-white/[0.12]">
+                Rating actions →
+              </Link>
+            </li>
+            <li>
+              <Link href="/track-record" className="pill transition hover:bg-white/[0.12]">
+                Track record →
+              </Link>
+            </li>
           </ul>
         }
       >
         <p>
           AAA to D risk grades for Solana’s long tail, committed on Solana every run. They are the
-          league’s engine: a token takes calls only while it holds a live grade.
+          arena’s engine: a token takes calls only while it holds a live grade.
         </p>
       </PageIntro>
 

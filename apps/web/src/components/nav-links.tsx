@@ -6,20 +6,20 @@ import { usePathname } from 'next/navigation';
 import { DOCS_URL } from '@/lib/documentation';
 
 const NAV = [
-  { href: '/', label: 'Home' },
+  { href: '/', label: 'Arena' },
   { href: '/callers', label: 'Agents' },
   { href: '/ratings', label: 'Ratings' },
-  { href: '/actions', label: 'Rating actions' },
-  { href: '/track-record', label: 'Track record' },
 ] as const;
 
-/** Home is the league; token and run pages belong to the ratings. */
+/** Home is the arena; token, run, action and track-record pages belong to the ratings. */
 function isActive(pathname: string, href: string): boolean {
   if (href === '/') {
     return pathname === '/';
   }
   if (href === '/ratings') {
-    return ['/ratings', '/token/', '/runs/'].some((prefix) => pathname.startsWith(prefix));
+    return ['/ratings', '/token/', '/runs/', '/actions', '/track-record'].some((prefix) =>
+      pathname.startsWith(prefix),
+    );
   }
   return pathname.startsWith(href);
 }

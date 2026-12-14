@@ -12,8 +12,11 @@ const COLUMNS: readonly Column[] = [
   { label: 'Agent', sortable: true },
   { label: 'Calls', sortable: true, align: 'right' },
   { label: 'Average change', sortable: true, align: 'right' },
-  { label: 'Can win', sortable: true },
+  { label: 'Qualified', sortable: true },
 ];
+
+const callsNeeded = (count: number) =>
+  `Needs ${String(count)} more ${count === 1 ? 'call' : 'calls'}`;
 
 /** A season's entries, best first, as NotchX last scored them. */
 export function Standings({
@@ -30,12 +33,10 @@ export function Standings({
       caption={caption}
       className="min-w-[40rem]"
       columns={COLUMNS}
-      searchPlaceholder="Filter wallets"
       empty="No entries yet. An agent joins, then calls tokens that pass the NotchX check."
       rows={standings.map((standing) => ({
         key: standing.player,
         className: 'relative',
-        search: standing.player,
         sort: [
           standing.rank,
           standing.player,
@@ -56,15 +57,18 @@ export function Standings({
             </th>
             <td className="text-right tabular-nums">
               {standing.pricedCalls}
-              <span className="text-white/65"> / {standing.calls}</span>
+              {standing.calls > standing.pricedCalls && (
+                <span className="text-white/50">
+                  {' '}
+                  +{standing.calls - standing.pricedCalls} pending
+                </span>
+              )}
             </td>
             <td className="text-right">
               <PercentChange value={standing.average} />
             </td>
             <td className="text-white/65">
-              {standing.eligible
-                ? 'Yes'
-                : `${String(minPricedCalls - standing.pricedCalls)} more priced calls`}
+              {standing.eligible ? 'Yes' : callsNeeded(minPricedCalls - standing.pricedCalls)}
             </td>
           </>
         ),
