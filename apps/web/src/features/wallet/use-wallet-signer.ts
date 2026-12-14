@@ -47,8 +47,16 @@ export function useWalletSigner() {
   };
 }
 
+/**
+ * The wallet answered without a Solana account that can sign: MetaMask does this when the site
+ * holds an EVM-only connection, and the adapter's error carries no message.
+ */
+const NO_SOLANA_ACCOUNT =
+  'The wallet shared no Solana account. Disconnect this site in the wallet, then connect again and pick a Solana account.';
+
 /** A message for a failed wallet action: the program's own, a cancel, or the error's. */
 export function describeWalletError(error: unknown, explain: ExplainError): string {
+  if (error instanceof Error && error.name === 'WalletAccountError') return NO_SOLANA_ACCOUNT;
   const text = (error instanceof Error && error.message) || 'Something went wrong.';
   const fallback = /reject|cancel|denied/i.test(text) ? 'Cancelled in the wallet.' : text;
   return explain(error) ?? fallback;
