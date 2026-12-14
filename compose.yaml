@@ -2,10 +2,16 @@
 # TLS and proxies (deploy/nginx). Start with: docker compose up -d --build
 name: notchx
 
+# Every container's log is rotated, so no amount of logged requests can fill the shared disk.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: '3' }
+
 services:
   api:
     build: { context: ., target: api }
     restart: unless-stopped
+    logging: *logging
     environment:
       DATABASE_PATH: /data/notchx.db
       PORT: '8787'
@@ -21,6 +27,7 @@ services:
   indexer:
     build: { context: ., target: indexer }
     restart: unless-stopped
+    logging: *logging
     # Only COINGECKO_PRO_API_KEY and WALLET_PK belong in this file; keep it mode 600.
     env_file: .env
     environment:
@@ -37,6 +44,7 @@ services:
   web:
     build: { context: ., target: web }
     restart: unless-stopped
+    logging: *logging
     environment:
       NOTCHX_API_URL: http://api:8787
       NOTCHX_PUBLIC_API_URL: https://api.notchx.site
@@ -48,6 +56,7 @@ services:
   landing:
     build: { context: ., target: landing }
     restart: unless-stopped
+    logging: *logging
     ports: ['127.0.0.1:3700:8080']
 
 volumes:
