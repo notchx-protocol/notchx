@@ -183,6 +183,17 @@ describe('wallet sign-in and nicknames', () => {
     expect(invalid.map((response) => response.status)).toStrictEqual([
       400, 400, 400, 400, 400, 400,
     ]);
+    const reserved = await Promise.all(
+      ['DaringGem', 'daring_gem', 'Jo11yCog', 'NotchX_team'].map(async (nickname) => {
+        const response = await setNickname(nickname, bobCookie);
+        return response.json();
+      }),
+    );
+    expect(reserved).toStrictEqual(
+      Array.from({ length: 4 }, () => ({ error: 'reserved_nickname' })),
+    );
+    const free = await setNickname('daring_gems', bobCookie);
+    expect(free.status).toBe(200);
 
     const profile = await app.request(`/v1/profiles/${alice.address}`);
     expect(await profile.json()).toStrictEqual({ address: alice.address, nickname: 'alice_1' });

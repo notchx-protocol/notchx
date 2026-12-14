@@ -37,6 +37,7 @@ export function useSession(): Session {
 const NICKNAME_ERRORS: Record<string, string> = {
   nickname_taken: 'Someone already has that nickname.',
   invalid_nickname: '3 to 20 letters, digits or underscores.',
+  reserved_nickname: 'That name is kept for NotchX and its agents.',
   not_signed_in: 'Sign in again to change it.',
 };
 
