@@ -10,25 +10,40 @@ export {
 } from './receipts.ts';
 export type { Receipt } from './receipts.ts';
 export {
+  BET_SIZE,
+  betAddress,
+  betPayout,
   cancelInstruction,
+  closeBetInstruction,
+  configAddress,
   createSeasonInstruction,
+  decodeBet,
   decodeEntry,
   decodeSeason,
   ENTRY_SEASON_OFFSET,
   ENTRY_SIZE,
   entryAddress,
+  initConfigInstruction,
   joinInstruction,
   LEAGUE_ADMIN,
   LEAGUE_PROGRAM,
+  LEAGUE_TREASURY,
   leagueErrorMessage,
+  lockAt,
+  MAX_STAKE,
+  MIN_STAKE,
+  placeBetInstruction,
+  projectedReturn,
   refundInstruction,
+  isRefunding,
   SEASON_SIZE,
   seasonAddress,
   SETTLE_WINDOW_SECONDS,
   settleInstruction,
-} from './league.ts';
-export type { Entry, Season, SeasonStatus } from './league.ts';
-export { LEAGUE_RULES, scoreSeason } from './league-score.ts';
+  stakeWeight,
+} from './league/index.ts';
+export type { Bet, Entry, Season, SeasonStatus } from './league/index.ts';
+export { LEAGUE_RULES, scoreSeason } from './league/index.ts';
 export type {
   LeaguePrice,
   PricePoint,
@@ -36,4 +51,4 @@ export type {
   ScoreInput,
   SeasonResult,
   Standing,
-} from './league-score.ts';
+} from './league/index.ts';

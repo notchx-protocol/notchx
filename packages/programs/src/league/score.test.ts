@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { scoreSeason } from './league-score.ts';
+import { scoreSeason } from './score.ts';
 
-import type { LeaguePrice, ScoreInput } from './league-score.ts';
+import type { LeaguePrice, ScoreInput } from './score.ts';
 
 const START = 1_800_000_000;
 const END = START + 24 * 3600;
@@ -40,6 +40,8 @@ const PRICES = new Map([
   ['flat', hourly(1, 1, 1)],
   ['down', hourly(1, 1, 0.5)],
 ]);
+/** As `PRICES`, but the up token goes fiftyfold. */
+const LUCKY = new Map([...PRICES, ['up', hourly(1, 1, 50)]]);
 
 describe('scoreSeason', () => {
   it('prices each call from the first hourly price after a five-minute delay to the end', () => {
@@ -148,5 +150,56 @@ describe('scoreSeason', () => {
       ['flat', -100],
       ['up', -100],
     ]);
+  });
+
+  it('counts each token once, from its first call', () => {
+    const result = scoreSeason(
+      input({
+        entries: [{ player: 'alice', joinedAt: START }],
+        receipts: [
+          ...threeCalls('alice'),
+          { address: 'again', mint: 'up', caller: 'alice', postedAt: START + 2 * HOUR },
+        ],
+        prices: PRICES,
+      }),
+    );
+    // Calls posted together are listed by mint: down, flat, up.
+    expect(result.standings[0]?.calls.map((call) => call.receipt)).toStrictEqual([
+      'alice-down',
+      'alice-flat',
+      'alice-up',
+    ]);
+    expect(result.standings[0]?.pricedCalls).toBe(3);
+  });
+
+  it('caps a call at +500% so one lucky token cannot carry a season', () => {
+    const result = scoreSeason(
+      input({
+        entries: [{ player: 'alice', joinedAt: START }],
+        receipts: threeCalls('alice'),
+        prices: LUCKY,
+      }),
+    );
+    const up = result.standings[0]?.calls.find((call) => call.mint === 'up');
+    expect(up?.change).toBe(500);
+  });
+
+  it('exits at the mean of the last six hours, so a final pump moves it little', () => {
+    // Flat at 1 until the last hour, when the price jumps to 7.
+    const pumped = Array.from({ length: 25 }, (_, hour) => ({
+      observedAt: iso(START + hour * HOUR),
+      priceUsd: hour === 24 ? 7 : 1,
+    }));
+    const result = scoreSeason(
+      input({
+        entries: [{ player: 'alice', joinedAt: START }],
+        receipts: threeCalls('alice'),
+        prices: new Map([...PRICES, ['up', pumped]]),
+      }),
+    );
+    const up = result.standings[0]?.calls.find((call) => call.mint === 'up');
+    // Seven prices from END - 6h to END: six at 1 and one at 7.
+    expect(up?.exit).toStrictEqual({ at: END, priceUsd: 13 / 7 });
+    expect(up?.change).toBeCloseTo((13 / 7 - 1) * 100);
   });
 });

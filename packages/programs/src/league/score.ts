@@ -3,7 +3,14 @@ export const LEAGUE_RULES = {
   version: 'league-v1',
   /** A call's entry price is the first hourly price at least this long after its receipt. */
   entryDelaySeconds: 300,
-  /** Calls with an entry price an entry needs to win. */
+  /**
+   * A call's exit price is the mean of its prices over this long before the end, so a pump in
+   * the last hours moves it little.
+   */
+  exitWindowSeconds: 6 * 60 * 60,
+  /** The most one call can score, in percent points, so one lucky ticket cannot carry a season. */
+  maxChange: 500,
+  /** Tokens with an entry price an entry needs to win. Each token counts once: its first call. */
   minPricedCalls: 3,
 } as const;
 
@@ -44,9 +51,12 @@ export interface ScoredCall {
   readonly postedAt: number;
   /** Null until NotchX records a price at least `entryDelaySeconds` after the receipt. */
   readonly entry: PricePoint | null;
-  /** The last price recorded before the season ended; the entry itself if none came after. */
+  /**
+   * The mean price over the last `exitWindowSeconds` before the end, from the entry on, timed at
+   * the last of them; without prices in that window, the last price before the end.
+   */
   readonly exit: PricePoint | null;
-  /** Percent points from entry to exit. */
+  /** Percent points from entry to exit, at most `maxChange`. */
   readonly change: number | null;
 }
 
@@ -85,7 +95,20 @@ function pricePoints(prices: readonly LeaguePrice[] | undefined): PricePoint[] {
 
 /** A call entered at a price of zero already lost everything. */
 const percentChange = (entry: number, exit: number) =>
-  entry > 0 ? (exit / entry - 1) * 100 : -100;
+  Math.min(entry > 0 ? (exit / entry - 1) * 100 : -100, LEAGUE_RULES.maxChange);
+
+/** The exit of a call entered at `entry`, from the season's prices up to the end. */
+function exitPoint(entry: PricePoint, window: readonly PricePoint[], endsAt: number): PricePoint {
+  const from = Math.max(entry.at, endsAt - LEAGUE_RULES.exitWindowSeconds);
+  const last = window.filter((point) => point.at >= from);
+  if (last.length === 0) {
+    return window.at(-1) ?? entry;
+  }
+  return {
+    at: last.at(-1)?.at ?? entry.at,
+    priceUsd: last.reduce((sum, point) => sum + point.priceUsd, 0) / last.length,
+  };
+}
 
 function scoreCall(
   receipt: ScoreInput['receipts'][number],
@@ -95,7 +118,7 @@ function scoreCall(
   const entryAt = receipt.postedAt + LEAGUE_RULES.entryDelaySeconds;
   const window = prices.filter((point) => point.at <= endsAt);
   const entry = window.find((point) => point.at >= entryAt) ?? null;
-  const exit = entry === null ? null : (window.at(-1) ?? entry);
+  const exit = entry === null ? null : exitPoint(entry, window, endsAt);
   return {
     receipt: receipt.address,
     mint: receipt.mint,
@@ -106,7 +129,10 @@ function scoreCall(
   };
 }
 
-/** The entry's receipts from when it joined (or the season started) until the season ended. */
+/**
+ * The entry's receipts from when it joined (or the season started) until the season ended, one
+ * per token: calling a token again does not count it twice.
+ */
 function entryCalls(
   entry: ScoreInput['entries'][number],
   input: ScoreInput,
@@ -118,18 +144,21 @@ function entryCalls(
     (receipt) =>
       receipt.caller === entry.player && receipt.postedAt >= from && receipt.postedAt < endsAt,
   );
+  const seen = new Set<string>();
   return own
     .toSorted(
       (left, right) => left.postedAt - right.postedAt || left.mint.localeCompare(right.mint),
     )
+    .filter((receipt) => !seen.has(receipt.mint) && seen.add(receipt.mint))
     .map((receipt) => scoreCall(receipt, prices.get(receipt.mint) ?? [], endsAt));
 }
 
 /**
  * Scores a season. An entry's calls are its receipts posted from when it joined (and the
- * season started) until the season ended, so nobody joins on calls that already worked. Each
- * call moves from its entry price to the last price before the end. The entry with the best
- * average over at least `minPricedCalls` priced calls wins; ties go to the earlier entry.
+ * season started) until the season ended, so nobody joins on calls that already worked, and each
+ * token counts once. Each call moves from its entry price to the mean price of the season's last
+ * hours, capped at `maxChange`. The entry with the best average over at least `minPricedCalls`
+ * priced calls wins; ties go to the earlier entry.
  */
 export function scoreSeason(input: ScoreInput): SeasonResult {
   const prices = new Map(
