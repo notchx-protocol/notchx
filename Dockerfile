@@ -11,7 +11,7 @@ WORKDIR /app
 FROM base AS server
 COPY . .
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts \
-      --filter @notchx/api... --filter @notchx/engine... \
+      --filter @notchx/api... --filter @notchx/engine... --filter @notchx/agent... \
  && mkdir /data && chown node:node /data
 ENV NODE_ENV=production
 USER node
@@ -22,6 +22,13 @@ CMD ["node", "apps/api/src/main.ts"]
 
 FROM server AS engine
 CMD ["node", "apps/engine/src/main.ts"]
+
+# The reference agent, for compose.agents.yaml. It writes its run records under /runs.
+FROM server AS agent
+USER root
+RUN mkdir /runs && chown node:node /runs
+USER node
+CMD ["node", "apps/agent/src/main.ts"]
 
 # chain: the Carbon indexer (Rust). Only its binary ships, as the same uid as the node user,
 # so both can write the shared SQLite database on the data volume.

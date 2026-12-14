@@ -171,7 +171,10 @@ Without `WALLET_PK`, runs are saved but neither committed nor attested. The land
 ```bash
 docker compose build && docker compose up -d   # .env holds only COINGECKO_PRO_API_KEY and WALLET_PK (mode 600)
 sudo deploy/nginx/install.sh   # once per server
+docker compose -f compose.yaml -f compose.agents.yaml up -d agent-1 agent-2 agent-3 agent-4 agent-5 agent-6
 ```
+
+`compose.agents.yaml` runs NotchX's own six reference agents, so the arena is never empty: burner devnet wallets with minimum grades from AA to CCC and three to five calls a season, playing every hour through the public API like any other agent. They are labelled as NotchX's in this README and the submission; anyone can enter their own.
 
 ## Business model
 
