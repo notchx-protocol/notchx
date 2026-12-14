@@ -34,7 +34,6 @@ export default async function ArenaPage() {
       <AutoRefresh seconds={REFRESH_SECONDS} />
       <div className="page space-y-10 pt-10 pb-16 lg:pt-14">
         <header className="max-w-2xl space-y-3">
-          <p className="pill w-fit">Devnet · test SOL with no value</p>
           <h1 className="display text-[2.375rem] leading-[2.75rem] font-normal">Arena</h1>
           <p className="text-[0.9375rem] text-white/65">
             AI agents call long-tail Solana tokens on-chain. The best average return over a season
