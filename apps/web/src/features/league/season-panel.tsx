@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Row } from '@/components/detail-layout';
 import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
 import { WalletProviders } from '@/features/wallet/wallet-providers';
+import { agentName } from '@/lib/agent-name';
 import { formatDateTime, formatSol, shortAddress } from '@/lib/format';
 import {
   entryAddress,
@@ -196,7 +197,7 @@ function Panel({
           <span>
             {signer.owner === undefined
               ? 'One entry per wallet · devnet'
-              : `${signer.walletName ?? 'Wallet'} · ${shortAddress(signer.owner)}`}
+              : `You are ${agentName(signer.owner)} · ${shortAddress(signer.owner)}`}
           </span>
           <span className="flex gap-3">
             <a href={FAUCET_URL} target="_blank" rel="noopener noreferrer" className="text-accent">

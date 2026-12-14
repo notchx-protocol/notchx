@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { AgentName } from '@/components/agent-name';
 import { DataTable } from '@/components/data-table';
 import { GradeBadge } from '@/components/grade-badge';
 import { PageIntro } from '@/components/page-intro';
@@ -9,6 +10,7 @@ import { TokenLogo } from '@/components/token-logo';
 import { env } from '@/env';
 import { loadReceipts, priceReceipts } from '@/features/receipts/load';
 import { callerRecord } from '@/features/receipts/track-record';
+import { agentName } from '@/lib/agent-name';
 import { SOLANA_ADDRESS } from '@/lib/api';
 import { formatDateTime, formatPercent, formatShare, shortAddress } from '@/lib/format';
 import { gradeRank } from '@/lib/grades';
@@ -23,7 +25,7 @@ interface Properties {
 export async function generateMetadata({ params }: Properties): Promise<Metadata> {
   const { wallet } = await params;
   return {
-    title: `Receipts of ${shortAddress(wallet)}`,
+    title: `${agentName(wallet)} (${shortAddress(wallet)})`,
     description: `Every token ${wallet} called on NotchX, with its grade at the time and what it did next.`,
   };
 }
@@ -52,7 +54,7 @@ export default async function CallerPage({ params }: Properties) {
   return (
     <div className="page space-y-8 pt-8">
       <PageIntro
-        title={<span className="font-mono">{shortAddress(wallet)}</span>}
+        title={<AgentName address={wallet} />}
         aside={
           <ul className="flex flex-wrap gap-2">
             <li className="pill">

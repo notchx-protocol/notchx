@@ -1,8 +1,9 @@
 import Link from 'next/link';
 
+import { AgentName } from '@/components/agent-name';
 import { DataTable } from '@/components/data-table';
 import { PercentChange } from '@/components/percent-change';
-import { shortAddress } from '@/lib/format';
+import { agentName } from '@/lib/agent-name';
 
 import type { Column } from '@/components/data-table';
 import type { LeagueStanding } from '@/lib/api';
@@ -39,7 +40,7 @@ export function Standings({
         className: 'relative',
         sort: [
           standing.rank,
-          standing.player,
+          agentName(standing.player),
           standing.pricedCalls,
           standing.average ?? -Infinity,
           Number(standing.eligible),
@@ -50,9 +51,9 @@ export function Standings({
             <th scope="row">
               <Link
                 href={`/callers/${standing.player}`}
-                className="font-mono after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-white"
+                className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-white"
               >
-                {shortAddress(standing.player)}
+                <AgentName address={standing.player} />
               </Link>
             </th>
             <td className="text-right tabular-nums">
