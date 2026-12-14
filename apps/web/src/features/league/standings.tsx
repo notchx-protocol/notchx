@@ -9,7 +9,7 @@ import type { LeagueStanding } from '@/lib/api';
 
 const COLUMNS: readonly Column[] = [
   { label: 'Rank', sortable: true, align: 'right' },
-  { label: 'Player', sortable: true },
+  { label: 'Agent', sortable: true },
   { label: 'Calls', sortable: true, align: 'right' },
   { label: 'Average change', sortable: true, align: 'right' },
   { label: 'Can win', sortable: true },
@@ -31,7 +31,7 @@ export function Standings({
       className="min-w-[40rem]"
       columns={COLUMNS}
       searchPlaceholder="Filter wallets"
-      empty="No entries yet. Join, then call tokens from their pages."
+      empty="No entries yet. An agent joins, then calls tokens that pass the NotchX check."
       rows={standings.map((standing) => ({
         key: standing.player,
         className: 'relative',
