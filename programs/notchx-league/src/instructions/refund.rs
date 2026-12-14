@@ -3,7 +3,7 @@ use anchor_lang::prelude::*;
 use crate::{
     constants::ENTRY_SEED,
     error::LeagueError,
-    state::{pay, Entry, Season, Status},
+    state::{pay, Entry, Season},
 };
 
 #[derive(Accounts)]
@@ -26,11 +26,7 @@ pub struct Refund<'info> {
 pub fn handle_refund(ctx: Context<Refund>) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;
     let season = &mut ctx.accounts.season;
-    let missed = season.status == Status::Open && now >= season.settle_deadline()?;
-    require!(
-        season.status == Status::Refunding || missed,
-        LeagueError::NotRefundable
-    );
+    require!(season.refunds(now)?, LeagueError::NotRefundable);
     let fee = season.entry_fee;
     pay(
         &season.to_account_info(),

@@ -3,26 +3,40 @@
 import { createSolanaRpc } from '@solana/kit';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
-import { accountBytes, decodeSeason, entryAddress, SETTLE_WINDOW_SECONDS } from '@notchx/programs';
+import {
+  accountBytes,
+  decodeSeason,
+  entryAddress,
+  lockAt,
+  SETTLE_WINDOW_SECONDS,
+} from '@notchx/programs';
 import type { Season } from '@notchx/programs';
 
 import type { Address } from '@solana/kit';
 
 /** Where a season stands for a player. */
-export type Phase = 'open' | 'scoring' | 'settled' | 'refunding';
+export type Phase = 'open' | 'locked' | 'scoring' | 'settled' | 'refunding';
 
 /**
- * `status` is the season's state on Solana. An open season past its end is being scored, and
- * past the settlement window it refunds, though nobody has closed it on Solana.
+ * `status` is the season's state on Solana. An open season takes entries and bets until its
+ * halfway point, then runs locked; past its end it is being scored, and past the settlement
+ * window it refunds, though nobody has closed it on Solana.
  */
-export function seasonPhase(status: Season['status'], endsAt: number, now: number | null): Phase {
+export function seasonPhase(
+  status: Season['status'],
+  times: Pick<Season, 'startsAt' | 'endsAt'>,
+  now: number | null,
+): Phase {
   if (status !== 'open') {
     return status;
   }
-  if (now === null || now < endsAt) {
+  if (now === null || now < lockAt(times)) {
     return 'open';
   }
-  return now >= endsAt + SETTLE_WINDOW_SECONDS ? 'refunding' : 'scoring';
+  if (now < times.endsAt) {
+    return 'locked';
+  }
+  return now >= times.endsAt + SETTLE_WINDOW_SECONDS ? 'refunding' : 'scoring';
 }
 
 export function timeLeft(seconds: number): string {
@@ -78,8 +92,16 @@ async function readSeason(
   }
 }
 
-/** The season live from Solana, and whether `player` has an entry; `refresh` reads again. */
-export function useSeason(rpcUrl: string, season: Address, player: Address | undefined) {
+/**
+ * The season live from Solana, and whether `player` has an entry, read again on every `tick`;
+ * `refresh` reads at once.
+ */
+export function useSeason(
+  rpcUrl: string,
+  season: Address,
+  player: Address | undefined,
+  tick: number | null,
+) {
   const [state, setState] = useState<LiveSeason>({});
   const [reads, setReads] = useState(0);
   useEffect(() => {
@@ -92,7 +114,7 @@ export function useSeason(rpcUrl: string, season: Address, player: Address | und
     return () => {
       isCurrent = false;
     };
-  }, [rpcUrl, season, player, reads]);
+  }, [rpcUrl, season, player, reads, tick]);
   return {
     ...state,
     refresh: () => {

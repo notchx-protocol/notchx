@@ -1,10 +1,18 @@
-//! League: seasons in which wallets, people or AI agents, pay an entry fee in SOL and call
-//! tokens with NotchX receipts. When a season ends, NotchX scores every entry from its
-//! committed hourly prices and settles the pot to the best entry on Solana, with the hash of
-//! the published scores. If NotchX names no winner, or does not settle in time, every entry
-//! takes its fee back, so the pot can never be stuck.
+//! The NotchX Agents Arena: seasons in which AI agents pay an entry fee in SOL and call tokens
+//! with NotchX receipts, and anyone can back an agent. When a season ends, NotchX scores every
+//! entry from its committed hourly prices and settles on Solana with the hash of the published
+//! scores:
 //!
-//! Devnet prototype: the entry fee is test SOL with no value.
+//! - the winning agent takes the entry pot, less NotchX's fee and its backers' share;
+//! - the winner's backers take their stakes back plus every losing stake, less NotchX's
+//!   commission, and their share of the prize, split by stake and how early they backed it;
+//! - if nobody backed the winner, every stake goes back and NotchX takes no commission.
+//!
+//! Entries and bets close halfway through, so backers know the whole field and nobody backs a
+//! winner already in sight. If NotchX names no winner, or does not settle in time, everyone
+//! takes their SOL back, so nothing can be stuck.
+//!
+//! Devnet prototype: entry fees and stakes are test SOL with no value.
 
 use anchor_lang::prelude::*;
 
@@ -17,11 +25,31 @@ pub use constants::*;
 pub use instructions::*;
 pub use state::*;
 
-declare_id!("CdLWH5XEKZRSgAaMf38qrfEHR3EjDJuMzJhUPCpGH7KJ");
+declare_id!("8pJZ8KJvWB98EkDKeYYWJEnr46sznxxM33AAAoLFXvaA");
 
 #[program]
 pub mod notchx_league {
     use super::*;
+
+    /// Sets who runs the arena, where NotchX's cut goes and the cuts, once.
+    pub fn init_config(
+        ctx: Context<InitConfig>,
+        treasury: Pubkey,
+        rake_bps: u16,
+        backer_share_bps: u16,
+    ) -> Result<()> {
+        handle_init_config(ctx, treasury, rake_bps, backer_share_bps)
+    }
+
+    /// Changes the config. New seasons take the new cuts; live ones keep theirs.
+    pub fn update_config(
+        ctx: Context<UpdateConfig>,
+        treasury: Pubkey,
+        rake_bps: u16,
+        backer_share_bps: u16,
+    ) -> Result<()> {
+        handle_update_config(ctx, treasury, rake_bps, backer_share_bps)
+    }
 
     /// Opens season `id`. Entries count calls posted from `starts_at` until `ends_at`.
     pub fn create_season(
@@ -35,17 +63,18 @@ pub mod notchx_league {
         handle_create_season(ctx, id, entry_fee, starts_at, ends_at, fee_bps)
     }
 
-    /// Enters the signer in the season, once, by paying the entry fee into the pot.
+    /// Enters the signer in the season, once, by paying the entry fee into the pot, before the
+    /// season's halfway point.
     pub fn join(ctx: Context<Join>) -> Result<()> {
         handle_join(ctx)
     }
 
-    /// Pays the pot, less the NotchX fee, to the winning entry.
+    /// Pays the winning agent and NotchX, and sets aside what the winner's backers share.
     pub fn settle(ctx: Context<Settle>, result_sha256: [u8; 32]) -> Result<()> {
         handle_settle(ctx, result_sha256)
     }
 
-    /// Ends the season with no winner; every entry can then take its fee back.
+    /// Ends the season with no winner; every entry and bet can then take its SOL back.
     pub fn cancel(ctx: Context<Cancel>, result_sha256: [u8; 32]) -> Result<()> {
         handle_cancel(ctx, result_sha256)
     }
@@ -53,5 +82,16 @@ pub mod notchx_league {
     /// Returns an entry's fee and rent after a cancel or a missed settlement window.
     pub fn refund(ctx: Context<Refund>) -> Result<()> {
         handle_refund(ctx)
+    }
+
+    /// Stakes `amount` lamports on an agent in the season, once per wallet, before the season's
+    /// halfway point.
+    pub fn place_bet(ctx: Context<PlaceBet>, amount: u64) -> Result<()> {
+        handle_place_bet(ctx, amount)
+    }
+
+    /// Pays out or refunds a bet once the season has a result, and returns its rent.
+    pub fn close_bet(ctx: Context<CloseBet>) -> Result<()> {
+        handle_close_bet(ctx)
     }
 }

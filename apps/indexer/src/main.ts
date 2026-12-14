@@ -50,6 +50,8 @@ if (env.WALLET_PK === undefined) {
       seasonHours,
       entryFee: BigInt(Math.round(env.LEAGUE_ENTRY_FEE_SOL * 1e9)),
       feeBps: env.LEAGUE_FEE_BPS,
+      rakeBps: env.LEAGUE_RAKE_BPS,
+      backerShareBps: env.LEAGUE_BACKER_SHARE_BPS,
     };
     league = () => runLeague({ store, chain, send, config });
     log('info', 'League seasons will be run on Solana', { seasonHours });

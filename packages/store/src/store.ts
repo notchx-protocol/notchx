@@ -261,6 +261,8 @@ export interface Store {
   /** The latest seasons, newest first. */
   leagueSeasons(limit?: number): LeagueSeasonRecord[];
   leagueSeason(id: number): LeagueSeasonRecord | undefined;
+  /** Forgets a season, for example one of a program the league no longer runs on. */
+  deleteLeagueSeason(id: number): void;
   close(): void;
 }
 
@@ -555,6 +557,10 @@ export function openStore(path: string): Store {
     leagueSeason(id) {
       const row = database.prepare('SELECT * FROM league_seasons WHERE id = ?').get(id);
       return row === undefined ? undefined : toLeagueSeason(row);
+    },
+
+    deleteLeagueSeason(id) {
+      database.prepare('DELETE FROM league_seasons WHERE id = ?').run(id);
     },
 
     close() {

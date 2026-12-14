@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { address } from '@solana/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { seasonAddress } from '@notchx/programs';
 import type { Entry, Receipt, Season } from '@notchx/programs';
 import { openStore } from '@notchx/store';
 import type { PriceObservation, Store } from '@notchx/store';
@@ -15,12 +16,20 @@ import type { Instruction } from '@solana/kit';
 const START = 1_800_000_000;
 const END = START + 24 * 3600;
 const HOUR = 3600;
-const SEASON = address('ACUG6gCp4ZEiroBihrUzXXpbP7fj1V8FNtTNxFwq6sxG');
+/** Season 1's real address: the league forgets seasons stored under any other. */
+const SEASON = await seasonAddress(1);
 const ALICE = address('2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM');
 const BOB = address('CF7U6aEtS5oLAmEkLqjr2HsCkQn5hpjV97Du7EYstVXi');
-const CONFIG = { seasonHours: 24, entryFee: 50_000_000n, feeBps: 1000 };
+const CONFIG = {
+  seasonHours: 24,
+  entryFee: 50_000_000n,
+  feeBps: 1000,
+  rakeBps: 500,
+  backerShareBps: 2000,
+};
 
 // Discriminators from the league IDL.
+const INIT_CONFIG = [23, 235, 115, 232, 168, 96, 1, 231];
 const CREATE_SEASON = [38, 108, 29, 127, 60, 126, 101, 3];
 const SETTLE = [175, 42, 185, 87, 144, 131, 102, 212];
 const CANCEL = [232, 219, 223, 41, 219, 236, 220, 190];
@@ -35,8 +44,15 @@ function season(overrides: Partial<Season> = {}): Season {
     startsAt: START,
     endsAt: END,
     feeBps: CONFIG.feeBps,
+    rakeBps: CONFIG.rakeBps,
+    backerShareBps: CONFIG.backerShareBps,
     entrants: 2,
     pot: 2n * CONFIG.entryFee,
+    staked: 0n,
+    bets: 0,
+    escrow: 0n,
+    pool: 0n,
+    winnerWeight: 0n,
     status: 'open',
     winner: undefined,
     resultSha256: undefined,
@@ -69,6 +85,9 @@ const ENTRIES: Entry[] = [ALICE, BOB].map((player) => ({
   season: SEASON,
   player,
   joinedAt: START,
+  staked: 0n,
+  weight: 0n,
+  backers: 0,
 }));
 
 const PRICES: PriceObservation[] = ['m1', 'm2', 'm3'].flatMap((mint) =>
@@ -80,8 +99,9 @@ const PRICES: PriceObservation[] = ['m1', 'm2', 'm3'].flatMap((mint) =>
   })),
 );
 
-function chain(seasons: Season[], receipts = RECEIPTS): LeagueChain {
+function chain(seasons: Season[], receipts = RECEIPTS, hasConfig = true): LeagueChain {
   return {
+    hasConfig: () => Promise.resolve(hasConfig),
     seasons: () => Promise.resolve(seasons),
     entries: () => Promise.resolve(ENTRIES),
     receipts: () => Promise.resolve(receipts),
@@ -101,10 +121,10 @@ describe('runLeague', () => {
     send = vi.fn(() => Promise.resolve('signature'));
   });
 
-  const run = (seasons: Season[], now: number, receipts?: Receipt[]) =>
+  const run = (seasons: Season[], now: number, receipts?: Receipt[], hasConfig?: boolean) =>
     runLeague({
       store,
-      chain: chain(seasons, receipts),
+      chain: chain(seasons, receipts, hasConfig),
       send,
       config: CONFIG,
       now: () => new Date(now * 1000),
@@ -138,7 +158,7 @@ describe('runLeague', () => {
 
     const settle = send.mock.calls[0]?.[0][0];
     expect(discriminator(settle)).toStrictEqual(SETTLE);
-    expect(settle?.accounts?.[3]?.address).toBe(ALICE);
+    expect(settle?.accounts?.[5]?.address).toBe(ALICE);
     const stored = store.leagueSeason(1);
     expect(stored).toMatchObject({ status: 'settled', winner: ALICE, final: true, pot: '0' });
     expect([...(settle?.data?.subarray(8) ?? [])]).toStrictEqual([
@@ -176,5 +196,44 @@ describe('runLeague', () => {
       send.mock.calls.flatMap((call) => call[0].map((instruction) => discriminator(instruction))),
     ).not.toContainEqual(SETTLE);
     expect(store.leagueSeason(1)?.result).toBe(settled?.result);
+  });
+
+  it('creates the arena config before its first season', async () => {
+    await expect(run([], START, RECEIPTS, false)).resolves.toMatchObject({ opened: 1 });
+    const sent = send.mock.calls.map((call) => discriminator(call[0][0]));
+    expect(sent).toStrictEqual([INIT_CONFIG, CREATE_SEASON]);
+    const data = send.mock.calls[0]?.[0][0]?.data ?? new Uint8Array();
+    const view = new DataView(data.buffer, data.byteOffset);
+    expect([view.getUint16(40, true), view.getUint16(42, true)]).toStrictEqual([500, 2000]);
+  });
+
+  it('opens no season while the config cannot be created', async () => {
+    send.mockRejectedValueOnce(new Error('RPC down'));
+    await expect(run([], START, RECEIPTS, false)).resolves.toMatchObject({ opened: null });
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('forgets seasons stored under another program', async () => {
+    await run([season()], START + HOUR);
+    store.saveLeagueSeason({
+      id: 2,
+      address: 'a season of the old program',
+      status: 'open',
+      entryFee: '1',
+      startsAt: START,
+      endsAt: END,
+      feeBps: 0,
+      entrants: 0,
+      pot: '0',
+      winner: null,
+      result: '{}',
+      resultSha256: '',
+      final: false,
+      signature: null,
+      scoredAt: iso(START),
+    });
+    await run([season()], START + 2 * HOUR);
+    expect(store.leagueSeason(2)).toBeUndefined();
+    expect(store.leagueSeason(1)).toBeDefined();
   });
 });

@@ -11,7 +11,7 @@ import type { Address } from '@solana/kit';
 
 const NOW = new Date('2026-12-14T12:00:00Z');
 const NOW_SECONDS = NOW.getTime() / 1000;
-const SEASON = 'CdLWH5XEKZRSgAaMf38qrfEHR3EjDJuMzJhUPCpGH7KJ' as Address;
+const SEASON = '8pJZ8KJvWB98EkDKeYYWJEnr46sznxxM33AAAoLFXvaA' as Address;
 const PLAYER = '7ThWmmKvpFHn7RPwYuYdPYy5SmuCoEHjWDae8ug2EE8x' as Address;
 const [UP, STEADY, FAILS, LATE, RISKY] = [
   'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
@@ -41,8 +41,15 @@ const season = (overrides: Partial<Season> = {}): Season => ({
   startsAt: NOW_SECONDS - 3600,
   endsAt: NOW_SECONDS + 10 * 3600,
   feeBps: 1000,
+  rakeBps: 500,
+  backerShareBps: 2000,
   entrants: 2,
   pot: 100_000_000n,
+  staked: 0n,
+  bets: 0,
+  escrow: 0n,
+  pool: 0n,
+  winnerWeight: 0n,
   status: 'open',
   winner: undefined,
   resultSha256: undefined,
@@ -91,7 +98,15 @@ function setup(world: World = {}) {
         data:
           world.joinedAt === undefined
             ? undefined
-            : { address: PLAYER, season: SEASON, player: PLAYER, joinedAt: world.joinedAt },
+            : {
+                address: PLAYER,
+                season: SEASON,
+                player: PLAYER,
+                joinedAt: world.joinedAt,
+                staked: 0n,
+                weight: 0n,
+                backers: 0,
+              },
         cite: trace.cite('solana', 'entry'),
       }),
     receipts: () =>
@@ -172,6 +187,11 @@ describe('tick', () => {
     ['stale ratings', { asOf: '2026-12-14T09:00:00Z' }, /stale data/],
     ['a season about to end', { season: season({ endsAt: NOW_SECONDS + 3600 }) }, /two hours/],
     ['a settled season', { season: season({ status: 'settled' }) }, /not open/],
+    [
+      'entries closed at halftime',
+      { season: season({ startsAt: NOW_SECONDS - 20 * 3600 }) },
+      /halfway point/,
+    ],
     ['an empty wallet', { balance: 10_000n }, /faucet/],
     ['an API outage', { failApi: true }, /answered 503/],
   ])('stops without sending anything on %s', async (_label, world: World, reason) => {

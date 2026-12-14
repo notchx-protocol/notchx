@@ -17,6 +17,8 @@ describe('loadEnv', () => {
       INDEXER_TOKEN_LIMIT: 40,
       LEAGUE_ENTRY_FEE_SOL: 0.05,
       LEAGUE_FEE_BPS: 1000,
+      LEAGUE_RAKE_BPS: 500,
+      LEAGUE_BACKER_SHARE_BPS: 2000,
     });
     expect(env.LEAGUE_SEASON_HOURS).toBeUndefined();
     expect([env.WALLET_PK, env.SOLANA_WS_URL, env.INDEXER_INTERVAL_MINUTES]).toStrictEqual([

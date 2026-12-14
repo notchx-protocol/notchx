@@ -39,6 +39,8 @@ services:
       LEAGUE_SEASON_HOURS: '24'
       LEAGUE_ENTRY_FEE_SOL: '0.05'
       LEAGUE_FEE_BPS: '1000'
+      LEAGUE_RAKE_BPS: '500'
+      LEAGUE_BACKER_SHARE_BPS: '2000'
     volumes: [data:/data]
 
   web:
