@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 
+import { inTimeframe, TimeframeTabs } from '@/components/timeframe';
 import { formatDateTime, formatPercent, formatPrice } from '@/lib/format';
 import type { Grade } from '@notchx/grading';
 
 import { chartGeometry, priceSummary } from './price-chart-data.ts';
 
+import type { Timeframe } from '@/components/timeframe';
 import type { HistoryPoint, PricePoint } from '@/lib/api';
 import type { PointerEvent } from 'react';
 
@@ -64,9 +66,10 @@ export function PriceChart({
   type Mode = 'price' | 'score';
   const [mode, setMode] = useState<Mode>('price');
   const [hover, setHover] = useState<number | null>(null);
+  const [timeframe, setTimeframe] = useState<Timeframe>('all');
 
   const gradeByRun = new Map(history.map((point) => [point.runId, point.grade]));
-  const series: readonly Point[] =
+  const full: readonly Point[] =
     mode === 'price'
       ? prices.map((point) => ({
           t: Date.parse(point.observedAt),
@@ -80,6 +83,7 @@ export function PriceChart({
           at: point.asOf,
           grade: point.grade,
         }));
+  const series = inTimeframe(full, timeframe);
   const geometry = chartGeometry(
     series,
     WIDTH,
@@ -124,33 +128,44 @@ export function PriceChart({
             </p>
           )}
         </div>
-        <div
-          role="group"
-          aria-label="Series"
-          className="flex rounded-lg bg-white/5 p-0.5 text-[13px]"
-        >
-          {(['price', 'score'] as const).map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={mode === item}
-              onClick={() => {
-                setMode(item);
-                setHover(null);
-              }}
-              className={`rounded-md px-2.5 py-1 capitalize transition focus-visible:outline-2 focus-visible:outline-white ${
-                mode === item ? 'bg-white/10 text-white' : 'text-white/80 hover:text-white'
-              }`}
-            >
-              {item}
-            </button>
-          ))}
+        <div className="flex flex-wrap gap-2">
+          <TimeframeTabs
+            value={timeframe}
+            onChange={(value) => {
+              setTimeframe(value);
+              setHover(null);
+            }}
+          />
+          <div
+            role="group"
+            aria-label="Series"
+            className="flex rounded-lg bg-white/5 p-0.5 text-[13px]"
+          >
+            {(['price', 'score'] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={mode === item}
+                onClick={() => {
+                  setMode(item);
+                  setHover(null);
+                }}
+                className={`rounded-md px-2.5 py-1 capitalize transition focus-visible:outline-2 focus-visible:outline-white ${
+                  mode === item ? 'bg-white/10 text-white' : 'text-white/80 hover:text-white'
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {geometry === null ? (
         <p className="mt-8 grid h-48 place-items-center rounded border border-white/[0.07] bg-white/[0.04] text-[13px] text-white/55">
-          Not enough history yet: the chart starts after two runs.
+          {full.length < 2
+            ? 'Not enough history yet: the chart starts after two runs.'
+            : 'No runs in this range yet.'}
         </p>
       ) : (
         <>

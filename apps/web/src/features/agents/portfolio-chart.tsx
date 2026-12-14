@@ -3,10 +3,12 @@
 import { useState } from 'react';
 
 import { PercentChange } from '@/components/percent-change';
+import { inTimeframe, TimeframeTabs } from '@/components/timeframe';
 import { portfolioDomain, trendColor } from '@/features/agents/portfolio';
 import { chartGeometry, niceTicks } from '@/features/token/price-chart-data';
 import { formatDateTime, formatPercent } from '@/lib/format';
 
+import type { Timeframe } from '@/components/timeframe';
 import type { SeriesPoint } from '@/features/token/price-chart-data';
 import type { PointerEvent } from 'react';
 
@@ -27,7 +29,7 @@ const percent = (value: number, total: number) => `${String((value / total) * 10
  * line on one percent axis that always shows zero, green while in profit and red while not.
  */
 export function PortfolioChart({
-  series,
+  series: all,
   pending,
 }: {
   readonly series: readonly SeriesPoint[];
@@ -35,6 +37,8 @@ export function PortfolioChart({
   readonly pending: number;
 }) {
   const [hover, setHover] = useState<number | null>(null);
+  const [timeframe, setTimeframe] = useState<Timeframe>('all');
+  const series = inTimeframe(all, timeframe);
   const values = series.map((point) => point.value);
   const ticks = niceTicks(...portfolioDomain(values));
   const geometry = chartGeometry(series, WIDTH, HEIGHT, [ticks[0] ?? 0, ticks.at(-1) ?? 1]);
@@ -59,21 +63,35 @@ export function PortfolioChart({
 
   return (
     <figure>
-      <p className="text-[13px] text-white/65">Portfolio</p>
-      <p className="display mt-1 text-[2.375rem] leading-[2.75rem] font-normal">
-        {last === undefined ? (
-          <span className="text-white/50">—</span>
-        ) : (
-          <PercentChange value={last.value} />
-        )}
-      </p>
-      <p className="mt-1 text-[13px] text-white/65">
-        An equal stake in every call, marked at each hourly run
-        {pending > 0 && ` · ${String(pending)} ${pending === 1 ? 'call' : 'calls'} priced next run`}
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-[13px] text-white/65">Portfolio</p>
+          <p className="display mt-1 text-[2.375rem] leading-[2.75rem] font-normal">
+            {last === undefined ? (
+              <span className="text-white/50">—</span>
+            ) : (
+              <PercentChange value={last.value} />
+            )}
+          </p>
+          <p className="mt-1 text-[13px] text-white/65">
+            An equal stake in every call, marked at each hourly run
+            {pending > 0 &&
+              ` · ${String(pending)} ${pending === 1 ? 'call' : 'calls'} priced next run`}
+          </p>
+        </div>
+        <TimeframeTabs
+          value={timeframe}
+          onChange={(value) => {
+            setTimeframe(value);
+            setHover(null);
+          }}
+        />
+      </div>
       {geometry === null ? (
         <p className="mt-6 grid h-48 place-items-center rounded border border-white/[0.07] bg-white/[0.04] text-[13px] text-white/55">
-          The chart starts once a call is priced again after its entry.
+          {all.length < 2
+            ? 'The chart starts once a call is priced again after its entry.'
+            : 'No runs in this range yet.'}
         </p>
       ) : (
         <>
