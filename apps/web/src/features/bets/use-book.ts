@@ -14,6 +14,8 @@ export interface Book {
   readonly entries: readonly Entry[];
   /** Undefined without a wallet or a bet. */
   readonly bet: Bet | undefined;
+  /** The wallet's lamports; undefined without a wallet. */
+  readonly balance: bigint | undefined;
 }
 
 async function readBet(rpcUrl: string, season: Address, bettor: Address) {
@@ -22,6 +24,11 @@ async function readBet(rpcUrl: string, season: Address, bettor: Address) {
     .getAccountInfo(account, { encoding: 'base64' })
     .send();
   return value === null ? undefined : decodeBet(account, accountBytes(value.data[0]));
+}
+
+async function readBalance(rpcUrl: string, owner: Address): Promise<bigint> {
+  const { value } = await createSolanaRpc(rpcUrl).getBalance(owner).send();
+  return value;
 }
 
 interface BookResponse {
@@ -39,9 +46,10 @@ async function readBook(
   bettor: Address | undefined,
 ): Promise<Book | undefined> {
   try {
-    const [response, bet] = await Promise.all([
+    const [response, bet, balance] = await Promise.all([
       fetch(bookUrl),
       bettor === undefined ? undefined : readBet(rpcUrl, season, bettor),
+      bettor === undefined ? undefined : readBalance(rpcUrl, bettor),
     ]);
     if (!response.ok) {
       return undefined;
@@ -52,7 +60,7 @@ async function readBook(
       staked: BigInt(entry.staked),
       weight: BigInt(entry.weight),
     }));
-    return { entries, bet };
+    return { entries, bet, balance };
   } catch {
     return undefined;
   }
