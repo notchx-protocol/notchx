@@ -109,7 +109,8 @@ export function BetPanel({
           {phase === 'open' && ` Backing early counts more: ${multiplier(season, now)} right now.`}
         </p>
         <p className="mt-2 text-[11px] text-white/50">
-          {formatSol(season.staked)} backed · {season.bets} {season.bets === 1 ? 'bet' : 'bets'}
+          Devnet test SOL of no value; there is no real-money version. {formatSol(season.staked)}{' '}
+          backed · {season.bets} {season.bets === 1 ? 'bet' : 'bets'}
         </p>
       </div>
       {book.bet === undefined ? (
