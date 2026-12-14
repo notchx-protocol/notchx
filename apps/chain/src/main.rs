@@ -7,17 +7,19 @@
 //! forgotten, so a close shows within one snapshot.
 
 mod config;
-mod pipelines;
+mod index;
 mod shutdown;
-mod store;
-mod writer;
+mod sync;
 
 use std::sync::Arc;
 
 use carbon_core::error::{CarbonResult, Error};
 use tokio_util::sync::CancellationToken;
 
-use crate::{config::Config, store::Store, writer::Writer};
+use crate::{
+    config::Config,
+    index::{Store, Writer},
+};
 
 #[tokio::main]
 async fn main() -> CarbonResult<()> {
@@ -26,13 +28,13 @@ async fn main() -> CarbonResult<()> {
     let store = Store::open(&config.database_path)
         .map_err(|error| Error::Custom(format!("Could not open the database: {error}")))?;
     let writer = Writer::new(Arc::new(store));
-    let [league, receipts] = pipelines::programs();
+    let [league, receipts] = sync::programs();
     log::info!("Indexing {league} and {receipts} from {}", config.rpc_url);
 
     let stop = CancellationToken::new();
     let result = tokio::try_join!(
-        pipelines::live(&config, writer.clone(), stop.clone()),
-        pipelines::snapshots(&config, writer, stop.clone()),
+        sync::live(&config, writer.clone(), stop.clone()),
+        sync::snapshots(&config, writer, stop.clone()),
         shutdown::on_terminate(stop.clone()),
     );
     // The stream gives up after repeated failures: stop everything and let the supervisor
