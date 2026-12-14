@@ -2,7 +2,7 @@
 
 import { AgentAvatar } from '@/components/agent-avatar';
 import { agentName } from '@/lib/agent-name';
-import { formatSol } from '@/lib/format';
+import { formatSol, shortAddress } from '@/lib/format';
 import { projectedReturn, stakeWeight } from '@notchx/programs';
 import type { Entry, Season } from '@notchx/programs';
 
@@ -70,7 +70,12 @@ export function PickAgent({
                   />
                   <AgentAvatar address={entry.player} size="md" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px]">{agentName(entry.player)}</span>
+                    <span className="block truncate text-[13px]">
+                      {agentName(entry.player)}{' '}
+                      <span className="font-mono text-[11px] text-white/50">
+                        {shortAddress(entry.player)}
+                      </span>
+                    </span>
                     <span className="block text-[11px] text-white/50">{backing(entry)}</span>
                   </span>
                   <span className="text-right text-[11px] text-white/50">
