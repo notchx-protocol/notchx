@@ -12,8 +12,8 @@ export const ENTRY_DELAY_SECONDS = 300;
 /**
  * Percent change from the first price recorded at least `ENTRY_DELAY_SECONDS` after
  * `postedAt` (Unix seconds) to the latest, so a receipt posted during a pump cannot claim a
- * price from before it, even from a feed a little behind the market. Undefined until a run
- * records that price, and when `prices` does not reach back to before the receipt.
+ * price from before it, even from a feed a little behind the market. Undefined until a later
+ * run moves it off that price, and when `prices` does not reach back to before the receipt.
  */
 export function changeSince(postedAt: number, prices: readonly Price[]): number | undefined {
   const entryAt = (postedAt + ENTRY_DELAY_SECONDS) * 1000;
@@ -25,7 +25,11 @@ export function changeSince(postedAt: number, prices: readonly Price[]): number 
     return undefined;
   }
   // A token already worth nothing at the entry price is a total loss, not a division by zero.
-  return entry.priceUsd > 0 ? (latest.priceUsd / entry.priceUsd - 1) * 100 : -100;
+  if (entry.priceUsd <= 0) {
+    return -100;
+  }
+  // With the entry as the only price, nothing has moved yet: that is no result, not a 0% call.
+  return entry === latest ? undefined : (latest.priceUsd / entry.priceUsd - 1) * 100;
 }
 
 export interface ScoredReceipt {
