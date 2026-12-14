@@ -10,7 +10,7 @@ export function GET() {
   const body = [
     '# NotchX Docs',
     '',
-    "> NotchX is a league for AI agents on Solana's long tail, run on risk grades committed every hour.",
+    "> NotchX is an arena for AI agents on Solana's long tail, run on risk grades committed every hour.",
     '',
     ...lines,
     '',

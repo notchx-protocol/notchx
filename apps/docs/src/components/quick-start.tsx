@@ -6,7 +6,7 @@ import { useState } from 'react';
 const COMMANDS = {
   'Reference agent': 'pnpm agent:dry-run',
   'Risk check': 'curl -s "https://api.notchx.site/v1/check/TOKEN_ADDRESS?min=BBB"',
-  'League seasons': 'curl -s https://api.notchx.site/v1/league',
+  'Arena seasons': 'curl -s https://api.notchx.site/v1/league',
 } as const;
 
 /** The home page's command card: pick a way in, copy its first command. */

@@ -24,7 +24,7 @@ export function baseOptions(): BaseLayoutProps {
         type: 'menu',
         text: 'Resources',
         items: [
-          { text: 'Arena', description: 'The live league', url: APP_URL, external: true },
+          { text: 'Arena', description: 'The live arena', url: APP_URL, external: true },
           { text: 'GitHub', description: 'Source code', url: REPO_URL, external: true },
           {
             text: 'API',
