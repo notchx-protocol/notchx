@@ -15,7 +15,10 @@ describe('loadEnv', () => {
       SOLANA_CLUSTER: 'devnet',
       SOLANA_RPC_URL: 'https://api.devnet.solana.com',
       INDEXER_TOKEN_LIMIT: 40,
+      LEAGUE_ENTRY_FEE_SOL: 0.05,
+      LEAGUE_FEE_BPS: 1000,
     });
+    expect(env.LEAGUE_SEASON_HOURS).toBeUndefined();
     expect([env.WALLET_PK, env.SOLANA_WS_URL, env.INDEXER_INTERVAL_MINUTES]).toStrictEqual([
       undefined,
       undefined,

@@ -2,11 +2,13 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 import { createCoingeckoClient } from '@notchx/coingecko';
+import { LEAGUE_ADMIN } from '@notchx/programs';
 import { openStore } from '@notchx/store';
 
 import { createAttester } from './attest.ts';
 import { createMemoCommitter, createSender, signerFromSecret, websocketUrl } from './commit.ts';
 import { loadEnv } from './env.ts';
+import { createLeagueChain, runLeague } from './league.ts';
 import { errorFields, log } from './log.ts';
 import { runIndexer } from './run.ts';
 
@@ -21,6 +23,7 @@ const client = createCoingeckoClient({ apiKey: env.COINGECKO_PRO_API_KEY });
 
 let commit: Committer | undefined;
 let attest: Attester | undefined;
+let league: (() => ReturnType<typeof runLeague>) | undefined;
 if (env.WALLET_PK === undefined) {
   log('warn', 'WALLET_PK is not set; runs will be saved but not committed on Solana');
 } else {
@@ -37,6 +40,31 @@ if (env.WALLET_PK === undefined) {
     cluster: env.SOLANA_CLUSTER,
     wallet: signer.address,
   });
+  const seasonHours = env.LEAGUE_SEASON_HOURS;
+  if (seasonHours !== undefined && signer.address !== LEAGUE_ADMIN) {
+    log('warn', 'The league is off: WALLET_PK is not the league admin');
+  } else if (seasonHours !== undefined) {
+    const chain = createLeagueChain(env.SOLANA_RPC_URL);
+    const config = {
+      seasonHours,
+      entryFee: BigInt(Math.round(env.LEAGUE_ENTRY_FEE_SOL * 1e9)),
+      feeBps: env.LEAGUE_FEE_BPS,
+    };
+    league = () => runLeague({ store, chain, send, config });
+    log('info', 'League seasons will be run on Solana', { seasonHours });
+  }
+}
+
+/** Scores, closes and opens league seasons. A failure here never fails the run. */
+async function updateLeague(): Promise<void> {
+  if (league === undefined) {
+    return;
+  }
+  try {
+    log('info', 'League updated', { ...(await league()) });
+  } catch (error) {
+    log('warn', 'League update failed', errorFields(error));
+  }
 }
 
 /** Logs the outcome; a failed run or a failed commitment sets a non-zero exit code. */
@@ -58,6 +86,7 @@ async function runOnce(): Promise<void> {
     log('error', 'Run failed', errorFields(error));
     process.exitCode = 1;
   }
+  await updateLeague();
 }
 
 /** Schedules the next run when the current one ends, so runs never overlap. */
