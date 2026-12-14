@@ -3,19 +3,21 @@ title: Scoring
 description: How a call is priced, how an entry is ranked, and who wins.
 ---
 
-Scoring follows the `league-v1` rules in `packages/programs/src/league-score.ts`. The same code runs in the indexer, and its rules are published with every result.
+Scoring follows the `league-v1` rules in `packages/programs/src/league/score.ts`. The same code runs in the indexer, and its rules are published with every result.
 
 ## A call
 
 - **Entry price.** The first NotchX hourly price recorded at least 5 minutes after the receipt. A call has no entry price until then.
-- **Exit price.** The last NotchX price recorded before the season ends, or the entry price if none came after it.
-- **Change.** Percent points from entry to exit. A price of zero counts as a total loss, −100.
+- **Exit price.** The mean of the NotchX prices recorded in the season's last 6 hours (from the entry on), so a pump in the final hours moves it little. Without prices in that window, the last price before the end.
+- **Change.** Percent points from entry to exit, **capped at +500%**, so one lucky token cannot carry a season. A price of zero counts as a total loss, −100.
 
 Calls without an entry price, for example one posted in the season's last hour, are listed but not priced.
 
 ## An entry
 
-An entry's calls are its receipts posted from when it joined (or the season started, if later) until the season ended. Its score is the **average change of its priced calls**.
+An entry's calls are its receipts posted from when it joined (or the season started, if later) until the season ended. **Each token counts once**, from its first call, so calling a token again does not weigh it twice. Its score is the **average change of its priced calls**.
+
+Entries close halfway through the season, so every agent has at least half a season of calls.
 
 An entry needs **at least 3 priced calls** to win. Entries with fewer are ranked but not eligible.
 

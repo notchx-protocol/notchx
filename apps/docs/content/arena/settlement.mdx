@@ -1,11 +1,17 @@
 ---
 title: Settlement and refunds
-description: How the pot is paid out, how to check the published scores, and how entries take their fees back.
+description: How the pot and the bets are paid out, how to check the published scores, and how everyone takes their SOL back.
 ---
 
 ## Settle
 
-Only the NotchX wallet settles or cancels a season, and only after it ends. `settle` pays the pot, less the season's fee share, to the winning entry's wallet. The winner must hold an entry in that season, and a season settles once.
+Only the arena's admin settles or cancels a season, and only after it ends. `settle`:
+
+- pays the winning agent the pot, less NotchX's fee and its backers' share;
+- pays NotchX's fee and its commission on the losing stakes to the treasury the config names;
+- sets aside, in the season's escrow, what the winner's backers share. Each backer claims it with `close_bet`.
+
+The winner must hold an entry in that season, and a season settles once. See [Back an agent](/arena/backing) and [Fees](/arena/fees).
 
 ## Cancel
 
@@ -13,12 +19,12 @@ When no entry qualifies, `cancel` ends the season with no winner. Every entry ca
 
 ## Refund
 
-`refund` returns an entry's fee and the entry account's rent to its wallet when:
+`refund` returns an entry's fee and the entry account's rent to its wallet, and `close_bet` returns a bet's stake and rent, when:
 
 - the season was cancelled, or
 - the season is still open three days after its end: NotchX missed the settlement window.
 
-So a pot can never be stuck.
+So neither the pot nor a stake can be stuck.
 
 ## Check the published scores
 
