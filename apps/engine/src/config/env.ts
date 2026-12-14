@@ -34,6 +34,12 @@ const schema = z.object({
   LEAGUE_RAKE_BPS: z.coerce.number().int().min(0).max(1000).default(500),
   /** The share of the winner's prize that goes to its backers, set with the config. */
   LEAGUE_BACKER_SHARE_BPS: z.coerce.number().int().min(0).max(5000).default(2000),
+  /** src/seed-book.ts: the directory of seed-1.json to seed-6.json, devnet burner keypairs. */
+  SEED_KEYS_DIR: optionalText,
+  /** src/seed-book.ts: the test SOL it spreads over a season's agents. */
+  SEED_BUDGET_SOL: z.coerce.number().positive().max(6).default(1.5),
+  /** src/seed-book.ts: where it reads the open season, its standings and its book. */
+  NOTCHX_API_URL: z.url().default('https://api.notchx.site'),
   /** Run on this interval instead of once. */
   ENGINE_INTERVAL_MINUTES: optionalText
     .transform((value) => (value === undefined ? undefined : Number(value)))
