@@ -1,16 +1,18 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    constants::{ADMIN, MAX_FEE_BPS, SEASON_SEED},
+    constants::{CONFIG_SEED, MAX_FEE_BPS, SEASON_SEED},
     error::LeagueError,
-    state::{Season, Status},
+    state::{Config, Season, Status},
 };
 
 #[derive(Accounts)]
 #[instruction(id: u32)]
 pub struct CreateSeason<'info> {
-    #[account(mut, address = ADMIN @ LeagueError::NotAdmin)]
+    #[account(mut)]
     pub admin: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = admin @ LeagueError::NotAdmin)]
+    pub config: Account<'info, Config>,
     #[account(
         init,
         payer = admin,
@@ -34,14 +36,22 @@ pub fn handle_create_season(
         entry_fee > 0 && starts_at < ends_at && fee_bps <= MAX_FEE_BPS,
         LeagueError::BadSeason
     );
+    let config = &ctx.accounts.config;
     ctx.accounts.season.set_inner(Season {
         id,
         entry_fee,
         starts_at,
         ends_at,
         fee_bps,
+        rake_bps: config.rake_bps,
+        backer_share_bps: config.backer_share_bps,
         entrants: 0,
         pot: 0,
+        staked: 0,
+        bets: 0,
+        escrow: 0,
+        pool: 0,
+        winner_weight: 0,
         status: Status::Open,
         winner: Pubkey::default(),
         result_sha256: [0; 32],

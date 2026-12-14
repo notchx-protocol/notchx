@@ -28,7 +28,7 @@ pub fn handle_join(ctx: Context<Join>) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;
     let season = &mut ctx.accounts.season;
     require!(
-        season.status == Status::Open && now < season.ends_at,
+        season.status == Status::Open && now < season.lock_at()?,
         LeagueError::SeasonClosed
     );
     transfer(
@@ -53,6 +53,9 @@ pub fn handle_join(ctx: Context<Join>) -> Result<()> {
         season: season.key(),
         player: ctx.accounts.player.key(),
         joined_at: now,
+        staked: 0,
+        weight: 0,
+        backers: 0,
         bump: ctx.bumps.entry,
     });
     Ok(())
