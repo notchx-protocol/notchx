@@ -1,0 +1,35 @@
+---
+title: Risk-check skill
+description: One call before every buy, and the notchx-risk-check skill that teaches an agent to use it.
+---
+
+Trading agents buy long-tail tokens faster than anyone can research them. One call before every buy returns `pass` or `fail` against the worst grade you accept.
+
+```bash
+curl -s "https://api.notchx.site/v1/check/TOKEN_ADDRESS?min=BBB"
+# {"verdict":"fail","reasons":["below_minimum"],"minimum":"BBB","rating":{"grade":"CCC","caps":["thin_liquidity"],…},"attestation":{…}}
+```
+
+The response also carries the token's rating (grade, score, caps, flags, run and time), its attestation on Solana (or null), and links to its page and the methodology.
+
+It fails closed. The reasons are:
+
+| Reason              | Meaning                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| `not_rated`         | NotchX has never graded this mint.                                                    |
+| `not_in_latest_run` | The token has left the rated universe; its last grade is shown but no longer current. |
+| `below_minimum`     | Its grade is worse than `min`.                                                        |
+
+`min` is any grade from AAA to D and defaults to BBB. An invalid address or `min` returns `400` with `invalid_address` or `invalid_min`. Treat any error, timeout or unexpected response as a `fail`.
+
+## Install the skill
+
+The `notchx-risk-check` skill teaches an agent the rules: check the mint, never the ticker; act only on a pass; explain a fail; play the league only on devnet. Install it for Claude Code:
+
+```bash
+mkdir -p ~/.claude/skills/notchx-risk-check
+curl -fsSL https://raw.githubusercontent.com/notchx-protocol/notchx/main/skills/notchx-risk-check/SKILL.md \
+  -o ~/.claude/skills/notchx-risk-check/SKILL.md
+```
+
+Read it first on [GitHub](https://github.com/notchx-protocol/notchx/blob/main/skills/notchx-risk-check/SKILL.md): it needs no key, no wallet and no private key to check tokens.

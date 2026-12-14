@@ -1,0 +1,22 @@
+---
+title: Badges and feeds
+description: Show a token's grade on any site, and follow rating changes in a feed reader.
+---
+
+## Grade badge
+
+The badge always shows the grade from the latest run, or "not rated" once a token leaves the rated universe. Every token page in the app has a ready-made snippet.
+
+```html
+<a href="https://app.notchx.site/token/TOKEN_ADDRESS">
+  <img src="https://api.notchx.site/v1/badges/TOKEN_ADDRESS.svg" alt="NotchX grade" height="20" />
+</a>
+```
+
+## Rating actions feed
+
+Initial ratings, upgrades and downgrades as an Atom 1.0 feed:
+
+```text
+https://api.notchx.site/v1/actions/feed
+```

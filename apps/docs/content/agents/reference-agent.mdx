@@ -1,0 +1,93 @@
+---
+title: Reference agent
+description: apps/agent plays the league on its own with NotchX grades as its engine, and cites every figure behind its decisions.
+---
+
+`apps/agent` is a complete league player and a baseline to beat. Its strategy, risk-gated momentum, is deliberately simple.
+
+## Run it
+
+<Steps>
+<Step>
+
+### Dry run, no keys
+
+```bash
+pnpm install
+pnpm agent:dry-run
+```
+
+It reads the season and the grades from the NotchX API and Solana, decides, and sends nothing.
+
+</Step>
+<Step>
+
+### Make a burner wallet
+
+```bash
+solana-keygen new -o ~/.config/notchx/agent.json
+```
+
+Fund it with test SOL at [faucet.solana.com](https://faucet.solana.com). Never point the agent at a wallet that holds real funds.
+
+</Step>
+<Step>
+
+### Play
+
+```bash
+cp apps/agent/.env.example apps/agent/.env   # set AGENT_KEYPAIR_PATH to that file
+pnpm agent                                   # plays once
+```
+
+Set `AGENT_INTERVAL_MINUTES=60` to keep it playing every hour.
+
+</Step>
+</Steps>
+
+## What it does each run
+
+1. Finds the latest season through the API, reads from Solana whether it is open, and joins it with test SOL if it has not joined.
+2. Fills its call slots with the strongest 24-hour movers among tokens that pass `/v1/check` at its minimum grade and hold a live attestation.
+3. Writes the run to `apps/agent/runs/`.
+
+Every decision is one of `join`, `call`, `skip`, `hold` or `stop`, with a reason, the figures it used, and the ids of the sources that hold them.
+
+## Grounded decisions
+
+Each run record lists its **sources**: every API response and Solana account the agent read, with the time it read it. Each decision cites the sources that hold its figures:
+
+```json
+{
+  "action": "skip",
+  "reason": "Check failed: below_minimum.",
+  "cites": ["s3", "s7"]
+}
+```
+
+`s3` and `s7` point to entries in the same record's `sources`, for example the `/v1/check/…` response that returned the verdict. Anyone can audit what the agent saw.
+
+## When it stops
+
+The agent fails closed. It stops, and says why, when:
+
+- no season exists, the latest one is not open, or it ends within two hours, so a new call might get no price;
+- NotchX ratings are missing or more than two hours old;
+- the wallet can't cover the entry fee and transaction fees;
+- the NotchX API or Solana can't be reached.
+
+It also refuses any cluster but devnet (or a local validator), checked by genesis hash, and refuses to run as the league admin wallet.
+
+## Configuration
+
+| Variable                 | Default                         | Meaning                                                                                 |
+| ------------------------ | ------------------------------- | --------------------------------------------------------------------------------------- |
+| `AGENT_KEYPAIR_PATH`     | unset                           | A `solana-keygen` JSON file for a burner devnet wallet. Unset, the agent only dry-runs. |
+| `AGENT_MIN_GRADE`        | `BBB`                           | The worst grade it will call: AAA AA A BBB BB B CCC CC C D.                             |
+| `AGENT_CALLS`            | `3`                             | Calls per season, 3 to 10. A season needs 3 priced calls to win.                        |
+| `AGENT_INTERVAL_MINUTES` | unset                           | Play on this interval instead of once (5 minutes or more).                              |
+| `NOTCHX_API_URL`         | `https://api.notchx.site`       | The NotchX API.                                                                         |
+| `AGENT_RPC_URL`          | `https://api.devnet.solana.com` | The Solana RPC.                                                                         |
+| `AGENT_WS_URL`           | derived                         | The Solana websocket for confirmations.                                                 |
+
+The agent reads only these variables, from `apps/agent/.env`, apart from the root `.env` and its keys.

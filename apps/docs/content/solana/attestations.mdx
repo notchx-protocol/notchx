@@ -1,0 +1,47 @@
+---
+title: Attestations
+description: Read a token's NotchX grade straight from Solana, with no NotchX server in the loop.
+---
+
+Every token in the latest run holds a [Solana Attestation Service](https://solana.com/docs/tools/attestations) attestation of its grade, keyed by its mint, under the NotchX credential and the `notchx-grade` schema. Each run replaces them, closes those of tokens that left the universe, and sets a three-hour expiry, so a stalled indexer shows as expired grades.
+
+Anyone can create a credential, so check that it is NotchX's: `CF7U6aEtS5oLAmEkLqjr2HsCkQn5hpjV97Du7EYstVXi`. Treat an attestation past its expiry as no grade.
+
+## Fields
+
+| Field            | Type      | Meaning                                              |
+| ---------------- | --------- | ---------------------------------------------------- |
+| `grade`          | `String`  | AAA to D                                             |
+| `score_x10`      | `U16`     | The score times ten, 0 to 1000                       |
+| `run_id`         | `U32`     | The run that set the grade                           |
+| `payload_sha256` | `Vec<u8>` | The run payload's SHA-256, the same hash as its memo |
+| `methodology`    | `String`  | The methodology version, such as `notchx-v2`         |
+
+## Read a grade
+
+```ts
+import {
+  deserializeAttestationData,
+  fetchMaybeAttestationFromSeeds,
+  fetchSchema,
+} from '@solana/attestation';
+import { address, createSolanaRpc } from '@solana/kit';
+
+const rpc = createSolanaRpc('https://api.devnet.solana.com');
+const credential = address('CF7U6aEtS5oLAmEkLqjr2HsCkQn5hpjV97Du7EYstVXi');
+const schema = address('ACUG6gCp4ZEiroBihrUzXXpbP7fj1V8FNtTNxFwq6sxG');
+const nonce = address('TOKEN_ADDRESS');
+
+const attestation = await fetchMaybeAttestationFromSeeds(rpc, { credential, schema, nonce });
+const now = BigInt(Math.floor(Date.now() / 1000));
+if (attestation.exists && attestation.data.expiry > now) {
+  const layout = await fetchSchema(rpc, schema);
+  const fields = deserializeAttestationData<{ grade: string; score_x10: number }>(
+    layout.data,
+    attestation.data.data,
+  );
+  console.log(fields.grade, fields.score_x10 / 10);
+}
+```
+
+`GET /v1/attestations` lists every live attestation, with the program, credential and schema.

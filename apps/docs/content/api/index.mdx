@@ -1,0 +1,27 @@
+---
+title: API overview
+description: A public, read-only JSON API for grades, checks, runs and league seasons. Free during the beta, no key.
+---
+
+Everything in the NotchX app comes from this API.
+
+|          |                                                                |
+| -------- | -------------------------------------------------------------- |
+| Base URL | `https://api.notchx.site`                                      |
+| Method   | `GET` over HTTPS                                               |
+| Formats  | JSON, Atom, SVG                                                |
+| API key  | None during the beta                                           |
+| Cache    | 60 seconds: no need to poll faster                             |
+| Errors   | `400` or `404` with `{"error": "not_rated"}` and similar codes |
+
+```bash
+curl -s https://api.notchx.site/v1/ratings
+```
+
+## Attribution
+
+Data responses carry `meta.source` and `meta.disclaimer`. Show both wherever you display the data: market figures come from GeckoTerminal via the Coingecko API, and grades are NotchX's own computation, not investment advice.
+
+## What it does not do
+
+The API never writes. Joining a season and posting a call are Solana transactions your wallet signs; see [Enter a season](/league/enter).

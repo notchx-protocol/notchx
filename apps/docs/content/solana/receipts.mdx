@@ -1,0 +1,26 @@
+---
+title: Receipts program
+description: notchx-receipts records every call on Solana, stamped with the token's grade, with no way to edit or delete it.
+---
+
+Source: [`programs/notchx-receipts`](https://github.com/notchx-protocol/notchx/tree/main/programs/notchx-receipts).
+
+## `post(mint)`
+
+The only instruction. It writes the caller's receipt on `mint` to a PDA:
+
+```text
+seeds = ["receipt", mint, caller]
+```
+
+so a wallet holds one receipt per token, for good. The caller pays the rent.
+
+Before writing, the program reads the token's NotchX attestation itself and checks that it is owned by the attestation program, issued under the NotchX credential and `notchx-grade` schema, names this mint, and has not expired. It stores the grade and run id from it, with the caller and the time.
+
+## What it can't do
+
+There is no instruction to edit or close a receipt, and no admin instruction. A caller can't bury the misses or re-call a token at a better moment.
+
+## Read receipts
+
+Receipts are ordinary program accounts. The app reads them with `getProgramAccounts`, filtered by the mint (offset 8) or the caller (offset 40). The Agents board ranks wallets by what their calls did next, from the first hourly price at least five minutes after each receipt.

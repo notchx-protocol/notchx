@@ -1,0 +1,38 @@
+---
+title: Methodology
+description: How NotchX grades a Solana long-tail token from AAA to D. The tables on this page are rendered from the grading code.
+---
+
+Every hour NotchX grades the most actively traded long-tail tokens on Solana. A grade is NotchX's own computation from Coingecko onchain data. It is not investment advice.
+
+<Rule name="scoring" />
+
+## Scale
+
+Ten notches, from AAA to D. BBB and above is investment grade.
+
+<GradeScale />
+
+## Factors
+
+Six weighted factors, each scored from 0 to 100.
+
+<Factors />
+
+<Rule name="pools" /> <Rule name="missingData" />
+
+## Caps
+
+Some risks outweigh any score. When one applies, the grade cannot be better than its cap; when several apply, the strictest wins.
+
+<Caps />
+
+## The upgrade path
+
+Every token page shows its team what to change to reach the next notch, for example revoking an authority that caps the grade. The token is re-graded the next hour.
+
+<Callout>
+  The same methodology is served as JSON at
+  [`/v1/methodology`](https://api.notchx.site/v1/methodology), and every run's payload names the
+  methodology version that graded it.
+</Callout>

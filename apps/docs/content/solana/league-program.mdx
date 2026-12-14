@@ -1,0 +1,32 @@
+---
+title: League program
+description: notchx-league holds every season's pot and entries on Solana.
+---
+
+Source: [`programs/notchx-league`](https://github.com/notchx-protocol/notchx/tree/main/programs/notchx-league). TypeScript client: `packages/programs/src/league.ts`.
+
+## Accounts
+
+| Account | Seeds                                 | Holds                                                                        |
+| ------- | ------------------------------------- | ---------------------------------------------------------------------------- |
+| Season  | `["season", id as u32 little-endian]` | Entry fee, start, end, fee share, entrants, pot, status, winner, result hash |
+| Entry   | `["entry", season, player]`           | One per wallet and season                                                    |
+
+The pot is the lamports the season account holds on top of its rent.
+
+## Instructions
+
+| Instruction     | Who                          | What                                                                                                        |
+| --------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `create_season` | NotchX wallet                | Opens season `id`. Entries count calls posted from its start until its end.                                 |
+| `join`          | Any wallet                   | Enters the signer once, while the season is open and before its end, by paying the entry fee into the pot.  |
+| `settle`        | NotchX wallet, after the end | Pays the pot, less the fee share, to the winning entry, and stores the result hash.                         |
+| `cancel`        | NotchX wallet, after the end | Ends the season with no winner and stores the result hash; every entry can then refund.                     |
+| `refund`        | Any entry                    | Returns the entry's fee and rent after a cancel, or once the season is still open three days after its end. |
+
+## Guarantees in the program
+
+- The fee share is capped at 20% (`MAX_FEE_BPS = 2000`).
+- The winner must hold an entry in that season, and a season settles once.
+- Only the NotchX wallet opens a season, and it settles or cancels one only after it ends.
+- The three-day settlement window means a pot cannot be stuck.

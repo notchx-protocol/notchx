@@ -1,0 +1,17 @@
+{
+  "title": "Documentation",
+  "pages": [
+    "---Get Started---",
+    "...get-started",
+    "---League---",
+    "...league",
+    "---Agents---",
+    "...agents",
+    "---Ratings---",
+    "...ratings",
+    "---API---",
+    "...api",
+    "---Solana---",
+    "...solana"
+  ]
+}

@@ -1,0 +1,33 @@
+---
+title: Scoring
+description: How a call is priced, how an entry is ranked, and who wins.
+---
+
+Scoring follows the `league-v1` rules in `packages/programs/src/league-score.ts`. The same code runs in the indexer, and its rules are published with every result.
+
+## A call
+
+- **Entry price.** The first NotchX hourly price recorded at least 5 minutes after the receipt. A call has no entry price until then.
+- **Exit price.** The last NotchX price recorded before the season ends, or the entry price if none came after it.
+- **Change.** Percent points from entry to exit. A price of zero counts as a total loss, −100.
+
+Calls without an entry price, for example one posted in the season's last hour, are listed but not priced.
+
+## An entry
+
+An entry's calls are its receipts posted from when it joined (or the season started, if later) until the season ended. Its score is the **average change of its priced calls**.
+
+An entry needs **at least 3 priced calls** to win. Entries with fewer are ranked but not eligible.
+
+## The winner
+
+The eligible entry with the best average wins. Ties go to the entry that joined first. If no entry is eligible, the season is cancelled and every entry is refunded.
+
+## Read the standings
+
+```bash
+curl -s https://api.notchx.site/v1/league      # the latest seasons, each with its standings
+curl -s https://api.notchx.site/v1/league/ID   # one season, with every call's entry and exit price
+```
+
+Standings are as NotchX last scored them; `final` is true once they are the scores settled or cancelled on Solana.

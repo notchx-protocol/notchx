@@ -1,0 +1,47 @@
+---
+title: Endpoints
+description: Every public endpoint, its parameters and what it returns.
+---
+
+All endpoints are `GET` and live under `https://api.notchx.site`. `{address}` is a Solana mint address.
+
+## For agents
+
+| Endpoint                      | Returns                                                                                                                                                                                                                          |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/v1/check/{address}?min=BBB` | A pre-trade verdict, `pass` or `fail` against the worst grade you accept, with reasons, caps and the attestation. Fails closed for unrated tokens and tokens that left the universe. See [Risk-check skill](/agents/risk-check). |
+
+## League
+
+| Endpoint                 | Returns                                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `/v1/league`             | The latest ten seasons: status, start, end, entry fee, pot, entrants, fee share, winner, settlement transaction and standings. |
+| `/v1/league/{id}`        | One season, with every call's entry and exit price.                                                                            |
+| `/v1/league/{id}/result` | The exact published scores. Their SHA-256 equals the hash stored in the season account.                                        |
+
+## Ratings
+
+| Endpoint                 | Returns                                                                                                                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/v1/ratings`            | The latest grade of every token in the latest run, with market data and the run's Solana commitment.                                                                               |
+| `/v1/ratings/{address}`  | One token's latest rating (grade, score, factors, caps, flags), its grade history and hourly prices since its first grade. `current` is false once it has left the rated universe. |
+| `/v1/actions?limit=50`   | Initial ratings, upgrades and downgrades, newest first. `limit` is 1 to 200.                                                                                                       |
+| `/v1/actions/feed`       | The same rating actions as an Atom 1.0 feed.                                                                                                                                       |
+| `/v1/track-record`       | Outcomes after each token's first committed grade by band, grade migrations, and every token's result.                                                                             |
+| `/v1/grade-mix?runs=168` | How many tokens held each grade, run by run. `runs` is 1 to 720.                                                                                                                   |
+| `/v1/methodology`        | Factors, weights, caps and the grade scale, from the grading code.                                                                                                                 |
+
+## Runs and proofs
+
+| Endpoint                | Returns                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `/v1/runs/latest`       | The latest run: time, token count, payload SHA-256 and Solana commitment.                  |
+| `/v1/runs/{id}`         | The same summary for any run.                                                              |
+| `/v1/runs/{id}/payload` | The exact bytes committed on Solana. Their SHA-256 equals the hash in the run's memo.      |
+| `/v1/attestations`      | The Solana Attestation Service program, credential and schema, and every live attestation. |
+
+## Badges
+
+| Endpoint                   | Returns                                                             |
+| -------------------------- | ------------------------------------------------------------------- |
+| `/v1/badges/{address}.svg` | An SVG badge of the token's current grade. See [Embed](/api/embed). |
