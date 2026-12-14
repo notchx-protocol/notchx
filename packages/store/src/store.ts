@@ -284,8 +284,9 @@ export interface Store {
   getRun(id: number): RunRecord | undefined;
   latestRun(): RunRecord | undefined;
   /**
-   * Changes whenever the database does: on a commit from another connection (the engine) and
-   * on a write through this one. Reads can be reused for as long as it stays the same.
+   * Changes whenever the data does: on a commit from another connection (the engine) and on a
+   * data write through this one. Sessions and nicknames do not count, so signing in never
+   * invalidates a read. Reads can be reused for as long as it stays the same.
    */
   writeVersion(): string;
   /** Saves a season's latest scores and state. A final result is never replaced. */
@@ -338,6 +339,8 @@ export function openStore(path: string): Store {
   // Backfills databases created before price observations existed.
   observeRatedPrices.run(0);
 
+  /** Data writes through this connection; see writeVersion. */
+  let dataWrites = 0;
   const insertRun = database.prepare(
     `INSERT INTO runs (started_at, as_of, methodology, token_count, payload, payload_sha256)
      VALUES (?, ?, ?, ?, ?, ?)`,
@@ -357,6 +360,7 @@ export function openStore(path: string): Store {
 
   return {
     saveRun(run) {
+      dataWrites += 1;
       database.exec('BEGIN');
       try {
         const { lastInsertRowid } = insertRun.run(
@@ -393,6 +397,7 @@ export function openStore(path: string): Store {
     },
 
     recordCommitment(runId, { signature, cluster, committedAt }) {
+      dataWrites += 1;
       database
         .prepare(
           'UPDATE runs SET commit_signature = ?, commit_cluster = ?, committed_at = ? WHERE id = ?',
@@ -439,6 +444,7 @@ export function openStore(path: string): Store {
     },
 
     recordPrices(runId, observedAt, quotes) {
+      dataWrites += 1;
       const insert = database.prepare(
         `INSERT OR IGNORE INTO price_observations (token_address, run_id, observed_at, price_usd)
          VALUES (?, ?, ?, ?)`,
@@ -459,6 +465,7 @@ export function openStore(path: string): Store {
     },
 
     recordLogos(logos) {
+      dataWrites += 1;
       const insert = database.prepare(
         `INSERT OR IGNORE INTO token_metadata (token_address, metadata_json)
          SELECT address, ? FROM tokens WHERE address = ?`,
@@ -471,6 +478,7 @@ export function openStore(path: string): Store {
     },
 
     replaceAttestations(runId, { cluster, credential, schema, attested }) {
+      dataWrites += 1;
       const insert = database.prepare(
         `INSERT INTO attestations
          (token_address, attestation_address, run_id, signature, cluster, credential, schema_address)
@@ -571,14 +579,13 @@ export function openStore(path: string): Store {
 
     writeVersion() {
       const row = database
-        .prepare(
-          'SELECT (SELECT data_version FROM pragma_data_version) AS version, total_changes() AS own',
-        )
+        .prepare('SELECT (SELECT data_version FROM pragma_data_version) AS version')
         .get();
-      return `${String(row?.version)}:${String(row?.own)}`;
+      return `${String(row?.version)}:${String(dataWrites)}`;
     },
 
     saveLeagueSeason(season) {
+      dataWrites += 1;
       database
         .prepare(
           `INSERT INTO league_seasons (id, address, status, entry_fee, starts_at, ends_at, fee_bps,
@@ -623,6 +630,7 @@ export function openStore(path: string): Store {
     },
 
     deleteLeagueSeason(id) {
+      dataWrites += 1;
       database.prepare('DELETE FROM league_seasons WHERE id = ?').run(id);
     },
 

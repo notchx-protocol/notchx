@@ -313,7 +313,7 @@ describe('store migration', () => {
 });
 
 describe('store write version', () => {
-  it('changes on a commit from another connection and on a write through this one', () => {
+  it('changes on a commit from another connection and on a data write through this one', () => {
     const directory = mkdtempSync(path.join(tmpdir(), 'notchx-store-'));
     const file = path.join(directory, 'notchx.db');
     try {
@@ -327,7 +327,14 @@ describe('store write version', () => {
       expect(afterOther).not.toBe(before);
 
       reader.saveRun(run('2026-12-12T01:00:00Z', { AAA1: ['A', 70] }));
-      expect(reader.writeVersion()).not.toBe(afterOther);
+      const afterOwn = reader.writeVersion();
+      expect(afterOwn).not.toBe(afterOther);
+
+      // Signing in and nicknames are not data: cached reads stay valid.
+      reader.saveSession('a'.repeat(64), 'wallet', 2_000_000_000, 1_000_000_000);
+      reader.setNickname('wallet', 'someone', 1_000_000_000);
+      reader.deleteSession('a'.repeat(64));
+      expect(reader.writeVersion()).toBe(afterOwn);
       writer.close();
       reader.close();
     } finally {
