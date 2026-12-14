@@ -6,6 +6,8 @@ import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import { createContext, use, useState } from 'react';
 
+import { SessionProvider } from './session.tsx';
+
 import type { ComponentProps, ReactNode } from 'react';
 
 /** Wallets come from Wallet Standard (Phantom, Solflare, Backpack…): no adapters to bundle. */
@@ -29,12 +31,15 @@ export function useConnectionError(): ConnectionError {
   return use(ConnectionErrorContext);
 }
 
-/** The Solana Wallet Adapter, its connect modal and an RPC connection for the whole app. */
+/** The Solana Wallet Adapter, its connect modal, an RPC connection and the sign-in session. */
 export function WalletProviders({
   rpcUrl,
+  apiUrl,
   children,
 }: {
   readonly rpcUrl: string;
+  /** apps/api as the browser reaches it, for signing in. */
+  readonly apiUrl: string;
   readonly children: ReactNode;
 }) {
   const [error, setError] = useState<Error>();
@@ -49,7 +54,9 @@ export function WalletProviders({
             },
           }}
         >
-          <WalletModalProvider>{children}</WalletModalProvider>
+          <WalletModalProvider>
+            <SessionProvider apiUrl={apiUrl}>{children}</SessionProvider>
+          </WalletModalProvider>
         </ConnectionErrorContext>
       </WalletProvider>
     </ConnectionProvider>

@@ -41,7 +41,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
         >
           Skip to content
         </a>
-        <WalletProviders rpcUrl={env.SOLANA_RPC_URL}>
+        <WalletProviders rpcUrl={env.SOLANA_RPC_URL} apiUrl={env.NOTCHX_PUBLIC_API_URL}>
           <SiteHeader />
           <main id="main">{children}</main>
         </WalletProviders>

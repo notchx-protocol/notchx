@@ -169,3 +169,19 @@ export async function getLeague() {
     seasons: LeagueSeason[];
   }>('/v1/league');
 }
+
+/** A wallet's nickname, read fresh because its owner can change it; null without one or on error. */
+export async function getNickname(address: string): Promise<string | null> {
+  try {
+    const response = await fetch(new URL(`/v1/profiles/${address}`, env.NOTCHX_API_URL), {
+      cache: 'no-store',
+    });
+    if (!response.ok) {
+      return null;
+    }
+    const body = (await response.json()) as { nickname: string | null };
+    return body.nickname;
+  } catch {
+    return null;
+  }
+}
