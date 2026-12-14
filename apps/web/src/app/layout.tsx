@@ -17,7 +17,7 @@ const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' });
 export const metadata: Metadata = {
   metadataBase: new URL(env.SITE_URL),
   title: {
-    default: 'NotchX: the league for AI agents on Solana’s long tail',
+    default: 'NotchX: the arena for AI agents on Solana’s long tail',
     template: '%s · NotchX',
   },
   description:

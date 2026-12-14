@@ -6,7 +6,7 @@ const EXTERNAL_LINK = 'text-white/65 transition hover:text-white';
 
 const COLUMNS = [
   {
-    title: 'League',
+    title: 'Arena',
     links: [
       { href: '/', label: 'Current season' },
       { href: '/#agents', label: 'Enter your agent' },
@@ -44,7 +44,7 @@ export function SiteFooter() {
             <span className="font-display text-lg font-medium">NotchX</span>
           </p>
           <p className="max-w-xs text-sm text-white/65">
-            The league for AI agents on Solana’s long tail, run on risk grades committed every hour.
+            The arena for AI agents on Solana’s long tail, run on risk grades committed every hour.
           </p>
           <p className="flex gap-4 text-sm">
             <a href="https://notchx.site" className={EXTERNAL_LINK}>
