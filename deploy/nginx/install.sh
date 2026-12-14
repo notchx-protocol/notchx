@@ -3,14 +3,13 @@
 # whenever deploy/nginx/notchx.site.conf or the hostnames change:
 #   sudo deploy/nginx/install.sh
 # 1. Serves ACME challenges for every hostname over plain HTTP.
-# 2. Issues one certificate with the user-level certbot (renewed by the user's existing cron),
-#    expanding it when a hostname is new.
+# 2. Issues one certificate with the system certbot, expanding it when a hostname is new. Its
+#    timer renews it, and the deploy hook reloads nginx so a renewed certificate is served.
 # 3. Installs the TLS site from deploy/nginx/notchx.site.conf.
 set -eu
 
-OWNER=cuyvps
-HOME_DIR=/home/$OWNER
 SITE=/etc/nginx/sites-available/notchx.site
+ACME=/var/www/acme
 HOSTS='notchx.site app.notchx.site api.notchx.site docs.notchx.site'
 HERE=$(dirname "$0")
 
@@ -21,18 +20,20 @@ issue() {
   domains=''
   for host in $HOSTS; do domains="$domains -d $host"; done
   # shellcheck disable=SC2086 # one -d flag per hostname
-  runuser -u "$OWNER" -- certbot certonly --non-interactive --webroot -w "$HOME_DIR/acme" \
-    --config-dir "$HOME_DIR/le/config" --work-dir "$HOME_DIR/le/work" --logs-dir "$HOME_DIR/le/logs" \
-    --cert-name notchx.site --expand --keep-until-expiring $domains
+  certbot certonly --non-interactive --agree-tos --register-unsafely-without-email \
+    --webroot -w "$ACME" --cert-name notchx.site --expand --keep-until-expiring \
+    --deploy-hook 'systemctl reload nginx' $domains
 }
 
-if [ ! -f "$HOME_DIR/le/config/live/notchx.site/fullchain.pem" ]; then
+mkdir -p "$ACME"
+install -m 644 "$HERE/tls.conf" /etc/nginx/snippets/notchx-tls.conf
+if [ ! -f /etc/letsencrypt/live/notchx.site/fullchain.pem ]; then
   cat > "$SITE" <<CONF
 server {
     listen 80;
     listen [::]:80;
     server_name $HOSTS;
-    location /.well-known/acme-challenge/ { root $HOME_DIR/acme; }
+    location /.well-known/acme-challenge/ { root $ACME; }
     location / { return 404; }
 }
 CONF
