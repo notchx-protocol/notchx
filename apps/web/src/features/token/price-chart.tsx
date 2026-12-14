@@ -50,7 +50,7 @@ function tooltipShift(x: number, y: number): string {
 }
 
 /**
- * Price or score since the first grade, drawn as Morpho draws its vault charts: a smooth blue
+ * Price or score since the first grade, drawn as Morpho draws its vault charts: a smooth accent
  * line over a filled area, round gridlines labelled on the right, an average line and a tooltip.
  */
 export function PriceChart({

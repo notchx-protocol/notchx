@@ -43,7 +43,7 @@ export function AgentSearch() {
       />
       <button
         type="submit"
-        className="h-10 rounded-lg bg-accent px-4 text-[13px] text-white transition hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className="h-10 rounded-lg bg-accent px-4 text-[13px] text-canvas transition hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         Search
       </button>
