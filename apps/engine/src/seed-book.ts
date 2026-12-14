@@ -168,15 +168,18 @@ async function topUpWallets(
   secret: string,
   season: Address,
 ): Promise<{ signer: KeyPairSigner; stake: bigint | undefined }[]> {
-  return Promise.all(
-    Array.from({ length: TOP_UP_WALLETS }, async (_, index) => {
-      const signer = await topUpSigner(secret, index);
-      const bet = await betAddress(season, signer.address);
-      const { value } = await rpc.getAccountInfo(bet, { encoding: 'base64' }).send();
-      const placed = value === null ? undefined : decodeBet(bet, accountBytes(value.data[0]));
-      return { signer, stake: placed?.stake };
-    }),
-  );
+  const wallets = [];
+  // One read at a time: devnet's public RPC answers bursts with 429.
+  for (let index = 0; index < TOP_UP_WALLETS; index += 1) {
+    /* eslint-disable no-await-in-loop -- sequential on purpose, see above. */
+    const signer = await topUpSigner(secret, index);
+    const bet = await betAddress(season, signer.address);
+    const { value } = await rpc.getAccountInfo(bet, { encoding: 'base64' }).send();
+    /* eslint-enable no-await-in-loop */
+    const placed = value === null ? undefined : decodeBet(bet, accountBytes(value.data[0]));
+    wallets.push({ signer, stake: placed?.stake });
+  }
+  return wallets;
 }
 
 /**
