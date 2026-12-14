@@ -131,3 +131,29 @@ export interface NewAttestations {
   readonly schema: string;
   readonly attested: readonly { tokenAddress: string; address: string; signature: string }[];
 }
+
+/** A league season as NotchX last scored it, with its state on Solana at the time. */
+export interface LeagueSeasonRecord {
+  readonly id: number;
+  /** The season account. */
+  readonly address: string;
+  readonly status: 'open' | 'settled' | 'refunding';
+  /** Lamports, as a decimal string. */
+  readonly entryFee: string;
+  /** Unix seconds. */
+  readonly startsAt: number;
+  readonly endsAt: number;
+  readonly feeBps: number;
+  readonly entrants: number;
+  /** Lamports held for the season, as a decimal string. */
+  readonly pot: string;
+  readonly winner: string | null;
+  /** The scores as published: exactly the text `resultSha256` hashes. */
+  readonly result: string;
+  readonly resultSha256: string;
+  /** Whether this result is the one settled or cancelled on Solana; it never changes after. */
+  readonly final: boolean;
+  /** The settle or cancel transaction. */
+  readonly signature: string | null;
+  readonly scoredAt: string;
+}

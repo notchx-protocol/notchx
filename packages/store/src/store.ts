@@ -6,6 +6,7 @@ import type { Grade, Rating } from '@notchx/grading';
 import type {
   Commitment,
   GradeMix,
+  LeagueSeasonRecord,
   NewAttestations,
   StoredAttestation,
   TokenMetadata,
@@ -73,6 +74,24 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS token_metadata (
     token_address TEXT PRIMARY KEY REFERENCES tokens (address),
     metadata_json TEXT NOT NULL
+  );
+  -- League seasons as last scored, with their on-chain state at the time.
+  CREATE TABLE IF NOT EXISTS league_seasons (
+    id INTEGER PRIMARY KEY,
+    address TEXT NOT NULL,
+    status TEXT NOT NULL,
+    entry_fee TEXT NOT NULL,
+    starts_at INTEGER NOT NULL,
+    ends_at INTEGER NOT NULL,
+    fee_bps INTEGER NOT NULL,
+    entrants INTEGER NOT NULL,
+    pot TEXT NOT NULL,
+    winner TEXT,
+    result TEXT NOT NULL,
+    result_sha256 TEXT NOT NULL,
+    final INTEGER NOT NULL,
+    signature TEXT,
+    scored_at TEXT NOT NULL
   );
   -- Every rating with the grade of the same token's previous rating. Recreated on every open,
   -- so a changed definition reaches existing databases.
@@ -159,6 +178,26 @@ function toRatingAction(row: Row): RatingAction {
   };
 }
 
+function toLeagueSeason(row: Row): LeagueSeasonRecord {
+  return {
+    id: Number(row.id),
+    address: text(row, 'address'),
+    status: text(row, 'status') as LeagueSeasonRecord['status'],
+    entryFee: text(row, 'entry_fee'),
+    startsAt: Number(row.starts_at),
+    endsAt: Number(row.ends_at),
+    feeBps: Number(row.fee_bps),
+    entrants: Number(row.entrants),
+    pot: text(row, 'pot'),
+    winner: optionalText(row, 'winner'),
+    result: text(row, 'result'),
+    resultSha256: text(row, 'result_sha256'),
+    final: Number(row.final) === 1,
+    signature: optionalText(row, 'signature'),
+    scoredAt: text(row, 'scored_at'),
+  };
+}
+
 function toRunRecord(row: Row): RunRecord {
   const signature = optionalText(row, 'commit_signature');
   return {
@@ -212,6 +251,11 @@ export interface Store {
   attestations(): StoredAttestation[];
   getRun(id: number): RunRecord | undefined;
   latestRun(): RunRecord | undefined;
+  /** Saves a season's latest scores and state. A final result is never replaced. */
+  saveLeagueSeason(season: LeagueSeasonRecord): void;
+  /** The latest seasons, newest first. */
+  leagueSeasons(limit?: number): LeagueSeasonRecord[];
+  leagueSeason(id: number): LeagueSeasonRecord | undefined;
   close(): void;
 }
 
@@ -452,6 +496,50 @@ export function openStore(path: string): Store {
     latestRun() {
       const row = database.prepare('SELECT * FROM runs ORDER BY id DESC LIMIT 1').get();
       return row === undefined ? undefined : toRunRecord(row);
+    },
+
+    saveLeagueSeason(season) {
+      database
+        .prepare(
+          `INSERT INTO league_seasons (id, address, status, entry_fee, starts_at, ends_at, fee_bps,
+             entrants, pot, winner, result, result_sha256, final, signature, scored_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (id) DO UPDATE SET status = excluded.status, entrants = excluded.entrants,
+             pot = excluded.pot, winner = excluded.winner, scored_at = excluded.scored_at,
+             result = iif(final, result, excluded.result),
+             result_sha256 = iif(final, result_sha256, excluded.result_sha256),
+             signature = iif(final, signature, excluded.signature),
+             final = final OR excluded.final`,
+        )
+        .run(
+          season.id,
+          season.address,
+          season.status,
+          season.entryFee,
+          season.startsAt,
+          season.endsAt,
+          season.feeBps,
+          season.entrants,
+          season.pot,
+          season.winner,
+          season.result,
+          season.resultSha256,
+          season.final ? 1 : 0,
+          season.signature,
+          season.scoredAt,
+        );
+    },
+
+    leagueSeasons(limit = 20) {
+      return database
+        .prepare('SELECT * FROM league_seasons ORDER BY id DESC LIMIT ?')
+        .all(limit)
+        .map((row) => toLeagueSeason(row));
+    },
+
+    leagueSeason(id) {
+      const row = database.prepare('SELECT * FROM league_seasons WHERE id = ?').get(id);
+      return row === undefined ? undefined : toLeagueSeason(row);
     },
 
     close() {
