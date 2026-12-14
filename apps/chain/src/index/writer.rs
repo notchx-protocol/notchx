@@ -1,6 +1,9 @@
 //! The Carbon processors: every decoded account goes into the store, every closed one out.
 
-use std::sync::Arc;
+use std::sync::{
+    Arc,
+    atomic::{AtomicU64, Ordering},
+};
 
 use carbon_core::{
     account::AccountProcessorInputType, datasource::AccountDeletion, error::CarbonResult,
@@ -37,40 +40,54 @@ impl Kind for NotchxReceiptsAccount {
 
 /// Saves what both pipelines decode; cheap to clone, one store behind it.
 #[derive(Clone)]
-pub struct Writer(Arc<Store>);
+pub struct Writer {
+    store: Arc<Store>,
+    /// Failed saves and removals so far. Carbon logs a failed processor and carries on, so a
+    /// snapshot compares this before and after to know whether it saved everything it read.
+    failures: Arc<AtomicU64>,
+}
 
 impl Writer {
-    pub const fn new(store: Arc<Store>) -> Self {
-        Self(store)
+    pub fn new(store: Arc<Store>) -> Self {
+        Self {
+            store,
+            failures: Arc::default(),
+        }
     }
 
     pub fn store(&self) -> &Store {
-        &self.0
+        &self.store
     }
-}
 
-fn failed(error: rusqlite::Error) -> carbon_core::error::Error {
-    carbon_core::error::Error::Custom(format!("SQLite: {error}"))
+    pub fn failures(&self) -> u64 {
+        self.failures.load(Ordering::Relaxed)
+    }
+
+    fn check(&self, result: rusqlite::Result<()>) -> CarbonResult<()> {
+        result.map_err(|error| {
+            self.failures.fetch_add(1, Ordering::Relaxed);
+            carbon_core::error::Error::Custom(format!("SQLite: {error}"))
+        })
+    }
 }
 
 impl<T: Kind + Sync> Processor<AccountProcessorInputType<'_, T>> for Writer {
     async fn process(&mut self, input: &AccountProcessorInputType<'_, T>) -> CarbonResult<()> {
-        self.0
-            .save(&Account {
-                address: input.metadata.pubkey.to_string(),
-                program: input.decoded_account.owner.to_string(),
-                kind: input.decoded_account.data.kind(),
-                data: &input.raw_account.data,
-                slot: input.metadata.slot,
-            })
-            .map_err(failed)
+        self.check(self.store.save(&Account {
+            address: input.metadata.pubkey.to_string(),
+            program: input.decoded_account.owner.to_string(),
+            kind: input.decoded_account.data.kind(),
+            data: &input.raw_account.data,
+            slot: input.metadata.slot,
+        }))
     }
 }
 
 impl Processor<AccountDeletion> for Writer {
     async fn process(&mut self, deletion: &AccountDeletion) -> CarbonResult<()> {
-        self.0
-            .remove(&deletion.pubkey.to_string(), deletion.slot)
-            .map_err(failed)
+        self.check(
+            self.store
+                .remove(&deletion.pubkey.to_string(), deletion.slot),
+        )
     }
 }

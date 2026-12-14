@@ -53,15 +53,19 @@ impl Store {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// Saves the account unless a newer slot of it is already saved.
+    /// Saves the account's data unless a newer slot of it is already saved, and marks it seen
+    /// either way: a snapshot can return an account at an older slot than the stream already
+    /// saved, and it still saw the account.
     pub fn save(&self, account: &Account) -> rusqlite::Result<()> {
         self.connection().execute(
             "INSERT INTO chain_accounts (address, program, kind, data, slot, seen_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)
              ON CONFLICT (address) DO UPDATE SET
-               program = excluded.program, kind = excluded.kind, data = excluded.data,
-               slot = excluded.slot, seen_at = excluded.seen_at
-             WHERE excluded.slot >= chain_accounts.slot",
+               program = iif(excluded.slot >= slot, excluded.program, program),
+               kind = iif(excluded.slot >= slot, excluded.kind, kind),
+               data = iif(excluded.slot >= slot, excluded.data, data),
+               slot = max(excluded.slot, slot),
+               seen_at = excluded.seen_at",
             params![
                 account.address,
                 account.program,
@@ -83,8 +87,9 @@ impl Store {
         Ok(())
     }
 
-    /// After a full snapshot that started at `started_at`: forgets every account it didn't see,
-    /// which closed while nothing watched, and records when the index was last complete.
+    /// After a full snapshot that started at `started_at` and saved every account it read:
+    /// forgets every account it didn't see, which closed while nothing watched, and records
+    /// `started_at` as the point the index is complete from.
     pub fn finish_snapshot(&self, started_at: i64) -> rusqlite::Result<usize> {
         let mut connection = self.connection();
         let transaction = connection.transaction()?;
@@ -95,7 +100,7 @@ impl Store {
         transaction.execute(
             "INSERT INTO chain_sync (id, synced_at) VALUES (1, ?1)
              ON CONFLICT (id) DO UPDATE SET synced_at = excluded.synced_at",
-            params![now_ms()],
+            params![started_at],
         )?;
         transaction.commit()?;
         Ok(removed)
@@ -173,6 +178,22 @@ mod tests {
             .connection()
             .query_row("SELECT synced_at FROM chain_sync", [], |row| row.get(0))
             .unwrap();
-        assert!(synced >= started_at);
+        assert_eq!(
+            synced, started_at,
+            "the index is complete from the snapshot's start"
+        );
+    }
+
+    #[test]
+    fn a_snapshot_keeps_an_account_it_saw_at_an_older_slot_than_the_stream() {
+        let store = Store::open(":memory:").unwrap();
+        store.save(&account("live", b"new", 20)).unwrap();
+        std::thread::sleep(Duration::from_millis(5));
+        let started_at = now_ms();
+        // A lagging node answers the snapshot at slot 10, after the stream saved slot 20.
+        store.save(&account("live", b"old", 10)).unwrap();
+
+        assert_eq!(store.finish_snapshot(started_at).unwrap(), 0);
+        assert_eq!(rows(&store), [("live".into(), b"new".to_vec(), 20)]);
     }
 }

@@ -13,7 +13,8 @@ use crate::{
 };
 
 /// Reads both programs in full, now and every `snapshot_every`, until stopped. After each
-/// complete snapshot the store forgets the accounts it didn't see.
+/// complete snapshot, one that read both programs and saved every account, the store forgets
+/// the accounts it didn't see.
 pub async fn snapshots(
     config: &Config,
     writer: Writer,
@@ -24,6 +25,7 @@ pub async fn snapshots(
     };
     while !stop.is_cancelled() {
         let started_at = now_ms();
+        let failures = writer.failures();
         let result = pipeline(&writer, &stop)
             .datasource(snapshot(LEAGUE))
             .datasource(snapshot(RECEIPTS))
@@ -32,11 +34,15 @@ pub async fn snapshots(
             .await;
         match result {
             // A snapshot cut short by a shutdown is incomplete: it must not forget anything.
-            Ok(()) if !stop.is_cancelled() => match writer.store().finish_snapshot(started_at) {
+            Ok(()) if stop.is_cancelled() => {}
+            // So is one that could not save everything it read.
+            Ok(()) if writer.failures() != failures => {
+                log::warn!("Snapshot could not save every account; the next one tries again");
+            }
+            Ok(()) => match writer.store().finish_snapshot(started_at) {
                 Ok(removed) => log::info!("Snapshot complete; {removed} closed accounts forgotten"),
                 Err(error) => log::error!("Could not finish the snapshot: {error}"),
             },
-            Ok(()) => {}
             Err(error) => log::warn!("Snapshot failed; the next one tries again: {error:?}"),
         }
         tokio::select! {
