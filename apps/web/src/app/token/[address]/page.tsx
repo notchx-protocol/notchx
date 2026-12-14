@@ -294,9 +294,9 @@ export default async function TokenPage({ params }: Properties) {
                   {run.payloadSha256.slice(0, 10)}…
                 </span>
               </Row>
+              <Row label="Methodology">{run.methodology}</Row>
             </>
           )}
-          <Row label="Methodology">notchx-v1</Row>
         </dl>
         <div className="mt-10 surface-inset p-8">
           <PriceChart prices={prices} history={history} />

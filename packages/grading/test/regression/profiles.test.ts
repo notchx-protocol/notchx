@@ -94,7 +94,7 @@ describe('methodology regression', () => {
         ],
         "flags": [],
         "grade": "A",
-        "methodology": "notchx-v1",
+        "methodology": "notchx-v2",
         "score": 79.5,
         "scoreGrade": "A",
       }
@@ -208,7 +208,7 @@ describe('methodology regression', () => {
           "short_price_history",
         ],
         "grade": "C",
-        "methodology": "notchx-v1",
+        "methodology": "notchx-v2",
         "score": 17.2,
         "scoreGrade": "C",
       }

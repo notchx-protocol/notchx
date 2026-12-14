@@ -25,7 +25,9 @@ describe('rateToken', () => {
     ['no_market', input({ pools: [] }), 'D'],
     ['freeze_authority_active', input({ token: token({ freezeAuthority: 'active' }) }), 'CCC'],
     ['thin_liquidity', input({ pools: [pool({ reserveUsd: 9000 })] }), 'CCC'],
+    ['freeze_authority_active', input({ token: token({ freezeAuthority: 'unknown' }) }), 'CCC'],
     ['mint_authority_active', input({ token: token({ mintAuthority: 'active' }) }), 'B'],
+    ['mint_authority_active', input({ token: token({ mintAuthority: 'unknown' }) }), 'B'],
     ['short_price_history', input({ candles: flatCandles(3) }), 'BB'],
   ])('caps %s at %s', (capId, capped, maxGrade) => {
     const rating = rateToken(capped);

@@ -3,7 +3,7 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 
-import { GRADES, gradeRank } from '@notchx/grading';
+import { GRADES, gradeRank, METHODOLOGY_VERSION } from '@notchx/grading';
 import { buildTrackRecord } from '@notchx/store';
 import type { RunRecord, Store } from '@notchx/store';
 
@@ -49,8 +49,7 @@ const HISTORY_LIMIT = 500;
 export const META = {
   source:
     'Onchain market data from GeckoTerminal via the Coingecko API (https://www.coingecko.com/en/api)',
-  disclaimer:
-    'Grades, scores and rating actions are computed by NotchX (methodology notchx-v1). They are not Coingecko data and not investment advice.',
+  disclaimer: `Grades, scores and rating actions are computed by NotchX (methodology ${METHODOLOGY_VERSION}). They are not Coingecko data and not investment advice.`,
 } as const;
 
 /** A Solana Explorer link; `path` is `tx/<signature>` or `address/<address>`. */

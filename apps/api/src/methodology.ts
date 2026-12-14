@@ -22,11 +22,14 @@ const FACTOR_DESCRIPTIONS: Readonly<Record<FactorId, string>> = {
 };
 
 const CAP_DESCRIPTIONS: Readonly<Record<CapId, string>> = {
-  honeypot: 'Flagged as a honeypot: holders may be unable to sell.',
+  honeypot:
+    'GeckoTerminal flags the token as a honeypot: holders may be unable to sell. It reports most Solana tokens as unknown; an SPL token blocks sells through its freeze authority, which is checked directly.',
   no_market: 'No pool trades the token.',
-  freeze_authority_active: 'An active freeze authority can freeze any holder’s tokens.',
+  freeze_authority_active:
+    'An active freeze authority can freeze any holder’s tokens. An unreported one counts as active.',
   thin_liquidity: `Less than $${THIN_LIQUIDITY_USD.toLocaleString('en-US')} of pooled liquidity.`,
-  mint_authority_active: 'An active mint authority can create new supply at any time.',
+  mint_authority_active:
+    'An active mint authority can create new supply at any time. An unreported one counts as active.',
   short_price_history: `Fewer than ${MIN_PRICE_HISTORY_DAYS} days of prices: stability cannot be measured.`,
 };
 

@@ -109,7 +109,7 @@ const FIELDS = [
   ['score_x10', 'U16', 'The score times ten, 0 to 1000'],
   ['run_id', 'U32', 'The run that set the grade'],
   ['payload_sha256', 'Vec<u8>', 'The run payload’s SHA-256, the same hash as its memo'],
-  ['methodology', 'String', 'The methodology version, such as notchx-v1'],
+  ['methodology', 'String', 'The methodology version, such as notchx-v2'],
 ] as const;
 
 export default async function DevelopersPage() {

@@ -14,7 +14,7 @@ import { gradeForScore, worseGrade } from './scale.ts';
 import type { FactorResult, Flag } from './factors.ts';
 import type { Grade } from './scale.ts';
 
-export const METHODOLOGY_VERSION = 'notchx-v1';
+export const METHODOLOGY_VERSION = 'notchx-v2';
 
 export type CapId =
   | 'honeypot'
@@ -70,14 +70,15 @@ function isCapTriggered(id: CapId, input: RatingInput, reserveUsd: number, days:
     case 'no_market': {
       return input.pools.length === 0;
     }
+    // An authority Coingecko does not report may still be active: worst case.
     case 'freeze_authority_active': {
-      return input.token.freezeAuthority === 'active';
+      return input.token.freezeAuthority !== 'revoked';
     }
     case 'thin_liquidity': {
       return reserveUsd < THIN_LIQUIDITY_USD;
     }
     case 'mint_authority_active': {
-      return input.token.mintAuthority === 'active';
+      return input.token.mintAuthority !== 'revoked';
     }
     case 'short_price_history': {
       return days < MIN_PRICE_HISTORY_DAYS;

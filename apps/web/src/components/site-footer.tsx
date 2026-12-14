@@ -86,8 +86,8 @@ export function SiteFooter() {
             .
           </p>
           <p>
-            Grades, scores and rating actions are computed by NotchX (methodology notchx-v1). They
-            are not Coingecko data and not investment advice.
+            Grades, scores and rating actions are computed by NotchX with its published methodology.
+            They are not Coingecko data and not investment advice.
           </p>
         </div>
       </div>
