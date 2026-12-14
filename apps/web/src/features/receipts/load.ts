@@ -7,6 +7,8 @@ import type { RatedToken } from '@notchx/store';
 
 import { changeSince } from './track-record.ts';
 
+import type { PricePoint } from '@/lib/api';
+
 /**
  * Receipts newest first: one token's, one wallet's, or all of them. They come from apps/api,
  * which serves the accounts apps/chain indexes from Solana. Undefined if the API fails, so a
@@ -43,6 +45,8 @@ export interface PricedReceipt extends Receipt {
   readonly isRatedNow: boolean;
   /** Percent points since the receipt (see `changeSince`); undefined until its entry price. */
   readonly change: number | undefined;
+  /** The token's hourly prices, oldest first; empty if the API has none. */
+  readonly prices: readonly PricePoint[];
 }
 
 /** Each receipt with its token's current rating and the price change since it was posted. */
@@ -58,6 +62,7 @@ export async function priceReceipts(receipts: readonly Receipt[]): Promise<Price
       token: data?.rating,
       isRatedNow: data?.current ?? false,
       change: data === undefined ? undefined : changeSince(receipt.postedAt, data.prices),
+      prices: data?.prices ?? [],
     };
   });
 }
