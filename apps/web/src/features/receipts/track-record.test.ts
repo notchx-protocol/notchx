@@ -20,6 +20,13 @@ describe('receipt track record', () => {
     expect(changeSince(0, [])).toBeUndefined();
   });
 
+  it('scores a token that went to zero as a total loss', () => {
+    const dead = [...PRICES, { observedAt: '2026-12-13T13:00:00Z', priceUsd: 0 }];
+
+    expect(changeSince(at('2026-12-13T10:30:00Z'), dead)).toBe(-100);
+    expect(changeSince(at('2026-12-13T12:30:00Z'), dead)).toBe(-100);
+  });
+
   it('ranks callers by their average change, with their typical grade at call', () => {
     const board = leaderboard([
       { caller: 'alice', grade: 'CC', postedAt: 1, change: -50 },

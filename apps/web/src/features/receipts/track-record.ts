@@ -19,9 +19,11 @@ export function changeSince(postedAt: number, prices: readonly Price[]): number 
   const entryAt = (postedAt + ENTRY_DELAY_SECONDS) * 1000;
   const entry = prices.find((price) => Date.parse(price.observedAt) >= entryAt);
   const latest = prices.at(-1);
-  return entry === undefined || latest === undefined
-    ? undefined
-    : (latest.priceUsd / entry.priceUsd - 1) * 100;
+  if (entry === undefined || latest === undefined) {
+    return undefined;
+  }
+  // A token already worth nothing at the entry price is a total loss, not a division by zero.
+  return entry.priceUsd > 0 ? (latest.priceUsd / entry.priceUsd - 1) * 100 : -100;
 }
 
 export interface ScoredReceipt {
