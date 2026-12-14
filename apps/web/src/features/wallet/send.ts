@@ -14,8 +14,6 @@ import {
 } from '@solana/kit';
 import { VersionedTransaction } from '@solana/web3.js';
 
-import { receiptErrorMessage } from '@notchx/programs';
-
 import type { Instruction, Signature } from '@solana/kit';
 
 /** A wallet adapter's signer: it takes and returns web3.js transactions. */
@@ -26,7 +24,15 @@ const CONFIRMATION_INTERVAL_MS = 1000;
 
 type Rpc = ReturnType<typeof createSolanaRpc>;
 
-async function waitForConfirmation(rpc: Rpc, signature: Signature, attemptsLeft: number) {
+/** A readable message for a program error, if the program's client knows it. */
+export type ExplainError = (error: unknown) => string | undefined;
+
+async function waitForConfirmation(
+  rpc: Rpc,
+  signature: Signature,
+  attemptsLeft: number,
+  explain: ExplainError,
+) {
   if (attemptsLeft === 0) {
     throw new Error('Not confirmed after 30 seconds. Check the transaction on the explorer.');
   }
@@ -36,10 +42,10 @@ async function waitForConfirmation(rpc: Rpc, signature: Signature, attemptsLeft:
   const { value } = await rpc.getSignatureStatuses([signature]).send();
   const [status] = value;
   if (status?.err !== null && status?.err !== undefined) {
-    throw new Error(receiptErrorMessage(status.err) ?? 'The transaction failed on Solana.');
+    throw new Error(explain(status.err) ?? 'The transaction failed on Solana.');
   }
   if (status?.confirmationStatus !== 'confirmed' && status?.confirmationStatus !== 'finalized') {
-    await waitForConfirmation(rpc, signature, attemptsLeft - 1);
+    await waitForConfirmation(rpc, signature, attemptsLeft - 1, explain);
   }
 }
 
@@ -53,6 +59,7 @@ export async function signAndSend(
   payer: string,
   rpcUrl: string,
   instructions: readonly Instruction[],
+  explain: ExplainError,
 ): Promise<Signature> {
   const rpc = createSolanaRpc(rpcUrl);
   const { value: blockhash } = await rpc.getLatestBlockhash({ commitment: 'confirmed' }).send();
@@ -72,6 +79,6 @@ export async function signAndSend(
       preflightCommitment: 'confirmed',
     })
     .send();
-  await waitForConfirmation(rpc, signature, CONFIRMATION_ATTEMPTS);
+  await waitForConfirmation(rpc, signature, CONFIRMATION_ATTEMPTS, explain);
   return signature;
 }
