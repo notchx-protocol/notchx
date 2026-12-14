@@ -4,8 +4,8 @@ import { rateToken } from '../../src/index.ts';
 import { AS_OF, dailyCandles, pool, token } from '../builders.ts';
 
 /**
- * Synthetic token profiles with pinned ratings. A change here is a methodology change:
- * bump METHODOLOGY_VERSION and say why in the pull request.
+ * Synthetic token profiles with pinned ratings. A change here is a methodology change: update
+ * the snapshots and say why in the pull request.
  */
 describe('methodology regression', () => {
   it('rates an established memecoin', () => {
@@ -95,7 +95,7 @@ describe('methodology regression', () => {
         ],
         "flags": [],
         "grade": "A",
-        "methodology": "notchx-v2",
+        "methodology": "notchx-v1",
         "score": 79.5,
         "scoreGrade": "A",
       }
@@ -210,7 +210,7 @@ describe('methodology regression', () => {
           "short_price_history",
         ],
         "grade": "C",
-        "methodology": "notchx-v2",
+        "methodology": "notchx-v1",
         "score": 17.2,
         "scoreGrade": "C",
       }

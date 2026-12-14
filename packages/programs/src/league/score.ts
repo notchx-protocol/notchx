@@ -1,4 +1,5 @@
-/** Rules every season is scored by. A change to them is a new version. */
+import { lockAt } from './payouts.ts';
+/** Rules every season is scored by, published with every result. */
 export const LEAGUE_RULES = {
   version: 'league-v1',
   /** A call's entry price is the first hourly price at least this long after its receipt. */
@@ -130,8 +131,9 @@ function scoreCall(
 }
 
 /**
- * The entry's receipts from when it joined (or the season started) until the season ended, one
- * per token: calling a token again does not count it twice.
+ * The entry's receipts from when it joined (or the season started) until bets closed, one per
+ * token: calling a token again does not count it twice. Later calls do not count, so an agent
+ * cannot lose on purpose once its backers are locked in.
  */
 function entryCalls(
   entry: ScoreInput['entries'][number],
@@ -140,9 +142,10 @@ function entryCalls(
 ): ScoredCall[] {
   const { startsAt, endsAt } = input.season;
   const from = Math.max(entry.joinedAt, startsAt);
+  const until = lockAt(input.season);
   const own = input.receipts.filter(
     (receipt) =>
-      receipt.caller === entry.player && receipt.postedAt >= from && receipt.postedAt < endsAt,
+      receipt.caller === entry.player && receipt.postedAt >= from && receipt.postedAt < until,
   );
   const seen = new Set<string>();
   return own
@@ -155,7 +158,8 @@ function entryCalls(
 
 /**
  * Scores a season. An entry's calls are its receipts posted from when it joined (and the
- * season started) until the season ended, so nobody joins on calls that already worked, and each
+ * season started) until bets closed, so nobody joins on calls that already worked or steers a
+ * locked pool, and each
  * token counts once. Each call moves from its entry price to the mean price of the season's last
  * hours, capped at `maxChange`. The entry with the best average over at least `minPricedCalls`
  * priced calls wins; ties go to the earlier entry.

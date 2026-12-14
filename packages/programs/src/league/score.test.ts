@@ -69,13 +69,15 @@ describe('scoreSeason', () => {
     expect(result.winner).toBe('alice');
   });
 
-  it('counts only calls posted after joining and before the end', () => {
+  it('counts only calls posted after joining and before bets close', () => {
     const result = scoreSeason(
       input({
         entries: [{ player: 'bob', joinedAt: START + HOUR }],
         receipts: [
           ...threeCalls('bob'),
           { address: 'late', mint: 'up', caller: 'bob', postedAt: END },
+          // Bets closed at the halfway point: a call after it cannot steer the locked pool.
+          { address: 'locked', mint: 'flat', caller: 'bob', postedAt: START + 13 * HOUR },
           { address: 'other', mint: 'up', caller: 'carol', postedAt: START + 2 * HOUR },
         ],
         prices: PRICES,
@@ -118,7 +120,8 @@ describe('scoreSeason', () => {
       ['flat', nearEnd(NaN)],
       ['down', nearEnd(2)],
     ]);
-    const receipts = threeCalls('alice', END - 1200);
+    // Called just before bets close, so they count; their prices come late or not at all.
+    const receipts = threeCalls('alice', START + 12 * HOUR - 1200);
     const result = scoreSeason(
       input({ entries: [{ player: 'alice', joinedAt: START }], receipts, prices }),
     );

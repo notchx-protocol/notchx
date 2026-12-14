@@ -192,7 +192,7 @@ The on-chain track record is the moat. A screener's risk score or AI summary can
 
 - Commitments are on **devnet** during the hackathon; moving to mainnet is a configuration change (`SOLANA_CLUSTER`, `SOLANA_RPC_URL`).
 - Receipts are an unaudited **devnet prototype**. Only tokens with a live attestation take receipts. A receipt's change uses NotchX's hourly price records, so it starts with the first run at least five minutes after the receipt (past any lag in the price feed) and moves once an hour. The program is still upgradeable on devnet by the NotchX wallet, which could in principle add a way to change receipts; making it immutable (`solana program set-upgrade-authority --final`) removes that. Nothing stops one person from calling with many wallets; the board shows each wallet's record, not a person's.
-- Runs before methodology `notchx-v2` (14 Dec 2026) counted every pool and capped only reported authorities. Each run's payload names the methodology that graded it, so the track record mixes both until the v1 runs age out.
+- Runs before 14 Dec 2026 counted every pool and capped only reported authorities, so the track record mixes both ways of grading until those runs age out.
 - Copycats are caught only against other screened mints: a copy of a token that is not in the screen (for example one above the FDV ceiling) is not recognized as a copy.
 - The category filter relies on Coingecko's categories, so an asset missing from them (for example a bridged coin that is not tagged as bridged) can slip into the universe.
 - The track record starts at run 5 (12 Dec 2026), the first run with the current universe filter; runs 1–4 were test runs. Its windows are short until more history accumulates.

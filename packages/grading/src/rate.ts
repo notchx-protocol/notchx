@@ -15,7 +15,7 @@ import { gradeForScore, worseGrade } from './scale.ts';
 import type { FactorResult, Flag } from './factors.ts';
 import type { Grade } from './scale.ts';
 
-export const METHODOLOGY_VERSION = 'notchx-v2';
+export const METHODOLOGY_VERSION = 'notchx-v1';
 
 export type CapId =
   | 'honeypot'

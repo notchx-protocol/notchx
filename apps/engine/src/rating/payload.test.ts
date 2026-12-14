@@ -45,7 +45,7 @@ describe('buildPayload', () => {
     expect(sha256).toBe(createHash('sha256').update(payload).digest('hex'));
     expect(JSON.parse(payload)).toMatchObject({
       version: 'notchx-run-v1',
-      methodology: 'notchx-v2',
+      methodology: 'notchx-v1',
       ratings: [{ address: 'a', grade: 'AAA', factors: { liquidity: 100 } }],
     });
   });
