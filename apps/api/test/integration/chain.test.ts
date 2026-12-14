@@ -1,0 +1,142 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { seasonAddress } from '@notchx/programs';
+import { openStore } from '@notchx/store';
+import type { Store } from '@notchx/store';
+
+import { createApp } from '../../src/app.ts';
+
+const MINT = '2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM';
+const ALICE = '7ThWmmKvpFHn7RPwYuYdPYy5SmuCoEHjWDae8ug2EE8x';
+const BOB = 'Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx';
+const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+/** A base58 address's 32 bytes. */
+function encode(value: string): Uint8Array {
+  let number = 0n;
+  for (const digit of value) {
+    number = number * 58n + BigInt(BASE58.indexOf(digit));
+  }
+  const bytes = new Uint8Array(32);
+  for (let index = 31; index >= 0; index -= 1) {
+    bytes[index] = Number(number & 0xffn);
+    number >>= 8n;
+  }
+  return bytes;
+}
+
+function receiptBytes(caller: string, postedAt: bigint): Uint8Array {
+  const data = new Uint8Array(86);
+  data.set([39, 154, 73, 106, 80, 102, 145, 153]);
+  data.set(encode(MINT), 8);
+  data.set(encode(caller), 40);
+  data[72] = 5;
+  const view = new DataView(data.buffer);
+  view.setUint32(73, 35, true);
+  view.setBigInt64(77, postedAt, true);
+  return data;
+}
+
+function entryBytes(season: string, player: string, staked: bigint): Uint8Array {
+  const data = new Uint8Array(101);
+  data.set([63, 18, 152, 113, 215, 246, 221, 250]);
+  data.set(encode(season), 8);
+  data.set(encode(player), 40);
+  const view = new DataView(data.buffer);
+  view.setBigInt64(72, 1_800_000_000n, true);
+  view.setBigUint64(80, staked, true);
+  view.setBigUint64(88, staked * 2n, true);
+  view.setUint32(96, staked > 0n ? 1 : 0, true);
+  return data;
+}
+
+describe('chain api', () => {
+  let directory: string;
+  let store: Store;
+  let app: ReturnType<typeof createApp>;
+
+  /** Writes rows the way apps/chain does. */
+  function index(rows: readonly (readonly [string, string, Uint8Array])[], syncedAt?: number) {
+    const database = new DatabaseSync(path.join(directory, 'notchx.db'));
+    for (const [account, kind, data] of rows) {
+      database
+        .prepare(
+          'INSERT INTO chain_accounts (address, program, kind, data, slot, seen_at) VALUES (?, ?, ?, ?, 1, 1)',
+        )
+        .run(account, 'program', kind, data);
+    }
+    if (syncedAt !== undefined) {
+      database.prepare('INSERT INTO chain_sync (id, synced_at) VALUES (1, ?)').run(syncedAt);
+    }
+    database.close();
+  }
+
+  beforeEach(() => {
+    directory = mkdtempSync(path.join(tmpdir(), 'notchx-chain-'));
+    store = openStore(path.join(directory, 'notchx.db'));
+    app = createApp({ store, corsOrigins: [] });
+  });
+
+  afterEach(() => {
+    store.close();
+    rmSync(directory, { recursive: true });
+  });
+
+  it('serves receipts newest first, by mint or by caller', async () => {
+    index(
+      [
+        ['r1', 'receipt', receiptBytes(ALICE, 1_800_000_000n)],
+        ['r2', 'receipt', receiptBytes(BOB, 1_800_000_600n)],
+      ],
+      Date.UTC(2027, 0, 1),
+    );
+    const allResponse = await app.request('/v1/receipts');
+    const all = (await allResponse.json()) as {
+      syncedAt: string;
+      receipts: { address: string; grade: string }[];
+    };
+    expect(all.syncedAt).toBe('2027-01-01T00:00:00.000Z');
+    expect(all.receipts.map((receipt) => receipt.address)).toStrictEqual(['r2', 'r1']);
+
+    const aliceResponse = await app.request(`/v1/receipts?caller=${ALICE}`);
+    const alice = (await aliceResponse.json()) as {
+      receipts: { caller: string }[];
+    };
+    expect(alice.receipts).toMatchObject([{ caller: ALICE }]);
+    const invalid = await app.request('/v1/receipts?mint=not-an-address');
+    expect(invalid.status).toBe(400);
+  });
+
+  it("serves a season's entries, most backed first, before the first snapshot too", async () => {
+    const season = await seasonAddress(1);
+    index([
+      ['e1', 'entry', entryBytes(season, ALICE, 0n)],
+      ['e2', 'entry', entryBytes(season, BOB, 300_000_000n)],
+      ['e3', 'entry', entryBytes(await seasonAddress(2), BOB, 1n)],
+    ]);
+    const bookResponse = await app.request('/v1/league/1/book');
+    const book = (await bookResponse.json()) as {
+      syncedAt: string | null;
+      season: string;
+      entries: { address: string; staked: string; weight: string; backers: number }[];
+    };
+    expect(book.syncedAt).toBeNull();
+    expect(book.season).toBe(season);
+    expect(book.entries).toStrictEqual([
+      expect.objectContaining({
+        address: 'e2',
+        staked: '300000000',
+        weight: '600000000',
+        backers: 1,
+      }),
+      expect.objectContaining({ address: 'e1', staked: '0', backers: 0 }),
+    ]);
+    const missing = await app.request('/v1/league/0/book');
+    expect(missing.status).toBe(404);
+  });
+});
