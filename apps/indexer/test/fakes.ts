@@ -28,13 +28,20 @@ export function poolsFor(
   {
     coinIds = {},
     symbols = {},
+    openedAt = {},
   }: {
     readonly coinIds?: Readonly<Record<string, string>>;
     readonly symbols?: Readonly<Record<string, string>>;
+    /** Pool creation times; the builder's default otherwise. */
+    readonly openedAt?: Readonly<Record<string, string>>;
   } = {},
 ): ScreenedPool[] {
   return baseTokenAddresses.map((address) => ({
-    ...pool({ address: `${address}-pool`, baseTokenAddress: address }),
+    ...pool({
+      address: `${address}-pool`,
+      baseTokenAddress: address,
+      ...(openedAt[address] !== undefined && { createdAt: openedAt[address] }),
+    }),
     baseTokenCoinId: coinIds[address] ?? null,
     baseTokenSymbol: symbols[address] ?? address,
   }));
