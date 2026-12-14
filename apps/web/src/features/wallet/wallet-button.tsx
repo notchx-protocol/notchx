@@ -9,6 +9,7 @@ import { AgentAvatar } from '@/components/agent-avatar';
 import { agentName } from '@/lib/agent-name';
 import { shortAddress } from '@/lib/format';
 
+import { useSession } from './session.tsx';
 import { useConnectionError } from './wallet-providers.tsx';
 
 const FAUCET_URL = 'https://faucet.solana.com';
@@ -21,7 +22,13 @@ export function WalletButton() {
   const { publicKey, connecting } = wallet;
   const { setVisible } = useWalletModal();
   const connection = useConnectionError();
+  const session = useSession();
   const menu = useRef<HTMLDetailsElement>(null);
+  const close = () => {
+    if (menu.current !== null) {
+      menu.current.open = false;
+    }
+  };
 
   useEffect(() => {
     // A <details> menu has no light dismiss: close it on a press outside or on Escape.
@@ -68,21 +75,32 @@ export function WalletButton() {
     <details ref={menu} className="group relative">
       <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-3 text-[13px] ring-1 ring-white/[0.1] hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-white [&::-webkit-details-marker]:hidden">
         <AgentAvatar address={owner} />
-        <span>{agentName(owner)}</span>
+        <span>
+          {session.account?.nickname === null || session.account === undefined
+            ? agentName(owner)
+            : `@${session.account.nickname}`}
+        </span>
         <span className="hidden text-white/65 sm:inline">{shortAddress(owner)}</span>
       </summary>
       <div className="absolute right-0 z-50 mt-2 w-48 rounded-xl bg-[#161616] p-1.5 shadow-lg ring-1 ring-white/[0.1]">
-        <Link
-          href={`/callers/${owner}`}
-          onClick={() => {
-            if (menu.current !== null) {
-              menu.current.open = false;
-            }
-          }}
-          className={MENU_ITEM}
-        >
+        <Link href={`/users/${owner}`} onClick={close} className={MENU_ITEM}>
           Your profile
         </Link>
+        {session.account === undefined && (
+          <button
+            type="button"
+            disabled={session.isSigningIn}
+            onClick={() => {
+              void session.signIn();
+            }}
+            className={MENU_ITEM}
+          >
+            {session.isSigningIn ? 'Check your wallet…' : 'Sign in'}
+            {session.error !== undefined && (
+              <span className="block text-[11px] text-white/50">{session.error}</span>
+            )}
+          </button>
+        )}
         <a href={FAUCET_URL} target="_blank" rel="noopener noreferrer" className={MENU_ITEM}>
           Get devnet SOL ↗
         </a>
