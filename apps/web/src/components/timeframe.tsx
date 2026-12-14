@@ -2,6 +2,8 @@ const HOUR = 3_600_000;
 
 /** Chart ranges, back from a series' latest point. */
 export const TIMEFRAMES = [
+  { id: '6h', label: '6H', span: 6 * HOUR },
+  { id: '12h', label: '12H', span: 12 * HOUR },
   { id: '24h', label: '24H', span: 24 * HOUR },
   { id: '7d', label: '7D', span: 7 * 24 * HOUR },
   { id: 'all', label: 'All', span: Infinity },
