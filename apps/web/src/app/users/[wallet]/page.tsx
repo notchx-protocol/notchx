@@ -79,7 +79,7 @@ export default async function UserPage({ params }: Properties) {
           Bets
         </h2>
         {bets.length > 0 ? (
-          <WalletBets bets={bets} seasons={seasons} />
+          <WalletBets rpcUrl={env.SOLANA_RPC_URL} bets={bets} seasons={seasons} />
         ) : (
           <p className="py-3 text-[13px] text-white/65">
             No bets yet.{' '}

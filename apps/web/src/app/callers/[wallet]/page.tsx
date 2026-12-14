@@ -151,7 +151,7 @@ export default async function CallerPage({ params }: Properties) {
             {bets.length > 0 && (
               <>
                 <h2 className="mt-4 text-[15px]">Bets</h2>
-                <WalletBets bets={bets} seasons={seasons} />
+                <WalletBets rpcUrl={env.SOLANA_RPC_URL} bets={bets} seasons={seasons} />
               </>
             )}
           </section>
