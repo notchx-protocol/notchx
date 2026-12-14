@@ -15,4 +15,6 @@ const HELD_TO_MINOR = new Set([
 /** @type {import('npm-check-updates').RunOptions} */
 export default {
   target: (name) => (HELD_TO_MINOR.has(name) ? 'minor' : 'latest'),
+  // Same 3-day wait as Dependabot, so a compromised release is likely pulled before we take it.
+  cooldown: 3,
 };
