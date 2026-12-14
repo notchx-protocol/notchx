@@ -35,3 +35,7 @@ curl -s https://api.notchx.site/v1/league/SEASON_ID/result | shasum -a 256
 ```
 
 The result holds the rules, the season, every standing with its calls, and the winner, so anyone can re-score it from the same prices.
+
+## What you trust
+
+The program checks that the winner holds an entry in the season, not that the scores name it: the admin key does. The hash makes a wrong settlement visible, since anyone can re-score the published result, but it can't undo one. Likewise, the admin can cancel a season up to the end of the settlement window. On devnet that key is NotchX's wallet; a version with real funds would need the scores checked on-chain or a dispute window before payouts.
