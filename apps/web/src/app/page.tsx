@@ -87,6 +87,7 @@ export default async function ArenaPage() {
               <SeasonPanel
                 id={current.id}
                 address={current.address}
+                ranking={current.standings.toSorted((a, b) => a.rank - b.rank).map((s) => s.player)}
                 entryFeeLamports={current.entryFeeLamports}
                 potLamports={current.potLamports}
                 entrants={current.entrants}
