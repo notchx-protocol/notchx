@@ -16,7 +16,7 @@ import type { LeaguePrice, Receipt, Season } from '@notchx/programs';
 import type { Sender } from '@notchx/programs/send';
 import type { LeagueSeasonRecord, Store } from '@notchx/store';
 
-import { errorFields, log } from './log.ts';
+import { errorFields, log } from '../lib/log.ts';
 
 import type { LeagueChain } from './chain.ts';
 import type { Address } from '@solana/kit';

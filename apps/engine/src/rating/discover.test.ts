@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { CoingeckoClient } from '@notchx/coingecko';
 
-import { fakeClient, poolsFor } from '../test/fakes.ts';
+import { fakeClient, poolsFor } from '../../test/fakes.ts';
 
 import { discoverTokens, EXCLUDED_CATEGORIES, SEGMENTS } from './discover.ts';
 

@@ -8,7 +8,7 @@ import type { Entry, Receipt, Season } from '@notchx/programs';
 import { openStore } from '@notchx/store';
 import type { PriceObservation, Store } from '@notchx/store';
 
-import { runLeague } from './league.ts';
+import { runLeague } from './operator.ts';
 
 import type { LeagueChain } from './chain.ts';
 import type { Instruction } from '@solana/kit';
