@@ -1,4 +1,5 @@
-import { MAX_STAKE, MIN_STAKE } from '@notchx/programs';
+import { MAX_STAKE, MIN_STAKE, projectedReturn, stakeWeight } from '@notchx/programs';
+import type { Entry, Season } from '@notchx/programs';
 
 /**
  * How much of the seed each place gets, the leader first: a prior that the leader is likelier to
@@ -31,4 +32,81 @@ export function seedStakes(
     const share = total === 0n ? 0n : (budget * (weights[index] ?? 0n)) / total;
     return { player, stake: withinLimits(share) };
   });
+}
+
+/** The stake the odds are compared for: a typical 0.1 SOL bet. */
+const QUOTE = 100_000_000n;
+/** Top-ups go up in these steps, so each is the least that restores the order. */
+const STEP = 10_000_000n;
+
+/** What a QUOTE bet on `entry` placed at `now` returns if the agent wins, per lamport staked. */
+export function oddsFor(season: Season, entry: Entry, now: number): number {
+  return Number(projectedReturn(season, entry, QUOTE, now)) / Number(QUOTE);
+}
+
+/** The season and its entries after a stake on the entry at `index`. */
+function withStake(
+  season: Season,
+  entries: readonly Entry[],
+  index: number,
+  stake: bigint,
+  now: number,
+): [Season, Entry[]] {
+  const weight = stakeWeight(season, stake, now);
+  return [
+    { ...season, staked: season.staked + stake },
+    entries.map((entry, at) =>
+      at === index
+        ? { ...entry, staked: entry.staked + stake, weight: entry.weight + weight }
+        : entry,
+    ),
+  ];
+}
+
+/**
+ * The seed bets that keep the odds rising down the standings, so a higher place always pays
+ * less: from the bottom up, any agent that pays within `trigger` of the one below it gets the
+ * least stake that opens a gap of `margin` (the slack keeps small drifts from costing a bet
+ * every hour). Bets only add, so this tops up the agents that climbed; it
+ * spends at most `budget`. `entries` are in standing order, the leader first.
+ */
+export function topUps(input: {
+  readonly season: Season;
+  readonly entries: readonly Entry[];
+  readonly now: number;
+  readonly budget: bigint;
+  readonly margin?: number;
+  readonly trigger?: number;
+}): { readonly player: string; readonly stake: bigint }[] {
+  const margin = input.margin ?? 0.05;
+  const trigger = input.trigger ?? 0.02;
+  const { now } = input;
+  let season = input.season;
+  let entries = [...input.entries];
+  let left = input.budget;
+  const plan: { player: string; stake: bigint }[] = [];
+  const isOrdered = (state: Season, list: readonly Entry[], index: number, gap = margin) => {
+    const above = list[index];
+    const below = list[index + 1];
+    return (
+      above === undefined ||
+      below === undefined ||
+      oddsFor(state, above, now) * (1 + gap) <= oddsFor(state, below, now)
+    );
+  };
+  for (let index = entries.length - 2; index >= 0; index -= 1) {
+    if (isOrdered(season, entries, index, trigger)) continue;
+    const most = left < MAX_STAKE ? left : MAX_STAKE;
+    let stake = MIN_STAKE;
+    while (stake < most && !isOrdered(...withStake(season, entries, index, stake, now), index)) {
+      stake += STEP;
+    }
+    stake = stake > most ? most : stake;
+    const entry = entries[index];
+    if (entry === undefined || stake < MIN_STAKE) continue;
+    [season, entries] = withStake(season, entries, index, stake, now);
+    left -= stake;
+    plan.push({ player: entry.player, stake });
+  }
+  return plan;
 }

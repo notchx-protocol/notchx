@@ -9,18 +9,33 @@
  *
  * SEED_KEYS_DIR holds seed-1.json to seed-6.json, devnet-only burner keypairs.
  */
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { AccountRole, address, createKeyPairSignerFromBytes, createSolanaRpc } from '@solana/kit';
+import {
+  AccountRole,
+  address,
+  createKeyPairSignerFromBytes,
+  createKeyPairSignerFromPrivateKeyBytes,
+  createSolanaRpc,
+} from '@solana/kit';
 
-import { betAddress, placeBetInstruction } from '@notchx/programs';
+import {
+  accountBytes,
+  betAddress,
+  decodeBet,
+  decodeSeason,
+  lockAt,
+  placeBetInstruction,
+} from '@notchx/programs';
+import type { Entry } from '@notchx/programs';
 import { createSender, signerFromSecret, websocketUrl } from '@notchx/programs/send';
 import type { Sender } from '@notchx/programs/send';
 
 import { loadEnv } from './config/env.ts';
-import { seedStakes } from './league/seed.ts';
+import { seedStakes, topUps } from './league/seed.ts';
 import { log } from './lib/log.ts';
 
 import type { Address, Instruction, KeyPairSigner } from '@solana/kit';
@@ -75,6 +90,16 @@ async function loadSeeds(): Promise<KeyPairSigner[]> {
   );
 }
 
+/** One agent in the season's book, as apps/api serves it; lamports are strings. */
+interface BookEntry {
+  readonly address: Address;
+  readonly player: Address;
+  readonly joinedAt: number;
+  readonly staked: string;
+  readonly weight: string;
+  readonly backers: number;
+}
+
 interface Place {
   readonly season: { readonly id: number; readonly address: Address };
   readonly place: number;
@@ -88,13 +113,13 @@ async function seedPlace(
   { season, place, seed, entry, stake }: Place,
   treasury: KeyPairSigner,
   sendTreasury: Sender,
-): Promise<void> {
+): Promise<'placed' | 'already placed'> {
   const bet = await betAddress(season.address, seed.address);
   const fields = { season: season.id, place, agent: entry.player, seed: seed.address };
   const { value: account } = await rpc.getAccountInfo(bet, { encoding: 'base64' }).send();
   if (account !== null) {
     log('info', 'Seed already placed', fields);
-    return;
+    return 'already placed';
   }
   const { value: balance } = await rpc.getBalance(seed.address).send();
   const topUp = stake + RESERVE > balance ? stake + RESERVE - balance : 0n;
@@ -104,7 +129,7 @@ async function seedPlace(
     topUpSol: Number(topUp) / SOL,
   });
   if (isDryRun) {
-    return;
+    return 'placed';
   }
   if (topUp > 0n) {
     await sendTreasury([transfer(treasury, seed.address, topUp)]);
@@ -119,6 +144,92 @@ async function seedPlace(
     }),
   ]);
   log('info', 'Seed placed', { ...fields, signature });
+  return 'placed';
+}
+
+/** Top-ups stop this long before bets close, so none lands after. */
+const LOCK_MARGIN_SECONDS = 300;
+/** Top-up wallets: each bets at most once a season, so this caps a season's top-ups. */
+const TOP_UP_WALLETS = 6;
+
+/**
+ * Top-up wallet n, derived from the treasury's secret so there is no key file to keep. The same
+ * wallets serve every season (a bet is per season and wallet); apps/web labels them NotchX seeds.
+ */
+async function topUpSigner(secret: string, index: number): Promise<KeyPairSigner> {
+  const seed = createHash('sha256')
+    .update(`notchx-top-up/${String(index)}/${secret}`)
+    .digest();
+  return createKeyPairSignerFromPrivateKeyBytes(Uint8Array.from(seed));
+}
+
+/** The top-up wallets with what each has bet this season, undefined for those still free. */
+async function topUpWallets(
+  secret: string,
+  season: Address,
+): Promise<{ signer: KeyPairSigner; stake: bigint | undefined }[]> {
+  return Promise.all(
+    Array.from({ length: TOP_UP_WALLETS }, async (_, index) => {
+      const signer = await topUpSigner(secret, index);
+      const bet = await betAddress(season, signer.address);
+      const { value } = await rpc.getAccountInfo(bet, { encoding: 'base64' }).send();
+      const placed = value === null ? undefined : decodeBet(bet, accountBytes(value.data[0]));
+      return { signer, stake: placed?.stake };
+    }),
+  );
+}
+
+/**
+ * Keeps the odds rising down the standings while bets are open: seed bets on the agents that
+ * climbed past their seed (see topUps), from fresh top-up wallets, within SEED_TOP_UP_BUDGET_SOL a
+ * season.
+ */
+async function rebalance(
+  secret: string,
+  season: { readonly id: number; readonly address: Address },
+  ranked: readonly string[],
+  book: readonly BookEntry[],
+  treasury: KeyPairSigner,
+  sendTreasury: Sender,
+): Promise<void> {
+  const { value } = await rpc.getAccountInfo(season.address, { encoding: 'base64' }).send();
+  const state =
+    value === null ? undefined : decodeSeason(season.address, accountBytes(value.data[0]));
+  const now = Math.floor(Date.now() / 1000);
+  if (state?.status !== 'open' || now > lockAt(state) - LOCK_MARGIN_SECONDS) {
+    log('info', 'Bets are closed: no top-ups', { season: season.id });
+    return;
+  }
+  const entries: Entry[] = ranked
+    .map((player) => book.find((candidate) => candidate.player === player))
+    .filter((item) => item !== undefined)
+    .map((item) => ({
+      address: item.address,
+      season: season.address,
+      player: item.player,
+      joinedAt: item.joinedAt,
+      staked: BigInt(item.staked),
+      weight: BigInt(item.weight),
+      backers: item.backers,
+    }));
+  const wallets = await topUpWallets(secret, season.address);
+  const spent = wallets.reduce((sum, { stake = 0n }) => sum + stake, 0n);
+  const free = wallets.filter(({ stake }) => stake === undefined).map(({ signer }) => signer);
+  const budget = BigInt(Math.round(env.SEED_TOP_UP_BUDGET_SOL * SOL)) - spent;
+  const plan = topUps({ season: state, entries, now, budget: budget > 0n ? budget : 0n });
+  log('info', plan.length === 0 ? 'Odds follow the standings' : 'Topping up', {
+    season: season.id,
+    spentSol: Number(spent) / SOL,
+    freeWallets: free.length,
+  });
+  for (const [index, { player, stake }] of plan.slice(0, free.length).entries()) {
+    const signer = free[index];
+    const entry = entries.find((item) => item.player === player);
+    if (signer === undefined || entry === undefined) continue;
+    const place = ranked.indexOf(player) + 1;
+    // eslint-disable-next-line no-await-in-loop -- one wallet at a time keeps the treasury's transfers in order.
+    await seedPlace({ season, place, seed: signer, entry, stake }, treasury, sendTreasury);
+  }
 }
 
 async function main(): Promise<void> {
@@ -142,9 +253,7 @@ async function main(): Promise<void> {
     getJson<{ season: { standings: { rank: number; player: string; average: number | null }[] } }>(
       `/v1/league/${String(season.id)}`,
     ),
-    getJson<{ entries: { address: Address; player: string }[] }>(
-      `/v1/league/${String(season.id)}/book`,
-    ),
+    getJson<{ entries: BookEntry[] }>(`/v1/league/${String(season.id)}/book`),
   ]);
   const ranked = detail.standings.toSorted((a, b) => a.rank - b.rank).map((row) => row.player);
   const scored = detail.standings.filter((row) => row.average !== null).length;
@@ -155,13 +264,22 @@ async function main(): Promise<void> {
   }
   const budget = BigInt(Math.round(env.SEED_BUDGET_SOL * SOL));
   const sendTreasury = createSender({ rpcUrl: env.SOLANA_RPC_URL, wsUrl, signer: treasury });
+  let isSeeded = true;
   for (const [index, { player, stake }] of seedStakes(ranked, budget).entries()) {
     const seed = seeds[index];
     const entry = entries.find((item) => item.player === player);
-    if (seed !== undefined && entry !== undefined) {
-      // eslint-disable-next-line no-await-in-loop -- one wallet at a time keeps the treasury's transfers in order.
-      await seedPlace({ season, place: index + 1, seed, entry, stake }, treasury, sendTreasury);
-    }
+    if (seed === undefined || entry === undefined) continue;
+    // eslint-disable-next-line no-await-in-loop -- one wallet at a time keeps the treasury's transfers in order.
+    const outcome = await seedPlace(
+      { season, place: index + 1, seed, entry, stake },
+      treasury,
+      sendTreasury,
+    );
+    isSeeded &&= outcome === 'already placed';
+  }
+  // The book lags a seed just placed by a few seconds: top up from the next run on.
+  if (isSeeded) {
+    await rebalance(env.WALLET_PK, season, ranked, entries, treasury, sendTreasury);
   }
 }
 
