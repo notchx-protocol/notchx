@@ -7,3 +7,9 @@ packages:
 peerDependencyRules:
   allowedVersions:
     eslint-plugin-jsx-a11y>eslint: '10'
+
+# @solana/web3.js (the wallet adapter's peer) still asks for jayson 4, whose uuid and stream-json
+# have open advisories; jayson 5 drops both and keeps the browser client web3.js imports.
+# Remove once web3.js depends on jayson 5.
+overrides:
+  '@solana/web3.js>jayson': ^5.1.0
