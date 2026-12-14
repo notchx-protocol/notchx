@@ -210,6 +210,27 @@ describe('api', () => {
     expect(ratings.headers.get('cross-origin-resource-policy')).toBe('same-origin');
   });
 
+  it('marks the last rating of a token that left the universe as not current', async () => {
+    const other = 'Tok2'.padEnd(32, '2');
+    saveRun(store, true);
+
+    await expect(getJson(`/v1/ratings/${MINT}`)).resolves.toMatchObject({
+      body: { current: true, rating: { grade: 'AAA' } },
+    });
+
+    store.saveRun({
+      ...newRun('{"run":2}'),
+      entries: [{ ...entry(true), token: { address: other, name: 'Token Two', symbol: 'TWO' } }],
+    });
+
+    await expect(getJson(`/v1/ratings/${MINT}`)).resolves.toMatchObject({
+      body: { current: false, rating: { grade: 'AAA', runId: 1 } },
+    });
+    await expect(getJson(`/v1/ratings/${other}`)).resolves.toMatchObject({
+      body: { current: true },
+    });
+  });
+
   it('serves token prices for charts and the grade mix of recent runs', async () => {
     saveRun(store, true);
     saveRun(store, false);

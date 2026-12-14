@@ -37,6 +37,8 @@ export function ratingsRoutes({ store }: ApiDependencies): Hono {
     const run = store.getRun(latest.runId);
     return c.json({
       meta: META,
+      // A token that left the universe keeps its history, but its last grade is no longer current.
+      current: latest.runId === store.latestRun()?.id,
       rating: latest,
       run: run === undefined ? null : runSummary(run),
       history: history.map(({ runId, asOf, grade, score }) => ({ runId, asOf, grade, score })),
