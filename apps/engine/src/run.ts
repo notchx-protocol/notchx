@@ -98,13 +98,13 @@ async function attestGrades(
 }
 
 /** Discovers, grades and saves one run, then commits its payload hash on Solana. */
-export async function runIndexer(options: RunOptions): Promise<RunSummary> {
+export async function runRating(options: RunOptions): Promise<RunSummary> {
   const now = options.now ?? (() => new Date());
   const startedAt = now();
   const asOf = startedAt.toISOString();
   const addresses = await discoverTokens(options.client, options.tokenLimit);
 
-  // ponytail: grades every token at once; fine while INDEXER_TOKEN_LIMIT keeps a run under the
+  // ponytail: grades every token at once; fine while ENGINE_TOKEN_LIMIT keeps a run under the
   // plan's rate limit. Add a concurrency limit if that limit or the plan changes.
   const results = await Promise.allSettled(
     addresses.map((address) => gradeToken(options.client, address, startedAt)),

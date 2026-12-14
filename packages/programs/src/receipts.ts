@@ -67,7 +67,7 @@ export async function receiptAddress(mint: Address, caller: Address): Promise<Ad
   return pda;
 }
 
-/** Where the NotchX indexer keeps the mint's current grade on the Solana Attestation Service. */
+/** Where the NotchX engine keeps the mint's current grade on the Solana Attestation Service. */
 export async function attestationAddress(mint: Address): Promise<Address> {
   const [pda] = await getProgramDerivedAddress({
     programAddress: SAS_PROGRAM,

@@ -21,7 +21,7 @@ const schema = z.object({
   /** Defaults to SOLANA_RPC_URL with a ws(s) scheme. */
   SOLANA_WS_URL: optionalText.pipe(z.url().optional()),
   /** At most 100: a run makes about 3 calls per token, under the Analyst plan's 500 calls/min. */
-  INDEXER_TOKEN_LIMIT: z.coerce.number().int().min(1).max(100).default(40),
+  ENGINE_TOKEN_LIMIT: z.coerce.number().int().min(1).max(100).default(40),
   /** Opens devnet league seasons this many hours long. Unset, the league is off. */
   LEAGUE_SEASON_HOURS: optionalText
     .transform((value) => (value === undefined ? undefined : Number(value)))
@@ -35,7 +35,7 @@ const schema = z.object({
   /** The share of the winner's prize that goes to its backers, set with the config. */
   LEAGUE_BACKER_SHARE_BPS: z.coerce.number().int().min(0).max(5000).default(2000),
   /** Run on this interval instead of once. */
-  INDEXER_INTERVAL_MINUTES: optionalText
+  ENGINE_INTERVAL_MINUTES: optionalText
     .transform((value) => (value === undefined ? undefined : Number(value)))
     .pipe(z.number().int().min(5).optional()),
 });

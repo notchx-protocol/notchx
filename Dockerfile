@@ -6,12 +6,12 @@ ENV CI=true COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /app
 
-# api and indexer run their TypeScript directly (Node type stripping): source plus production
+# api and engine run their TypeScript directly (Node type stripping): source plus production
 # dependencies, no build step.
 FROM base AS server
 COPY . .
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts \
-      --filter @notchx/api... --filter @notchx/indexer... \
+      --filter @notchx/api... --filter @notchx/engine... \
  && mkdir /data && chown node:node /data
 ENV NODE_ENV=production
 USER node
@@ -20,8 +20,8 @@ FROM server AS api
 EXPOSE 8787
 CMD ["node", "apps/api/src/main.ts"]
 
-FROM server AS indexer
-CMD ["node", "apps/indexer/src/main.ts"]
+FROM server AS engine
+CMD ["node", "apps/engine/src/main.ts"]
 
 # chain: the Carbon indexer (Rust). Only its binary ships, as the same uid as the node user,
 # so both can write the shared SQLite database on the data volume.

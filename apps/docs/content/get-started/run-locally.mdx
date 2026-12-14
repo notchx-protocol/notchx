@@ -1,18 +1,24 @@
 ---
 title: Run it locally
-description: Run the indexer, API, app, landing page and docs on your machine.
+description: Run the engine, the chain index, the API, the app, the landing page and the docs on your machine.
 ---
 
-You need Node.js 24 and pnpm 10 (pinned in `package.json`). The indexer also needs a Coingecko Pro API key (Analyst plan or higher, for the megafilter).
+You need Node.js 24 and pnpm 10 (pinned in `package.json`). The engine also needs a Coingecko Pro API key (Analyst plan or higher, for the megafilter).
 
 ```bash
 pnpm install
 cp .env.example .env   # set COINGECKO_PRO_API_KEY; WALLET_PK (a funded devnet wallet) is optional
-pnpm indexer           # one rating run into data/notchx.db, committed on Solana if WALLET_PK is set
+pnpm engine            # one rating run into data/notchx.db, committed on Solana if WALLET_PK is set
 pnpm api               # http://localhost:8787
 pnpm build && pnpm web # http://localhost:3000
 pnpm landing           # http://localhost:3001, with links and figures from the local app and API
 pnpm docs              # http://localhost:3002, this site
+```
+
+Receipts and the arena's book come from the chain index, a [Carbon](https://carbon.sevenlabs.org) pipeline in Rust (1.98.1, pinned by `apps/chain/rust-toolchain.toml`). Run it next to the API:
+
+```bash
+cd apps/chain && DATABASE_PATH=../../data/notchx.db cargo run --release
 ```
 
 Without `WALLET_PK`, runs are saved but neither committed nor attested. `pnpm landing --api https://api.notchx.site` shows production figures on the landing page instead. Every variable is documented in `.env.example`.
@@ -29,4 +35,4 @@ The tests run the compiled programs in LiteSVM: receipts against fake attestatio
 
 ## Arena seasons
 
-Set `LEAGUE_SEASON_HOURS` to let the indexer open, settle and cancel seasons. `WALLET_PK` must then be the admin wallet the league program hardcodes.
+Set `LEAGUE_SEASON_HOURS` to let the engine open, settle and cancel seasons, from the accounts the chain index holds. `WALLET_PK` must then be the admin wallet the league program hardcodes.

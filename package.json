@@ -24,7 +24,7 @@
     "test:regression": "vitest run --project regression --passWithNoTests",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
-    "indexer": "pnpm --filter @notchx/indexer start",
+    "engine": "pnpm --filter @notchx/engine start",
     "api": "pnpm --filter @notchx/api start",
     "web": "pnpm --filter @notchx/web start",
     "landing": "pnpm --filter @notchx/landing start",

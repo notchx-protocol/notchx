@@ -269,7 +269,7 @@ export interface Store {
   getRun(id: number): RunRecord | undefined;
   latestRun(): RunRecord | undefined;
   /**
-   * Changes whenever the database does: on a commit from another connection (the indexer) and
+   * Changes whenever the database does: on a commit from another connection (the engine) and
    * on a write through this one. Reads can be reused for as long as it stays the same.
    */
   writeVersion(): string;

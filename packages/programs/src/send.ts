@@ -1,4 +1,4 @@
-/** Signing and sending NotchX transactions from Node: the indexer and the league agent. */
+/** Signing and sending NotchX transactions from Node: the engine and the league agent. */
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import {

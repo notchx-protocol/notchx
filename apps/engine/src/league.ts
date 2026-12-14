@@ -228,7 +228,7 @@ async function openSeason(options: LeagueOptions, seasons: readonly Season[], no
 }
 
 /**
- * Runs the league after an indexer run: scores every season from Solana's receipts and the
+ * Runs the league after a rating run: scores every season from Solana's receipts and the
  * hourly prices NotchX records, closes the seasons that ended and opens the next one.
  */
 export async function runLeague(options: LeagueOptions): Promise<LeagueSummary> {

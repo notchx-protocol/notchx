@@ -12,7 +12,7 @@ import type { Address } from '@solana/kit';
 
 /** A call in a season's last two hours may get no hourly price before the season ends. */
 const MIN_SECONDS_LEFT = 2 * 3600;
-/** Ratings older than this mean the hourly indexer has stopped; the agent waits. */
+/** Ratings older than this mean the hourly engine has stopped; the agent waits. */
 const MAX_RATING_AGE_SECONDS = 2 * 3600;
 /** Room for transaction fees and receipt rent on top of the entry fee. */
 const FEE_BUFFER_LAMPORTS = 20_000_000n;

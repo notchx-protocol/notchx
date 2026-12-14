@@ -12,7 +12,7 @@ import { createMemoCommitter } from './commit.ts';
 import { loadEnv } from './env.ts';
 import { runLeague } from './league.ts';
 import { errorFields, log } from './log.ts';
-import { runIndexer } from './run.ts';
+import { runRating } from './run.ts';
 
 import type { Attester } from './attest.ts';
 import type { Committer } from './commit.ts';
@@ -74,13 +74,13 @@ async function updateLeague(): Promise<void> {
 /** Logs the outcome; a failed run or a failed commitment sets a non-zero exit code. */
 async function runOnce(): Promise<void> {
   try {
-    const summary = await runIndexer({
+    const summary = await runRating({
       client,
       store,
       commit,
       attest,
       cluster: env.SOLANA_CLUSTER,
-      tokenLimit: env.INDEXER_TOKEN_LIMIT,
+      tokenLimit: env.ENGINE_TOKEN_LIMIT,
     });
     log('info', 'Run complete', { ...summary });
     if (commit !== undefined && summary.signature === null) {
@@ -102,11 +102,11 @@ function runEvery(intervalMs: number): void {
   }, intervalMs);
 }
 
-if (env.INDEXER_INTERVAL_MINUTES === undefined) {
+if (env.ENGINE_INTERVAL_MINUTES === undefined) {
   await runOnce();
   store.close();
 } else {
-  log('info', 'Running on an interval', { minutes: env.INDEXER_INTERVAL_MINUTES });
+  log('info', 'Running on an interval', { minutes: env.ENGINE_INTERVAL_MINUTES });
   await runOnce();
-  runEvery(env.INDEXER_INTERVAL_MINUTES * 60_000);
+  runEvery(env.ENGINE_INTERVAL_MINUTES * 60_000);
 }

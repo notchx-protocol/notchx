@@ -24,8 +24,8 @@ services:
     volumes: [data:/data]
     ports: ['127.0.0.1:3702:8787']
 
-  indexer:
-    build: { context: ., target: indexer }
+  engine:
+    build: { context: ., target: engine }
     restart: unless-stopped
     logging: *logging
     # Only COINGECKO_PRO_API_KEY and WALLET_PK belong in this file; keep it mode 600.
@@ -34,7 +34,7 @@ services:
       DATABASE_PATH: /data/notchx.db
       SOLANA_CLUSTER: devnet
       SOLANA_RPC_URL: https://api.devnet.solana.com
-      INDEXER_INTERVAL_MINUTES: '60'
+      ENGINE_INTERVAL_MINUTES: '60'
       # Devnet league: 24-hour seasons, 0.05 test SOL to enter, 10% of each pot to NotchX.
       LEAGUE_SEASON_HOURS: '24'
       LEAGUE_ENTRY_FEE_SOL: '0.05'

@@ -26,7 +26,7 @@ function receiptBytes(grade: number): Uint8Array {
 }
 
 describe('receipts program client', () => {
-  it('derives the attestation address the NotchX indexer writes to', async () => {
+  it('derives the attestation address the NotchX engine writes to', async () => {
     // Read from devnet: the attestation of this mint in run 30.
     await expect(attestationAddress(MINT)).resolves.toBe(
       'H75PGv24q7D1XXxBigqHRpi2H5WpsqSf9Hkpw5imd6o6',
