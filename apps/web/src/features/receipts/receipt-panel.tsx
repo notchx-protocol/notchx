@@ -37,7 +37,7 @@ interface Notice {
 }
 
 function describeError(error: unknown): string {
-  const text = error instanceof Error ? error.message : 'Something went wrong.';
+  const text = (error instanceof Error && error.message) || 'Something went wrong.';
   const fallback = /reject|cancel|denied/i.test(text) ? 'Cancelled in the wallet.' : text;
   return receiptErrorMessage(error) ?? fallback;
 }
@@ -65,12 +65,22 @@ const NO_ADAPTERS: ComponentProps<typeof WalletProvider>['wallets'] = [];
  * The side panel: post a receipt, a permanent public call on this token, stamped on Solana
  * with its grade right now. Wallets connect through the Solana Wallet Adapter.
  */
-export function ReceiptPanel(properties: ComponentProps<typeof Panel>) {
+export function ReceiptPanel(
+  properties: Omit<ComponentProps<typeof Panel>, 'notice' | 'onNotice'>,
+) {
+  // Held here so a failed or cancelled wallet connection shows in the panel like a failed post.
+  const [notice, setNotice] = useState<Notice>();
   return (
     <ConnectionProvider endpoint={properties.rpcUrl}>
-      <WalletProvider wallets={NO_ADAPTERS} autoConnect>
+      <WalletProvider
+        wallets={NO_ADAPTERS}
+        autoConnect
+        onError={(error) => {
+          setNotice({ isError: true, text: describeError(error) });
+        }}
+      >
         <WalletModalProvider>
-          <Panel {...properties} />
+          <Panel {...properties} notice={notice} onNotice={setNotice} />
         </WalletModalProvider>
       </WalletProvider>
     </ConnectionProvider>
@@ -84,6 +94,8 @@ function Panel({
   rpcUrl,
   isAttested,
   callers,
+  notice,
+  onNotice: setNotice,
 }: {
   readonly mint: string;
   readonly symbol: string;
@@ -92,12 +104,13 @@ function Panel({
   readonly isAttested: boolean;
   /** Wallets that already hold a receipt for this token. */
   readonly callers: readonly string[] | undefined;
+  readonly notice: Notice | undefined;
+  readonly onNotice: (notice: Notice | undefined) => void;
 }) {
   const router = useRouter();
   const walletState = useWallet();
   const { publicKey, wallet } = walletState;
   const { setVisible } = useWalletModal();
-  const [notice, setNotice] = useState<Notice>();
   const [isBusy, setIsBusy] = useState(false);
   /** Wallets that posted here, before the server's list catches up. */
   const [postedBy, setPostedBy] = useState<readonly string[]>([]);
@@ -140,6 +153,7 @@ function Panel({
       <button
         type="button"
         onClick={() => {
+          setNotice(undefined);
           setVisible(true);
         }}
         className={PRIMARY}
