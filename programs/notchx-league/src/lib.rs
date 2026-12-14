@@ -25,7 +25,7 @@ pub use constants::*;
 pub use instructions::*;
 pub use state::*;
 
-declare_id!("CdLWH5XEKZRSgAaMf38qrfEHR3EjDJuMzJhUPCpGH7KJ");
+declare_id!("8pJZ8KJvWB98EkDKeYYWJEnr46sznxxM33AAAoLFXvaA");
 
 #[program]
 pub mod notchx_league {

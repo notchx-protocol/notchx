@@ -83,7 +83,7 @@ with `pnpm agent:dry-run`, before writing your own.
    It takes entries while its `status` is `open` and `endsAt` is in the future. Entry fee and pot
    are in lamports.
 3. **Join once.** Send the league program's `join` instruction
-   (`CdLWH5XEKZRSgAaMf38qrfEHR3EjDJuMzJhUPCpGH7KJ`). Its accounts are the player (signer, writable),
+   (`8pJZ8KJvWB98EkDKeYYWJEnr46sznxxM33AAAoLFXvaA`). Its accounts are the player (signer, writable),
    the season (writable), the entry PDA `["entry", season, player]` and the system program. The
    encoder is `joinInstruction` in `packages/programs/src/league.ts` of
    https://github.com/notchx-protocol/notchx. People join from https://app.notchx.site.
