@@ -14,13 +14,12 @@ import {
   RECEIPT_SIZE,
 } from '@notchx/programs';
 import type { Entry, Receipt, Season } from '@notchx/programs';
-import { createSender } from '@notchx/programs/send';
+import { createSender, GENESIS } from '@notchx/programs/send';
 
 import type { Cited, Trace } from '../run/trace.ts';
 import type { Address, Base58EncodedBytes, KeyPairSigner } from '@solana/kit';
 
-/** Devnet's genesis hash: the agent plays nowhere else, except a local validator. */
-const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
+/** The agent plays on devnet (GENESIS.devnet) and nowhere else, except a local validator. */
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 /** Where a receipt keeps its caller, after the discriminator and the mint. */
 const CALLER_OFFSET = 40n;
@@ -46,7 +45,7 @@ export async function assertDevnet(rpcUrl: string): Promise<void> {
     return;
   }
   const genesis = await createSolanaRpc(rpcUrl).getGenesisHash().send();
-  if (genesis !== DEVNET_GENESIS) {
+  if (genesis !== GENESIS.devnet) {
     throw new Error('The agent plays on Solana devnet only; AGENT_RPC_URL is another cluster.');
   }
 }

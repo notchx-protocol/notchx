@@ -17,7 +17,6 @@ import path from 'node:path';
 import {
   AccountRole,
   address,
-  createKeyPairSignerFromBytes,
   createKeyPairSignerFromPrivateKeyBytes,
   createSolanaRpc,
 } from '@solana/kit';
@@ -25,13 +24,16 @@ import {
 import {
   accountBytes,
   betAddress,
+  betPayout,
+  closeBetInstruction,
   decodeBet,
   decodeSeason,
   lockAt,
+  NOTCHX_SEEDS,
   placeBetInstruction,
 } from '@notchx/programs';
-import type { Entry } from '@notchx/programs';
-import { createSender, signerFromSecret, websocketUrl } from '@notchx/programs/send';
+import type { Bet, Entry } from '@notchx/programs';
+import { createSender, GENESIS, signerFromSecret, websocketUrl } from '@notchx/programs/send';
 import type { Sender } from '@notchx/programs/send';
 
 import { loadEnv } from './config/env.ts';
@@ -47,7 +49,6 @@ const MIN_SCORED = 2;
 /** Left in each seed wallet for the bet account's rent and fees. */
 const RESERVE = 10_000_000n;
 const SYSTEM_PROGRAM = address('11111111111111111111111111111111');
-const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 
 const env = loadEnv();
 const isDryRun = process.argv.includes('--dry-run');
@@ -84,8 +85,7 @@ async function loadSeeds(): Promise<KeyPairSigner[]> {
     Array.from({ length: SEEDS }, async (_, index) => {
       const file = path.join(directory, `seed-${String(index + 1)}.json`);
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- the operator's own key directory.
-      const bytes = JSON.parse(await readFile(file, 'utf8')) as number[];
-      return createKeyPairSignerFromBytes(Uint8Array.from(bytes));
+      return signerFromSecret(await readFile(file, 'utf8'), file);
     }),
   );
 }
@@ -152,34 +152,111 @@ const LOCK_MARGIN_SECONDS = 300;
 /** Top-up wallets: each bets at most once a season, so this caps a season's top-ups. */
 const TOP_UP_WALLETS = 6;
 
-/**
- * Top-up wallet n, derived from the treasury's secret so there is no key file to keep. The same
- * wallets serve every season (a bet is per season and wallet); apps/web labels them NotchX seeds.
- */
-async function topUpSigner(secret: string, index: number): Promise<KeyPairSigner> {
-  const seed = createHash('sha256')
-    .update(`notchx-top-up/${String(index)}/${secret}`)
-    .digest();
+/** A wallet derived from the treasury's secret and a label, so there is no key file to keep. */
+async function derivedSigner(secret: string, label: string): Promise<KeyPairSigner> {
+  const seed = createHash('sha256').update(`${label}/${secret}`).digest();
   return createKeyPairSignerFromPrivateKeyBytes(Uint8Array.from(seed));
 }
 
+/**
+ * The top-up wallets. The same wallets serve every season (a bet is per season and wallet);
+ * apps/web labels them NotchX seeds.
+ */
+const topUpSigners = (secret: string) =>
+  Promise.all(
+    Array.from({ length: TOP_UP_WALLETS }, (_, index) =>
+      derivedSigner(secret, `notchx-top-up/${String(index)}`),
+    ),
+  );
+
+/** Season 1's first two top-ups, from before the wallets above: kept so their bets get claimed. */
+const legacyTopUpSigners = (secret: string) =>
+  Promise.all(
+    [0, 1].map((index) => derivedSigner(secret, `notchx-seed-top-up/1/${String(index)}`)),
+  );
+
 /** The top-up wallets with what each has bet this season, undefined for those still free. */
 async function topUpWallets(
-  secret: string,
+  signers: readonly KeyPairSigner[],
   season: Address,
 ): Promise<{ signer: KeyPairSigner; stake: bigint | undefined }[]> {
-  const wallets = [];
-  // One read at a time: devnet's public RPC answers bursts with 429.
-  for (let index = 0; index < TOP_UP_WALLETS; index += 1) {
-    /* eslint-disable no-await-in-loop -- sequential on purpose, see above. */
-    const signer = await topUpSigner(secret, index);
-    const bet = await betAddress(season, signer.address);
-    const { value } = await rpc.getAccountInfo(bet, { encoding: 'base64' }).send();
-    /* eslint-enable no-await-in-loop */
-    const placed = value === null ? undefined : decodeBet(bet, accountBytes(value.data[0]));
-    wallets.push({ signer, stake: placed?.stake });
+  const bets = await Promise.all(signers.map((signer) => betAddress(season, signer.address)));
+  const { value } = await rpc.getMultipleAccounts(bets, { encoding: 'base64' }).send();
+  return signers.map((signer, index) => {
+    const info = value[index];
+    const bet = bets[index];
+    const placed =
+      info && bet !== undefined ? decodeBet(bet, accountBytes(info.data[0])) : undefined;
+    return { signer, stake: placed?.stake };
+  });
+}
+
+/** Closes one bet, paying out to its wallet; a failure waits for the next run. */
+async function claim(
+  wallet: KeyPairSigner,
+  season: { id: number; address: Address },
+  bet: Bet,
+  payout: bigint,
+) {
+  const fields = { season: season.id, wallet: wallet.address, payoutSol: Number(payout) / SOL };
+  log('info', isDryRun ? 'Would claim' : 'Claiming', fields);
+  if (isDryRun) {
+    return;
   }
-  return wallets;
+  try {
+    const signature = await createSender({ rpcUrl: env.SOLANA_RPC_URL, wsUrl, signer: wallet })([
+      closeBetInstruction({ bettor: wallet.address, season: season.address, bet: bet.address }),
+    ]);
+    log('info', 'Claimed', { ...fields, signature });
+  } catch (error) {
+    log('warn', 'Could not claim; the next run tries again', {
+      ...fields,
+      error: error instanceof Error ? error.message : 'unknown error',
+    });
+  }
+}
+
+/** The wallets' bets in `season` that pay out now: won, lost (rent back) or refunded. */
+async function finishedBets(
+  wallets: readonly KeyPairSigner[],
+  season: Address,
+  now: number,
+): Promise<{ wallet: KeyPairSigner; bet: Bet; payout: bigint }[]> {
+  const bets = await Promise.all(wallets.map((wallet) => betAddress(season, wallet.address)));
+  const { value } = await rpc.getMultipleAccounts([season, ...bets], { encoding: 'base64' }).send();
+  const [seasonInfo, ...betInfos] = value;
+  const state = seasonInfo ? decodeSeason(season, accountBytes(seasonInfo.data[0])) : undefined;
+  if (state === undefined) {
+    return [];
+  }
+  return wallets
+    .map((wallet, index) => {
+      const info = betInfos[index];
+      const address = bets[index];
+      const bet = info && address ? decodeBet(address, accountBytes(info.data[0])) : undefined;
+      const payout = bet ? betPayout(state, bet, now) : undefined;
+      return bet === undefined || payout === undefined ? undefined : { wallet, bet, payout };
+    })
+    .filter((item) => item !== undefined);
+}
+
+/**
+ * Pays out every NotchX wallet's bets in seasons with a result, so winnings and stakes return to
+ * the wallets and the next seed tops up only what is missing.
+ */
+async function claimFinished(
+  wallets: readonly KeyPairSigner[],
+  seasons: readonly { readonly id: number; readonly address: Address }[],
+): Promise<void> {
+  const now = Math.floor(Date.now() / 1000);
+  for (const season of seasons) {
+    /* eslint-disable no-await-in-loop -- one season and wallet at a time: devnet's RPC limits bursts. */
+    const finished = await finishedBets(wallets, season.address, now);
+    for (const { wallet, bet, payout } of finished) {
+      await claim(wallet, season, bet, payout);
+    }
+    /* eslint-enable no-await-in-loop */
+  }
 }
 
 /**
@@ -188,7 +265,7 @@ async function topUpWallets(
  * season.
  */
 async function rebalance(
-  secret: string,
+  signers: readonly KeyPairSigner[],
   season: { readonly id: number; readonly address: Address },
   ranked: readonly string[],
   book: readonly BookEntry[],
@@ -215,7 +292,7 @@ async function rebalance(
       weight: BigInt(item.weight),
       backers: item.backers,
     }));
-  const wallets = await topUpWallets(secret, season.address);
+  const wallets = await topUpWallets(signers, season.address);
   const spent = wallets.reduce((sum, { stake = 0n }) => sum + stake, 0n);
   const free = wallets.filter(({ stake }) => stake === undefined).map(({ signer }) => signer);
   const budget = BigInt(Math.round(env.SEED_TOP_UP_BUDGET_SOL * SOL)) - spent;
@@ -239,14 +316,25 @@ async function main(): Promise<void> {
   if (env.WALLET_PK === undefined) {
     throw new Error('WALLET_PK is not set.');
   }
-  if ((await rpc.getGenesisHash().send()) !== DEVNET_GENESIS) {
+  if ((await rpc.getGenesisHash().send()) !== GENESIS.devnet) {
     throw new Error('Seeding runs on devnet only.');
   }
   const treasury = await signerFromSecret(env.WALLET_PK, 'WALLET_PK');
   const seeds = await loadSeeds();
+  const topUpKeys = await topUpSigners(env.WALLET_PK);
+  const wallets = [...seeds, ...topUpKeys, ...(await legacyTopUpSigners(env.WALLET_PK))];
+  // The web labels these addresses: a re-encoded WALLET_PK would derive unlabelled wallets and
+  // spend a fresh top-up budget, so stop instead.
+  const stray = wallets.find((wallet) => !NOTCHX_SEEDS.has(wallet.address));
+  if (stray !== undefined) {
+    throw new Error(
+      `${stray.address} is not a NotchX seed wallet: did WALLET_PK or the keys change?`,
+    );
+  }
   const { seasons } = await getJson<{
     seasons: { id: number; address: Address; status: string }[];
   }>('/v1/league');
+  await claimFinished(wallets, seasons);
   const season = seasons.find((item) => item.status === 'open');
   if (season === undefined) {
     log('info', 'No open season to seed');
@@ -282,7 +370,7 @@ async function main(): Promise<void> {
   }
   // The book lags a seed just placed by a few seconds: top up from the next run on.
   if (isSeeded) {
-    await rebalance(env.WALLET_PK, season, ranked, entries, treasury, sendTreasury);
+    await rebalance(topUpKeys, season, ranked, entries, treasury, sendTreasury);
   }
 }
 
