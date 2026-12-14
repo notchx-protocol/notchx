@@ -76,11 +76,12 @@ function fixesFor(rating: Rating): Fix[] {
   const mint = metric(rating, 'controls', 'mintAuthority');
   const freeze = metric(rating, 'controls', 'freezeAuthority');
   const developer = metric(rating, 'controls', 'developerHoldingPercent');
-  const hasDeveloperPenalty = typeof developer === 'number' && developer > 10;
+  const canReduceHolding = typeof developer === 'number' && developer > 10;
   let state: Controls = {
     isMintRevoked: mint === 'revoked',
     isFreezeRevoked: freeze === 'revoked',
-    hasDeveloperPenalty,
+    // An unreported holding is penalized too, but no fix the team makes can lift it.
+    hasDeveloperPenalty: canReduceHolding || developer === null,
   };
   const fixes: Fix[] = [];
   const add = (id: FixId, lifts: CapId | null, next: Controls) => {
@@ -98,7 +99,7 @@ function fixesFor(rating: Rating): Fix[] {
   if (mint === 'active') {
     add('revoke_mint_authority', 'mint_authority_active', { ...state, isMintRevoked: true });
   }
-  if (hasDeveloperPenalty) {
+  if (canReduceHolding) {
     add('reduce_developer_holding', null, { ...state, hasDeveloperPenalty: false });
   }
   return fixes;

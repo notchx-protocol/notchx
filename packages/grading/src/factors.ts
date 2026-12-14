@@ -9,6 +9,7 @@ export type Flag =
   | 'short_price_history'
   | 'holder_data_missing'
   | 'authority_unknown'
+  | 'developer_holding_unknown'
   | 'pool_age_unknown';
 
 export type MetricValue = number | string | null;
@@ -161,14 +162,21 @@ export function holdersFactor(token: TokenInfo): FactorResult {
 
 /**
  * Revoked mint and freeze authorities score 50 each; active or unknown score 0.
- * A developer holding above 10% of supply costs 25 points.
+ * A developer holding above 10% of supply, or an unreported one, costs 25 points.
  */
 export function controlsFactor(token: TokenInfo): FactorResult {
   const { mintAuthority, freezeAuthority, developerHoldingPercent } = token;
   const authorityPoints =
     (mintAuthority === 'revoked' ? 50 : 0) + (freezeAuthority === 'revoked' ? 50 : 0);
   const developerPenalty =
-    developerHoldingPercent !== null && developerHoldingPercent > 10 ? 25 : 0;
+    developerHoldingPercent === null || developerHoldingPercent > 10 ? 25 : 0;
+  const flags: Flag[] = [];
+  if (mintAuthority === 'unknown' || freezeAuthority === 'unknown') {
+    flags.push('authority_unknown');
+  }
+  if (developerHoldingPercent === null) {
+    flags.push('developer_holding_unknown');
+  }
   return factor(
     'controls',
     clamp(authorityPoints - developerPenalty),
@@ -178,7 +186,7 @@ export function controlsFactor(token: TokenInfo): FactorResult {
       honeypot: token.honeypot,
       developerHoldingPercent,
     },
-    mintAuthority === 'unknown' || freezeAuthority === 'unknown' ? ['authority_unknown'] : [],
+    flags,
   );
 }
 

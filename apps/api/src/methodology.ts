@@ -17,7 +17,7 @@ const FACTOR_DESCRIPTIONS: Readonly<Record<FactorId, string>> = {
   holders:
     'Share held by the top 10 holders (70%: 90% scores 0, 10% scores 100) and holder count (30%: 100 scores 0, 100,000 scores 100).',
   controls:
-    'Revoked mint and freeze authorities score 50 each; active or unknown score 0. A developer holding over 10% costs 25 points.',
+    'Revoked mint and freeze authorities score 50 each; active or unknown score 0. A developer holding over 10%, or an unreported one, costs 25 points.',
   age: 'Age of the oldest pool. 1 day scores 0, 365 days scores 100 (log scale).',
 };
 
