@@ -7,7 +7,7 @@ interface Section {
   readonly label: string;
 }
 
-/** Sticky in-page tabs, as on a Morpho vault: the section in view is marked in blue. */
+/** Sticky in-page tabs, as on a Morpho vault: the section in view is marked in the accent. */
 export function SectionTabs({ sections }: { readonly sections: readonly Section[] }) {
   const [active, setActive] = useState(sections[0]?.id);
 

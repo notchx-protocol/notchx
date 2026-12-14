@@ -2,7 +2,7 @@
 
 /*
  * Design tokens after Morpho's app: a near-black canvas, #101011 panels with 0.5px hairlines,
- * Inter body text at weight 450, light display numerals and one blue accent.
+ * Inter body text at weight 450, light display numerals and one aqua accent, the brand color.
  */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -10,7 +10,7 @@
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --color-canvas: #090909;
   --color-panel: #101011;
-  --color-accent: #2973ff;
+  --color-accent: #a8d8dc;
   --animate-ticker: ticker 48s linear infinite;
 
   /* The arena's ticker: two copies of one strip, moved left by one copy's width. */

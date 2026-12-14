@@ -23,7 +23,7 @@ import type { ComponentProps } from 'react';
 
 const FAUCET_URL = 'https://faucet.solana.com';
 const PRIMARY =
-  'inline-flex h-11 w-full items-center justify-center rounded-lg bg-accent px-5 text-[15px] text-white transition hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60';
+  'inline-flex h-11 w-full items-center justify-center rounded-lg bg-accent px-5 text-[15px] text-canvas transition hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60';
 
 interface Notice {
   readonly isError: boolean;

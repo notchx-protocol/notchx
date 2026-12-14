@@ -58,7 +58,7 @@ export function VerifyRun(properties: VerificationInput) {
           void run();
         }}
         disabled={state.status === 'running'}
-        className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-lg bg-accent px-5 text-[15px] text-white transition hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+        className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-lg bg-accent px-5 text-[15px] text-canvas transition hover:bg-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
       >
         {state.status === 'running' ? 'Verifying…' : 'Verify in your browser'}
       </button>

@@ -21,6 +21,7 @@
 
 .wallet-adapter-button-trigger {
   background-color: var(--color-accent);
+  color: var(--color-canvas);
 }
 
 .wallet-adapter-button:not([disabled]):focus-visible {
@@ -298,5 +299,5 @@
   font-size: 18px;
   border: none;
   border-radius: 8px;
-  color: #fff;
+  color: var(--color-canvas);
 }

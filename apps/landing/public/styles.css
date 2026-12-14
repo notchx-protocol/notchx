@@ -1,7 +1,7 @@
 /*
  * NotchX landing, after morpho.org: a slate canvas, framed sections with corner marks and a faint
- * grid, light grotesk headings, mono tags, blue gradient art cards with glass shapes, pill
- * buttons with a blue arrow. No inline styles anywhere, so the CSP needs no 'unsafe-inline'.
+ * grid, light grotesk headings, mono tags, aqua gradient art cards with glass shapes, pill
+ * buttons with an aqua arrow. No inline styles anywhere, so the CSP needs no 'unsafe-inline'.
  */
 
 :root {
@@ -17,8 +17,8 @@
   --slate: #95a1b8;
   --text-soft: rgb(255 255 255 / 75%);
   --hairline: rgb(255 255 255 / 8%);
-  --blue: #2973ff;
-  --blue-soft: #5b95ff;
+  --aqua: #a8d8dc;
+  --aqua-light: #cdebed;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --wrap: min(1180px, 100% - 3rem);
 }
@@ -137,14 +137,14 @@ button:focus-visible {
 
 .btn-nav {
   border-radius: 6px;
-  background: #1f2a3d;
+  background: #18292b;
   padding: 0.45rem 0.85rem;
   font-size: 0.875rem;
   transition: background 150ms;
 }
 
 .btn-nav:hover {
-  background: #283650;
+  background: #21393c;
 }
 
 /* Buttons */
@@ -172,7 +172,7 @@ button:focus-visible {
   height: 1.5rem;
   place-items: center;
   border-radius: 50%;
-  background: var(--blue);
+  background: var(--aqua);
   transition: transform 300ms var(--ease-out);
 }
 
@@ -184,24 +184,25 @@ button:focus-visible {
   width: 0.9rem;
   height: 0.9rem;
   fill: none;
-  stroke: #fff;
+  stroke: #090909;
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.btn-blue {
+.btn-accent {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: linear-gradient(180deg, #4a8bff 0%, var(--blue) 100%);
+  background: linear-gradient(180deg, var(--aqua-light) 0%, var(--aqua) 100%);
+  color: #090909;
   padding: 0.75rem 1.5rem;
   font-size: 0.95rem;
   transition: filter 150ms;
 }
 
-.btn-blue:hover {
+.btn-accent:hover {
   filter: brightness(1.1);
 }
 
@@ -221,13 +222,13 @@ button:focus-visible {
 }
 
 .text-link {
-  color: var(--blue-soft);
+  color: var(--aqua);
   font-size: 0.95rem;
   transition: color 150ms;
 }
 
 .text-link:hover {
-  color: #8fb6ff;
+  color: var(--aqua-light);
 }
 
 /* Frames: corner marks and a faint grid */
@@ -458,7 +459,7 @@ button:focus-visible {
   font-size: 0.89rem;
   letter-spacing: -0.02em;
   line-height: 1.4;
-  color: #dee8fc;
+  color: #e3f2f3;
 }
 
 @media (width >= 900px) {
@@ -521,7 +522,7 @@ button:focus-visible {
   overflow: hidden;
   aspect-ratio: 1;
   border-radius: 10px;
-  background: radial-gradient(circle at 50% 50%, #3f80ff 0%, #5592ff 50%, #7fb0f7 100%);
+  background: radial-gradient(circle at 50% 50%, #5fb3ba 0%, #84c7cc 50%, #b9e1e4 100%);
 }
 
 .art__grid {
@@ -540,7 +541,7 @@ button:focus-visible {
   background: radial-gradient(circle at 50% 50%, rgb(255 255 255 / 4%) 55%, rgb(255 255 255 / 32%));
   box-shadow:
     inset 0 0 28px rgb(255 255 255 / 22%),
-    0 10px 40px rgb(10 40 120 / 18%);
+    0 10px 40px rgb(8 60 66 / 18%);
 }
 
 .glass--bar {
@@ -737,7 +738,7 @@ button:focus-visible {
 .code__key {
   width: 4.5rem;
   flex: none;
-  color: #7aa7ff;
+  color: var(--aqua);
 }
 
 .code__value,
@@ -801,12 +802,12 @@ button:focus-visible {
 .pillars a {
   margin-top: 0.75rem;
   font-size: 0.9rem;
-  color: var(--blue-soft);
+  color: var(--aqua);
   transition: color 150ms;
 }
 
 .pillars a:hover {
-  color: #8fb6ff;
+  color: var(--aqua-light);
 }
 
 @media (width >= 760px) {
@@ -900,12 +901,13 @@ button:focus-visible {
   color: #15181a;
 }
 
-.plan--blue {
-  background: radial-gradient(circle at 50% 40%, #3f80ff, #5b95ff);
+.plan--accent {
+  background: radial-gradient(circle at 50% 40%, #84c7cc, var(--aqua));
+  color: #090909;
 }
 
-.plan--navy {
-  background: radial-gradient(circle at 50% 40%, #0d2f86, #1d438f);
+.plan--deep {
+  background: radial-gradient(circle at 50% 40%, #0e3337, #1a4a4f);
 }
 
 .plan__status {
