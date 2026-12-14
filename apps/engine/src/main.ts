@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { createCoingeckoClient } from '@notchx/coingecko';
 import { LEAGUE_ADMIN } from '@notchx/programs';
-import { createSender, signerFromSecret, websocketUrl } from '@notchx/programs/send';
+import { createSender, onCluster, signerFromSecret, websocketUrl } from '@notchx/programs/send';
 import { openStore } from '@notchx/store';
 
 import { loadEnv } from './config/env.ts';
@@ -34,7 +34,7 @@ if (env.WALLET_PK === undefined) {
     wsUrl: env.SOLANA_WS_URL ?? websocketUrl(env.SOLANA_RPC_URL),
     signer: await signerFromSecret(env.WALLET_PK, 'WALLET_PK'),
   };
-  const send = createSender(connection);
+  const send = onCluster(createSender(connection), connection.rpcUrl, env.SOLANA_CLUSTER);
   commit = createMemoCommitter(send);
   attest = createAttester(connection, send);
   const { signer } = connection;

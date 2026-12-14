@@ -102,6 +102,37 @@ export async function retryRateLimited<T>(
   }
 }
 
+/** Each cluster's genesis hash: what an RPC must answer before anything is signed for it. */
+export const GENESIS = {
+  devnet: 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG',
+  testnet: '4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY',
+  'mainnet-beta': '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
+} as const;
+
+/**
+ * `send`, once `rpcUrl` has shown it serves `cluster`: a wrong URL never gets a signature. The
+ * check runs on the first send and again after it fails, so an RPC outage only delays it.
+ */
+export function onCluster(send: Sender, rpcUrl: string, cluster: keyof typeof GENESIS): Sender {
+  async function check() {
+    const genesis = await createSolanaRpc(rpcUrl).getGenesisHash().send();
+    if (genesis !== GENESIS[cluster]) {
+      throw new Error(`SOLANA_RPC_URL does not serve ${cluster}; nothing was signed.`);
+    }
+  }
+  let checked: Promise<void> | undefined;
+  return async (instructions) => {
+    checked ??= check();
+    try {
+      await checked;
+    } catch (error) {
+      checked = undefined;
+      throw error;
+    }
+    return send(instructions);
+  };
+}
+
 export function createSender(options: SolanaConnection): Sender {
   const rpc = createSolanaRpc(options.rpcUrl);
   const rpcSubscriptions = createSolanaRpcSubscriptions(options.wsUrl);
