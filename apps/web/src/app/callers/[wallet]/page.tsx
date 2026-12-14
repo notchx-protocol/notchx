@@ -141,7 +141,11 @@ export default async function CallerPage({ params }: Properties) {
                             →
                           </span>
                           <span className="sr-only">now</span>
-                          <GradeBadge grade={receipt.token.grade} />
+                          {receipt.isRatedNow ? (
+                            <GradeBadge grade={receipt.token.grade} />
+                          ) : (
+                            <span className="text-xs text-white/55">not rated</span>
+                          )}
                         </>
                       )}
                     </span>

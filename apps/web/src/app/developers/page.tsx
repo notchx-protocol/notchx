@@ -27,7 +27,7 @@ const ENDPOINTS: readonly Endpoint[] = [
   {
     path: '/v1/ratings/{address}',
     description:
-      'One token’s latest rating: grade, score, factors, caps and flags, plus its grade history and hourly prices since its first grade.',
+      'One token’s latest rating: grade, score, factors, caps and flags, plus its grade history and hourly prices since its first grade. current is false once the token has left the rated universe; the rating is then its last one, not a current grade.',
   },
   {
     path: '/v1/check/{address}?min=BBB',

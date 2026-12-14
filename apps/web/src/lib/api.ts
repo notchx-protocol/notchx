@@ -101,6 +101,8 @@ export async function getToken(address: string) {
   return SOLANA_ADDRESS.test(address)
     ? get<{
         meta: Meta;
+        /** False once the token left the rated universe: `rating` is then its last one. */
+        current: boolean;
         rating: RatedToken;
         run: RunSummary | null;
         history: HistoryPoint[];

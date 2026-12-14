@@ -54,6 +54,8 @@ export async function loadReceipts(
 
 export interface PricedReceipt extends Receipt {
   readonly token: RatedToken | undefined;
+  /** The token is in the latest run, so `token.grade` is its current grade. */
+  readonly isRatedNow: boolean;
   /** Percent points since the receipt (see `changeSince`); undefined until its entry price. */
   readonly change: number | undefined;
 }
@@ -69,6 +71,7 @@ export async function priceReceipts(receipts: readonly Receipt[]): Promise<Price
     return {
       ...receipt,
       token: data?.rating,
+      isRatedNow: data?.current ?? false,
       change: data === undefined ? undefined : changeSince(receipt.postedAt, data.prices),
     };
   });

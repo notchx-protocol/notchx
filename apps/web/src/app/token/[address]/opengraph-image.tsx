@@ -34,8 +34,13 @@ export default async function Image({ params }: { readonly params: Promise<{ add
   if (data === undefined) {
     return shareImage(<div style={{ display: 'flex', fontSize: 64 }}>Token not rated</div>);
   }
-  const { symbol, name, grade, score, metadata } = data.rating;
-  const color = GRADE_HEX[gradeTone(grade)];
+  const { symbol, name, grade, score, runId, metadata } = data.rating;
+  // NR (not rated): a token that left the universe has no current grade to show.
+  const shown = data.current ? grade : 'NR';
+  const color = data.current ? GRADE_HEX[gradeTone(grade)] : '#71717a';
+  const detail = data.current
+    ? `Score ${score.toFixed(1)} / 100`
+    : `Not rated since run ${String(runId)}`;
   const logo = await logoDataUrl(metadata?.largeImageUrl ?? metadata?.imageUrl ?? null);
 
   return shareImage(
@@ -49,7 +54,7 @@ export default async function Image({ params }: { readonly params: Promise<{ add
           <div style={{ fontSize: 88, fontWeight: 700 }}>{symbol}</div>
         </div>
         <div style={{ fontSize: 34, color: '#a1a1aa' }}>{name}</div>
-        <div style={{ fontSize: 30, color: '#a1a1aa' }}>{`Score ${score.toFixed(1)} / 100`}</div>
+        <div style={{ fontSize: 30, color: '#a1a1aa' }}>{detail}</div>
       </div>
       <div
         style={{
@@ -65,7 +70,7 @@ export default async function Image({ params }: { readonly params: Promise<{ add
           fontWeight: 800,
         }}
       >
-        {grade}
+        {shown}
       </div>
     </div>,
   );
