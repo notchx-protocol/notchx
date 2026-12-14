@@ -26,7 +26,9 @@
     "test:watch": "vitest",
     "indexer": "pnpm --filter @notchx/indexer start",
     "api": "pnpm --filter @notchx/api start",
-    "web": "pnpm --filter @notchx/web start"
+    "web": "pnpm --filter @notchx/web start",
+    "agent": "pnpm --filter @notchx/agent start",
+    "agent:dry-run": "pnpm --filter @notchx/agent dry-run"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",

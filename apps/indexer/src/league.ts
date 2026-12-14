@@ -22,11 +22,11 @@ import {
   settleInstruction,
 } from '@notchx/programs';
 import type { Entry, LeaguePrice, Receipt, Season } from '@notchx/programs';
+import type { Sender } from '@notchx/programs/send';
 import type { LeagueSeasonRecord, Store } from '@notchx/store';
 
 import { errorFields, log } from './log.ts';
 
-import type { Sender } from './commit.ts';
 import type { Address, Base58EncodedBytes } from '@solana/kit';
 
 /** What the league needs from Solana: its accounts and every receipt. */

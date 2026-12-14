@@ -43,3 +43,6 @@ test-results/
 
 # Rust build output (programs/)
 target/
+
+# League agent run records (local evidence, may name wallets).
+apps/agent/runs/

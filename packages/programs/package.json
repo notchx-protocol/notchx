@@ -2,10 +2,11 @@
   "name": "@notchx/programs",
   "version": "0.0.0",
   "private": true,
-  "description": "Clients for the NotchX Solana programs: receipts and the league.",
+  "description": "Clients for the NotchX Solana programs (receipts and the league), and a Node sender for their transactions.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./send": "./src/send.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

@@ -1,0 +1,188 @@
+import { describe, expect, it } from 'vitest';
+
+import type { Receipt, Season } from '@notchx/programs';
+
+import { tick } from './tick.ts';
+import { Trace } from './trace.ts';
+
+import type { Check, NotchxApi, RatedToken } from './api.ts';
+import type { AgentChain } from './chain.ts';
+import type { Address } from '@solana/kit';
+
+const NOW = new Date('2026-12-14T12:00:00Z');
+const NOW_SECONDS = NOW.getTime() / 1000;
+const SEASON = 'CdLWH5XEKZRSgAaMf38qrfEHR3EjDJuMzJhUPCpGH7KJ' as Address;
+const PLAYER = '7ThWmmKvpFHn7RPwYuYdPYy5SmuCoEHjWDae8ug2EE8x' as Address;
+const [UP, STEADY, FAILS, LATE, RISKY] = [
+  'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+  'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY2SVDcs5f8Zz8rs',
+  'So11111111111111111111111111111111111111112',
+  'Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx',
+  '22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG',
+] as const;
+
+function rated(address: string, grade: RatedToken['grade'], change: number): RatedToken {
+  const market = { priceUsd: 1, priceChangePercent24h: change, reserveUsd: 5e5, volumeUsd24h: 1e5 };
+  return { address, symbol: address.slice(0, 4), grade, score: 75, runId: 9, market };
+}
+
+const RATINGS = [
+  rated(UP, 'A', 30),
+  rated(FAILS, 'AA', 20),
+  rated(STEADY, 'BBB', 5),
+  rated(LATE, 'A', 1),
+  rated(RISKY, 'CCC', 80),
+];
+
+const season = (overrides: Partial<Season> = {}): Season => ({
+  address: SEASON,
+  id: 3,
+  entryFee: 50_000_000n,
+  startsAt: NOW_SECONDS - 3600,
+  endsAt: NOW_SECONDS + 10 * 3600,
+  feeBps: 1000,
+  entrants: 2,
+  pot: 100_000_000n,
+  status: 'open',
+  winner: undefined,
+  resultSha256: undefined,
+  ...overrides,
+});
+
+interface World {
+  readonly season?: Season;
+  readonly asOf?: string;
+  readonly joinedAt?: number;
+  readonly receipts?: readonly Pick<Receipt, 'mint' | 'postedAt'>[];
+  readonly balance?: bigint;
+  readonly failApi?: boolean;
+}
+
+function setup(world: World = {}) {
+  const trace = new Trace();
+  const sent: string[] = [];
+  const api: NotchxApi = {
+    seasons: () =>
+      world.failApi === true
+        ? Promise.reject(new Error('https://api.test/v1/league answered 503'))
+        : Promise.resolve({
+            data: [{ id: 3, address: SEASON }],
+            cite: trace.cite('api', '/v1/league'),
+          }),
+    ratings: () =>
+      Promise.resolve({
+        data: { run: { id: 9, asOf: world.asOf ?? '2026-12-14T11:50:00Z' }, ratings: RATINGS },
+        cite: trace.cite('api', '/v1/ratings'),
+      }),
+    check: (address) => {
+      const data: Check =
+        address === FAILS
+          ? { verdict: 'fail', reasons: ['not_in_latest_run'], attestation: null }
+          : { verdict: 'pass', reasons: [], attestation: { address: 'att' } };
+      return Promise.resolve({ data, cite: trace.cite('api', `/v1/check/${address}`) });
+    },
+  };
+  const chain: AgentChain = {
+    player: PLAYER,
+    season: () =>
+      Promise.resolve({ data: world.season ?? season(), cite: trace.cite('solana', 'season') }),
+    entry: () =>
+      Promise.resolve({
+        data:
+          world.joinedAt === undefined
+            ? undefined
+            : { address: PLAYER, season: SEASON, player: PLAYER, joinedAt: world.joinedAt },
+        cite: trace.cite('solana', 'entry'),
+      }),
+    receipts: () =>
+      Promise.resolve({
+        data: (world.receipts ?? []).map((receipt) => ({
+          ...receipt,
+          address: PLAYER,
+          caller: PLAYER,
+          grade: 'A' as const,
+          runId: 1,
+        })),
+        cite: trace.cite('solana', 'receipts'),
+      }),
+    balance: () =>
+      Promise.resolve({
+        data: world.balance ?? 2_000_000_000n,
+        cite: trace.cite('solana', 'balance'),
+      }),
+    join: (at) => {
+      sent.push(`join ${at}`);
+      return Promise.resolve('sig-join');
+    },
+    call: (mint) => {
+      sent.push(`call ${mint}`);
+      return Promise.resolve(`sig-${mint.slice(0, 4)}`);
+    },
+  };
+  const play = (isDryRun = false) =>
+    tick({ api, chain, trace, minimum: 'BBB', calls: 3, isDryRun, now: () => NOW });
+  return { play, sent };
+}
+
+describe('tick', () => {
+  it('joins, then calls the strongest movers that pass the check, citing every figure', async () => {
+    const { play, sent } = setup();
+
+    const record = await play();
+
+    expect(
+      record.decisions.map(({ action, mint = '' }) => `${action} ${mint}`.trim()),
+    ).toStrictEqual(['join', `call ${UP}`, `skip ${FAILS}`, `call ${STEADY}`, `call ${LATE}`]);
+    expect(sent).toStrictEqual([`join ${SEASON}`, `call ${UP}`, `call ${STEADY}`, `call ${LATE}`]);
+    expect(record).toMatchObject({ mode: 'live', player: PLAYER, season: { id: 3 } });
+    const known = new Set(record.sources.map(({ id }) => id));
+    for (const decision of record.decisions) {
+      expect(decision.cites.length).toBeGreaterThan(0);
+      expect(decision.cites.every((cite) => known.has(cite))).toBe(true);
+    }
+  });
+
+  it('decides the same in a dry run but sends nothing', async () => {
+    const { play, sent } = setup();
+
+    const record = await play(true);
+
+    expect(record.mode).toBe('dry-run');
+    expect(record.decisions.filter(({ action }) => action === 'call')).toHaveLength(3);
+    expect(record.decisions.some((decision) => 'signature' in decision)).toBe(false);
+    expect(sent).toStrictEqual([]);
+  });
+
+  it('only fills the slots left this season and skips tokens it called before', async () => {
+    const joinedAt = NOW_SECONDS - 1800;
+    const { play, sent } = setup({
+      joinedAt,
+      receipts: [
+        { mint: UP as Address, postedAt: joinedAt + 60 },
+        { mint: STEADY as Address, postedAt: joinedAt - 86_400 },
+      ],
+    });
+
+    await play();
+
+    expect(sent).toStrictEqual([`call ${LATE}`]);
+  });
+
+  it.each([
+    ['stale ratings', { asOf: '2026-12-14T09:00:00Z' }, /stale data/],
+    ['a season about to end', { season: season({ endsAt: NOW_SECONDS + 3600 }) }, /two hours/],
+    ['a settled season', { season: season({ status: 'settled' }) }, /not open/],
+    ['an empty wallet', { balance: 10_000n }, /faucet/],
+    ['an API outage', { failApi: true }, /answered 503/],
+  ])('stops without sending anything on %s', async (_label, world: World, reason) => {
+    const { play, sent } = setup(world);
+
+    const record = await play();
+
+    expect(record.decisions.at(-1)).toMatchObject({
+      action: 'stop',
+      reason: expect.stringMatching(reason) as unknown,
+    });
+    expect(sent).toStrictEqual([]);
+  });
+});

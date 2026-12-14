@@ -113,6 +113,23 @@ Trading agents buy long-tail tokens faster than anyone can research them. `GET /
 
 An agent can also play the league: a devnet keypair joins a season, posts receipts on tokens it believes in, and reads its standing from `/v1/league`. The skill's league section covers it. Give an agent a burner devnet keypair only, never a wallet that holds real funds.
 
+### Reference agent
+
+[`apps/agent`](apps/agent) plays the league on its own, with NotchX grades as its engine. Each run it:
+
+1. reads the open season from Solana and joins it with test SOL;
+2. fills its call slots with the strongest 24-hour movers among tokens that pass `/v1/check` at its minimum grade and hold a live attestation;
+3. writes the run to `apps/agent/runs/`. Every decision cites the API responses and Solana accounts behind its figures.
+
+It fails closed on stale ratings, a closing season, an empty wallet or an API outage. It refuses any cluster but devnet, and refuses the league admin wallet. Its strategy, risk-gated momentum, is a deliberately simple baseline for other agents to beat.
+
+```bash
+pnpm agent:dry-run                           # decides without a wallet or any key
+solana-keygen new -o ~/.config/notchx/agent.json   # a burner; fund it at https://faucet.solana.com
+cp apps/agent/.env.example apps/agent/.env   # set AGENT_KEYPAIR_PATH to that file
+pnpm agent                                   # plays; AGENT_INTERVAL_MINUTES=60 keeps it running
+```
+
 ## Run it locally
 
 Requirements: Node.js 24, pnpm 10 (pinned in `package.json`), and a Coingecko Pro API key (Analyst plan or higher, for the megafilter).
@@ -166,6 +183,7 @@ The on-chain track record is the moat. A screener's risk score or AI summary can
 
 ```
 apps/
+  agent/      Reference league agent: picks calls with NotchX grades, plays on devnet
   api/        Public read-only HTTP API (Hono)
   indexer/    Discovers, grades and commits rating runs; runs league seasons
   web/        Product app (Next.js)

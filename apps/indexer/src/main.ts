@@ -3,10 +3,11 @@ import path from 'node:path';
 
 import { createCoingeckoClient } from '@notchx/coingecko';
 import { LEAGUE_ADMIN } from '@notchx/programs';
+import { createSender, signerFromSecret, websocketUrl } from '@notchx/programs/send';
 import { openStore } from '@notchx/store';
 
 import { createAttester } from './attest.ts';
-import { createMemoCommitter, createSender, signerFromSecret, websocketUrl } from './commit.ts';
+import { createMemoCommitter } from './commit.ts';
 import { loadEnv } from './env.ts';
 import { createLeagueChain, runLeague } from './league.ts';
 import { errorFields, log } from './log.ts';
@@ -30,7 +31,7 @@ if (env.WALLET_PK === undefined) {
   const connection = {
     rpcUrl: env.SOLANA_RPC_URL,
     wsUrl: env.SOLANA_WS_URL ?? websocketUrl(env.SOLANA_RPC_URL),
-    signer: await signerFromSecret(env.WALLET_PK),
+    signer: await signerFromSecret(env.WALLET_PK, 'WALLET_PK'),
   };
   const send = createSender(connection);
   commit = createMemoCommitter(send);
