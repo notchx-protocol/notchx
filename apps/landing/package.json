@@ -5,9 +5,11 @@
   "description": "Marketing site for notchx.site: static HTML, CSS and type-checked browser JavaScript.",
   "type": "module",
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "start": "node scripts/serve.ts",
+    "typecheck": "tsc -p tsconfig.json && tsc -p scripts/tsconfig.json"
   },
   "devDependencies": {
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "@types/node": "^24.19.5"
   }
 }
