@@ -311,3 +311,27 @@ describe('store migration', () => {
     }
   });
 });
+
+describe('store write version', () => {
+  it('changes on a commit from another connection and on a write through this one', () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'notchx-store-'));
+    const file = path.join(directory, 'notchx.db');
+    try {
+      const reader = openStore(file);
+      const writer = openStore(file);
+      const before = reader.writeVersion();
+      expect(reader.writeVersion()).toBe(before);
+
+      writer.saveRun(run('2026-12-12T00:00:00Z', { AAA1: ['BBB', 62] }));
+      const afterOther = reader.writeVersion();
+      expect(afterOther).not.toBe(before);
+
+      reader.saveRun(run('2026-12-12T01:00:00Z', { AAA1: ['A', 70] }));
+      expect(reader.writeVersion()).not.toBe(afterOther);
+      writer.close();
+      reader.close();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});

@@ -251,6 +251,11 @@ export interface Store {
   attestations(): StoredAttestation[];
   getRun(id: number): RunRecord | undefined;
   latestRun(): RunRecord | undefined;
+  /**
+   * Changes whenever the database does: on a commit from another connection (the indexer) and
+   * on a write through this one. Reads can be reused for as long as it stays the same.
+   */
+  writeVersion(): string;
   /** Saves a season's latest scores and state. A final result is never replaced. */
   saveLeagueSeason(season: LeagueSeasonRecord): void;
   /** The latest seasons, newest first. */
@@ -497,6 +502,15 @@ export function openStore(path: string): Store {
     latestRun() {
       const row = database.prepare('SELECT * FROM runs ORDER BY id DESC LIMIT 1').get();
       return row === undefined ? undefined : toRunRecord(row);
+    },
+
+    writeVersion() {
+      const row = database
+        .prepare(
+          'SELECT (SELECT data_version FROM pragma_data_version) AS version, total_changes() AS own',
+        )
+        .get();
+      return `${String(row?.version)}:${String(row?.own)}`;
     },
 
     saveLeagueSeason(season) {
