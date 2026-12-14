@@ -72,15 +72,20 @@ export interface SeasonResult {
 
 const seconds = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 
-/** Usable prices in time order: positive and finite, so a change can always be computed. */
+/** Usable prices in time order: finite and not negative. Zero is a total loss. */
 function pricePoints(prices: readonly LeaguePrice[] | undefined): PricePoint[] {
   return (prices ?? [])
     .map((price) => ({ at: seconds(price.observedAt), priceUsd: price.priceUsd }))
     .filter(
-      (point) => Number.isFinite(point.at) && Number.isFinite(point.priceUsd) && point.priceUsd > 0,
+      (point) =>
+        Number.isFinite(point.at) && Number.isFinite(point.priceUsd) && point.priceUsd >= 0,
     )
     .toSorted((left, right) => left.at - right.at);
 }
+
+/** A call entered at a price of zero already lost everything. */
+const percentChange = (entry: number, exit: number) =>
+  entry > 0 ? (exit / entry - 1) * 100 : -100;
 
 function scoreCall(
   receipt: ScoreInput['receipts'][number],
@@ -97,7 +102,7 @@ function scoreCall(
     postedAt: receipt.postedAt,
     entry,
     exit,
-    change: entry === null || exit === null ? null : (exit.priceUsd / entry.priceUsd - 1) * 100,
+    change: entry === null || exit === null ? null : percentChange(entry.priceUsd, exit.priceUsd),
   };
 }
 

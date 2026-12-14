@@ -376,7 +376,8 @@ export function openStore(path: string): Store {
       database.exec('BEGIN');
       try {
         for (const { address, priceUsd } of quotes) {
-          if (Number.isFinite(priceUsd) && priceUsd > 0) {
+          // Zero is kept: the provider reports a total loss, and the record must show it.
+          if (Number.isFinite(priceUsd) && priceUsd >= 0) {
             insert.run(address, runId, observedAt, priceUsd);
           }
         }

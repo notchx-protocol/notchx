@@ -162,4 +162,23 @@ describe('runIndexer', () => {
     expect(summary).toMatchObject({ rated: 1, observed: 0 });
     expect(store.latestRatings().map((rating) => rating.address)).toStrictEqual(['OtherMint']);
   });
+
+  it('loses only the failed batch when pricing other tokens', async () => {
+    const ratedAddresses = Array.from({ length: 60 }, (_, index) => `Mint${String(index)}`);
+    const recordPrices = vi.fn<Store['recordPrices']>();
+    store = { ...store, ratedAddresses: () => ratedAddresses, recordPrices };
+    client = {
+      ...client,
+      screenPools: () => Promise.resolve(poolsFor(['OtherMint'])),
+      getTokenPrices: (_network, addresses) =>
+        addresses.includes('Mint0')
+          ? Promise.reject(new Error('rate limited'))
+          : Promise.resolve(addresses.map((address) => ({ address, priceUsd: 1, imageUrl: null }))),
+    };
+
+    const summary = await run();
+
+    expect(summary).toMatchObject({ rated: 1, observed: 10 });
+    expect(recordPrices.mock.calls.flatMap((call) => call[2])).toHaveLength(10);
+  });
 });

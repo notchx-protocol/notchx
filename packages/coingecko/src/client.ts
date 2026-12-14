@@ -30,7 +30,7 @@ const MARKETS_PAGE_SIZE = 250;
 /** A guard: the largest category (tokenized assets) fits in 10 pages. */
 const MAX_MARKETS_PAGES = 40;
 /** Addresses per tokens/multi request on the Analyst plan. */
-const TOKENS_PER_REQUEST = 50;
+export const TOKENS_PER_REQUEST = 50;
 
 export interface CoingeckoClientOptions {
   /** Coingecko Pro API key. Server-side only: never ship it to a browser. */
@@ -173,15 +173,18 @@ export function createCoingeckoClient(options: CoingeckoClientOptions): Coingeck
           addresses.slice(start, start + TOKENS_PER_REQUEST).map((item) => segment(item)),
         );
       }
-      const pages = await Promise.all(
-        batches.map((batch) =>
-          request(
+      // One request at a time: the number of batches grows with every token ever rated.
+      const prices: TokenPrice[] = [];
+      for (const batch of batches) {
+        prices.push(
+          // eslint-disable-next-line no-await-in-loop -- sequential on purpose, to stay under the rate limit.
+          ...(await request(
             `/onchain/networks/${segment(network)}/tokens/multi/${batch.join(',')}`,
             tokenPricesSchema,
-          ),
-        ),
-      );
-      return pages.flat();
+          )),
+        );
+      }
+      return prices;
     },
     async getTokenPools(network, address) {
       return request(

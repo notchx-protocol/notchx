@@ -223,13 +223,14 @@ describe('store', () => {
     ]);
   });
 
-  it('records prices of tokens outside a run and drops unusable ones', () => {
+  it('records prices of tokens outside a run, keeps a total loss and drops unusable ones', () => {
     const runId = store.saveRun(run('2026-12-14T00:00:00Z', { AAA1: ['A', 72] }));
 
     store.recordPrices(runId, '2026-12-14T00:00:00Z', [
       { address: 'BEE-mint', priceUsd: 0.5 },
+      { address: 'CAT-mint', priceUsd: -1 },
+      { address: 'DOG-mint', priceUsd: NaN },
       { address: 'SEA-mint', priceUsd: 0 },
-      { address: 'SEA-mint', priceUsd: -1 },
     ]);
 
     expect(
@@ -240,6 +241,7 @@ describe('store', () => {
     ).toStrictEqual([
       ['AAA1-mint', 1],
       ['BEE-mint', 0.5],
+      ['SEA-mint', 0],
     ]);
   });
 

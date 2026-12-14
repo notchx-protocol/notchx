@@ -113,7 +113,7 @@ describe('scoreSeason', () => {
     const nearEnd = (priceUsd: number) => [{ observedAt: iso(END - 300), priceUsd }];
     const prices = new Map([
       ['up', [...hourly(1), afterEnd]],
-      ['flat', nearEnd(0)],
+      ['flat', nearEnd(NaN)],
       ['down', nearEnd(2)],
     ]);
     const receipts = threeCalls('alice', END - 1200);
@@ -127,5 +127,26 @@ describe('scoreSeason', () => {
     ]);
     expect(result.standings[0]?.pricedCalls).toBe(1);
     expect(result.winner).toBeNull();
+  });
+
+  it('scores a token that went to zero as a total loss', () => {
+    const prices = new Map([
+      ['up', hourly(1, 1, 0)],
+      ['flat', hourly(1, 0, 0)],
+      ['down', hourly(1, 1, 0.5)],
+    ]);
+    const result = scoreSeason(
+      input({
+        entries: [{ player: 'alice', joinedAt: START }],
+        receipts: threeCalls('alice'),
+        prices,
+      }),
+    );
+
+    expect(result.standings[0]?.calls.map((call) => [call.mint, call.change])).toStrictEqual([
+      ['down', -50],
+      ['flat', -100],
+      ['up', -100],
+    ]);
   });
 });

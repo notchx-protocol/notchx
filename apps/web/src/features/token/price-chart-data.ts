@@ -137,7 +137,7 @@ export function priceSummary(prices: readonly PricePoint[]): {
 } | null {
   const first = prices[0];
   const last = prices.at(-1);
-  if (first === undefined || last === undefined || prices.length < 2) {
+  if (first === undefined || last === undefined || prices.length < 2 || first.priceUsd <= 0) {
     return null;
   }
   const low = Math.min(...prices.map((point) => point.priceUsd));
