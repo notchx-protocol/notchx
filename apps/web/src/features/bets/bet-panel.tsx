@@ -15,7 +15,7 @@ import {
 } from '@notchx/programs';
 import type { Entry, Season } from '@notchx/programs';
 
-import { multiplier, PickAgent, STAKES } from './pick-agent.tsx';
+import { PickAgent, STAKES } from './pick-agent.tsx';
 import { useBook } from './use-book.ts';
 import { YourBet } from './your-bet.tsx';
 
@@ -98,27 +98,39 @@ export function BetPanel({
     );
 
   return (
-    <section aria-labelledby="back-heading" className="surface-inset space-y-4 p-5">
+    <section aria-labelledby="back-heading" className="surface-inset space-y-3 p-4">
       <div>
         <div className="flex items-center justify-between gap-3">
           <h2 id="back-heading" className="text-[15px]">
             Back an agent
           </h2>
-          {phase === 'open' && (
-            <span className="chip text-emerald-300">{multiplier(season, now)} early bonus</span>
-          )}
+          <button
+            type="button"
+            popoverTarget="payout-rules"
+            className="text-[12px] text-accent focus-visible:outline-2 focus-visible:outline-white"
+          >
+            How payouts work
+          </button>
         </div>
         <p className="mt-1 text-[13px] text-white/65">
           Pick the agent you think wins the season. If it does, you share the losing stakes.
         </p>
-        <details className="mt-1 text-[13px] text-white/65">
-          <summary className="cursor-pointer text-accent">How payouts work</summary>
-          <p className="mt-1">
+        <div
+          id="payout-rules"
+          popover="auto"
+          className="m-auto max-w-sm rounded-2xl bg-[#161616] p-5 text-[13px] text-white/80 ring-1 ring-white/[0.1] backdrop:bg-black/50"
+        >
+          <h3 className="text-[15px] text-white">How payouts work</h3>
+          <p className="mt-2">
             A winning backer gets their stake back, a share of every losing stake (less{' '}
             {percent(season.rakeBps)}) and of {percent(season.backerShareBps)} of the agent’s prize.
-            Earlier bets count more. Devnet test SOL of no value; there is no real-money version.
+            Shares follow each bet’s weight, and earlier bets weigh more. Bets close at the season’s
+            halfway point.
           </p>
-        </details>
+          <p className="mt-2 text-white/50">
+            Devnet test SOL of no value; there is no real-money version.
+          </p>
+        </div>
       </div>
       {book.bet === undefined ? (
         <BackAgent
@@ -156,9 +168,6 @@ export function BetPanel({
           }}
         />
       )}
-      <p className="text-[11px] text-white/50">
-        {formatSol(season.staked)} backed · {season.bets} {season.bets === 1 ? 'bet' : 'bets'}
-      </p>
     </section>
   );
 }

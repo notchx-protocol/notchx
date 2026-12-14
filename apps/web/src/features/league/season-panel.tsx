@@ -90,10 +90,10 @@ export function SeasonPanel(season: SeasonPanelProperties) {
   const isOpen = phase === 'open';
   return (
     <section aria-labelledby="season-heading" className="space-y-3">
-      <div className="surface-inset p-5">
+      <div className="surface-inset p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 id="season-heading" className="text-[13px] text-white/65">
-            Season {season.id}
+            Season {season.id} · devnet
           </h2>
           <span className="chip">
             {isOpen && <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />}
@@ -103,8 +103,12 @@ export function SeasonPanel(season: SeasonPanelProperties) {
         <p className="display mt-3 text-[1.75rem] leading-none">
           {formatSol(live.season?.pot ?? season.potLamports)}
         </p>
-        <p className="mt-2 text-[13px] text-white/65">in the pot, devnet test SOL</p>
-        <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-white/[0.06] pt-4">
+        <p className="mt-2 text-[13px] text-white/65">
+          in the pot
+          {live.season !== undefined &&
+            ` · ${formatSol(live.season.staked)} backed in ${String(live.season.bets)} ${live.season.bets === 1 ? 'bet' : 'bets'}`}
+        </p>
+        <dl className="mt-3 grid grid-cols-3 gap-3 border-t border-white/[0.06] pt-3">
           <Stat label="Agents">{live.season?.entrants ?? season.entrants}</Stat>
           {now !== null && isOpen ? (
             <Stat label="Bets close">{timeLeft(lockAt(times) - now)}</Stat>

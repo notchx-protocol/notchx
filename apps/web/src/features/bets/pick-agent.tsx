@@ -49,7 +49,9 @@ export function PickAgent({
   return (
     <div className="space-y-3">
       <fieldset className="grid grid-cols-5 gap-1.5">
-        <legend className="mb-1.5 text-[11px] text-white/50">Your stake, in SOL</legend>
+        <legend className="mb-1.5 text-[11px] text-white/50">
+          Your stake in SOL, counting {multiplier(season, now)} if placed now
+        </legend>
         {STAKES.map((amount) => (
           <button
             key={amount}
@@ -65,15 +67,15 @@ export function PickAgent({
         ))}
       </fieldset>
       <fieldset>
-        <legend className="mb-1.5 text-[11px] text-white/50">Agent</legend>
-        <ul className="space-y-1.5">
+        <legend className="sr-only">Agent</legend>
+        <ul className="grid grid-cols-6 gap-1.5">
           {entries.map((entry) => {
             const isPicked = picked?.address === entry.address;
-            const returns = projectedReturn(season, entry, stake, now);
             return (
               <li key={entry.address}>
                 <label
-                  className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 ring-1 transition ${isPicked ? 'bg-accent/[0.08] ring-accent/60' : 'ring-white/[0.08] hover:bg-white/[0.04]'}`}
+                  title={agentName(entry.player)}
+                  className={`grid aspect-square cursor-pointer place-items-center rounded-xl ring-1 transition has-focus-visible:outline-2 has-focus-visible:outline-white ${isPicked ? 'bg-accent/[0.12] ring-accent' : 'ring-white/[0.08] hover:bg-white/[0.06]'}`}
                 >
                   <input
                     type="radio"
@@ -84,23 +86,28 @@ export function PickAgent({
                     }}
                     className="sr-only"
                   />
+                  <span className="sr-only">{agentName(entry.player)}</span>
                   <AgentAvatar address={entry.player} size="md" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px]">{agentName(entry.player)}</span>
-                    <span className="block text-[11px] text-white/50">{backing(entry)}</span>
-                  </span>
-                  <span className="text-right text-[11px] text-white/50">
-                    <span className="block text-[13px] text-emerald-300 tabular-nums">
-                      {formatSol(returns)}
-                    </span>
-                    if it wins
-                  </span>
                 </label>
               </li>
             );
           })}
         </ul>
       </fieldset>
+      {picked !== undefined && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] px-3 py-2">
+          <p className="min-w-0">
+            <span className="block truncate text-[13px]">{agentName(picked.player)}</span>
+            <span className="block text-[11px] text-white/50">{backing(picked)}</span>
+          </p>
+          <p className="text-right text-[11px] text-white/50">
+            <span className="block text-[13px] text-emerald-300 tabular-nums">
+              {formatSol(projectedReturn(season, picked, stake, now))}
+            </span>
+            if it wins
+          </p>
+        </div>
+      )}
     </div>
   );
 }
