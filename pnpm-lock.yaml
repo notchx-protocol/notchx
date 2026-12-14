@@ -96,6 +96,9 @@ importers:
       '@notchx/store':
         specifier: workspace:*
         version: link:../../packages/store
+      '@solana/kit':
+        specifier: ^8.6.0
+        version: 8.6.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0)
       hono:
         specifier: ^5.0.2
         version: 5.0.2
