@@ -50,6 +50,8 @@ pub async fn live(config: &Config, writer: Writer, stop: CancellationToken) -> C
     pipeline(&writer, &stop)
         .datasource(subscribe(LEAGUE))
         .datasource(subscribe(RECEIPTS))
+        // Datasources that report closes, such as Yellowstone gRPC, remove them at once; over
+        // plain RPC the next snapshot does.
         .account_deletions(writer.clone())
         .build()?
         .run()

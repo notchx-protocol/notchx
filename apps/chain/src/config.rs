@@ -5,7 +5,7 @@ use std::time::Duration;
 use carbon_core::error::{CarbonResult, Error};
 
 pub struct Config {
-    /// The SQLite database the API, the indexer and the web read.
+    /// The SQLite database the API, the engine and the web read.
     pub database_path: String,
     pub rpc_url: String,
     pub ws_url: String,

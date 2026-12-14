@@ -1,8 +1,10 @@
 //! Indexes the NotchX programs' accounts into the shared SQLite database with Carbon.
 //!
 //! A `getProgramAccounts` snapshot of both programs runs at start and every few minutes, and a
-//! live `programSubscribe` stream keeps the table current in between. After each complete
-//! snapshot the accounts it didn't see are forgotten, which covers closes the stream missed.
+//! live `programSubscribe` stream keeps the table current in between. The stream never reports
+//! a close: Anchor hands a closed account to the System Program, so it leaves the program's
+//! subscription silently. After each complete snapshot the accounts it didn't see are
+//! forgotten, so a close shows within one snapshot.
 
 mod config;
 mod pipelines;
