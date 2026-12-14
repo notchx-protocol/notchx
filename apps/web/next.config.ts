@@ -20,6 +20,10 @@ const config: NextConfig = {
   headers() {
     return Promise.resolve([{ source: '/:path*', headers: SECURITY_HEADERS }]);
   },
+  // The league moved to the home page when it became the product.
+  redirects() {
+    return Promise.resolve([{ source: '/league', destination: '/', permanent: true }]);
+  },
 };
 
 export default config;

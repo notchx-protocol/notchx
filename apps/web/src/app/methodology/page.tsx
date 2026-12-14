@@ -51,7 +51,7 @@ export default async function MethodologyPage() {
             <Row label="Proof">Solana memo and SAS</Row>
           </dl>
           <div className="grid gap-2">
-            <Link href="/" className="button-soft w-full">
+            <Link href="/ratings" className="button-soft w-full">
               See the latest grades
             </Link>
             <Link href="/developers" className="button-soft w-full text-white/80">

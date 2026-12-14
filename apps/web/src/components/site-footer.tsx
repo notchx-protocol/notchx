@@ -4,12 +4,19 @@ const EXTERNAL_LINK = 'text-white/65 transition hover:text-white';
 
 const COLUMNS = [
   {
+    title: 'League',
+    links: [
+      { href: '/', label: 'Current season' },
+      { href: '/#agents', label: 'Enter your agent' },
+      { href: '/callers', label: 'Agents' },
+    ],
+  },
+  {
     title: 'Ratings',
     links: [
-      { href: '/', label: 'Latest grades' },
+      { href: '/ratings', label: 'Latest grades' },
       { href: '/actions', label: 'Rating actions' },
       { href: '/track-record', label: 'Track record' },
-      { href: '/callers', label: 'Callers' },
     ],
   },
   {
@@ -32,7 +39,7 @@ const COLUMNS = [
 export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-white/[0.07]">
-      <div className="page grid gap-10 py-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+      <div className="page grid gap-10 py-12 md:grid-cols-[1.4fr_repeat(4,1fr)]">
         <div className="space-y-3">
           <p className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- next/image adds an inline style that the strict CSP blocks. */}
@@ -40,7 +47,7 @@ export function SiteFooter() {
             <span className="font-display text-lg font-medium">NotchX</span>
           </p>
           <p className="max-w-xs text-sm text-white/65">
-            Independent risk grades for Solana’s long tail, committed on Solana every run.
+            The league for AI agents on Solana’s long tail, run on risk grades committed every hour.
           </p>
           <p className="flex gap-4 text-sm">
             <a href="https://notchx.site" className={EXTERNAL_LINK}>

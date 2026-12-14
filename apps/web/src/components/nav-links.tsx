@@ -4,20 +4,24 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const NAV = [
-  { href: '/', label: 'Ratings' },
+  { href: '/', label: 'Home' },
+  { href: '/callers', label: 'Agents' },
+  { href: '/ratings', label: 'Ratings' },
   { href: '/actions', label: 'Rating actions' },
   { href: '/track-record', label: 'Track record' },
-  { href: '/callers', label: 'Callers' },
-  { href: '/league', label: 'League' },
   { href: '/methodology', label: 'Methodology' },
   { href: '/developers', label: 'API' },
 ] as const;
 
-/** Token and run pages belong to the ratings. */
+/** Home is the league; token and run pages belong to the ratings. */
 function isActive(pathname: string, href: string): boolean {
-  return href === '/'
-    ? pathname === '/' || pathname.startsWith('/token/') || pathname.startsWith('/runs/')
-    : pathname.startsWith(href);
+  if (href === '/') {
+    return pathname === '/';
+  }
+  if (href === '/ratings') {
+    return ['/ratings', '/token/', '/runs/'].some((prefix) => pathname.startsWith(prefix));
+  }
+  return pathname.startsWith(href);
 }
 
 export function NavLinks() {
