@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { rateToken } from '@notchx/grading';
 import { AS_OF, flatCandles, pool, token } from '@notchx/grading/testing';
@@ -208,6 +208,26 @@ describe('api', () => {
     });
     const ratings = await app.request('/v1/ratings');
     expect(ratings.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+  });
+
+  it('reuses reads until the next write, then serves the new run', async () => {
+    saveRun(store, true);
+    const latestRatings = vi.spyOn(store, 'latestRatings');
+
+    await getJson('/v1/ratings');
+    await expect(getJson('/v1/ratings')).resolves.toMatchObject({ body: { run: { id: 1 } } });
+    expect(latestRatings).toHaveBeenCalledTimes(1);
+
+    saveRun(store, false);
+
+    await expect(getJson('/v1/ratings')).resolves.toMatchObject({
+      body: { run: { id: 2 }, ratings: [{ grade: 'D' }] },
+    });
+    const badge = await app.request(`/v1/badges/${MINT}.svg`);
+    await expect(badge.text()).resolves.toContain('NotchX grade: D');
+    await expect(getJson('/v1/actions?limit=1')).resolves.toMatchObject({
+      body: { actions: [{ grade: 'D' }] },
+    });
   });
 
   it('marks the last rating of a token that left the universe as not current', async () => {
