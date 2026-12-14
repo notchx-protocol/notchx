@@ -3,6 +3,7 @@
  * underdogs, so the odds differ by standing from the first bet (see league/seed.ts). Each seed
  * wallet bets once per season, on the agent at its place when this runs; a wallet that has bet is
  * skipped, so running it twice changes nothing. The treasury (WALLET_PK) tops each seed wallet up.
+ * It waits until six agents are in and two have a score; run it hourly.
  *
  *   node --env-file=../../.env src/seed-book.ts [--dry-run]
  *
@@ -26,6 +27,8 @@ import type { Address, Instruction, KeyPairSigner } from '@solana/kit';
 
 const SOL = 1_000_000_000;
 const SEEDS = 6;
+/** Agents with a score before the standings are worth seeding by. */
+const MIN_SCORED = 2;
 /** Left in each seed wallet for the bet account's rent and fees. */
 const RESERVE = 10_000_000n;
 const SYSTEM_PROGRAM = address('11111111111111111111111111111111');
@@ -136,7 +139,7 @@ async function main(): Promise<void> {
     return;
   }
   const [{ season: detail }, { entries }] = await Promise.all([
-    getJson<{ season: { standings: { rank: number; player: string }[] } }>(
+    getJson<{ season: { standings: { rank: number; player: string; average: number | null }[] } }>(
       `/v1/league/${String(season.id)}`,
     ),
     getJson<{ entries: { address: Address; player: string }[] }>(
@@ -144,6 +147,12 @@ async function main(): Promise<void> {
     ),
   ]);
   const ranked = detail.standings.toSorted((a, b) => a.rank - b.rank).map((row) => row.player);
+  const scored = detail.standings.filter((row) => row.average !== null).length;
+  // A new season ranks its agents by when they joined: wait for scores, so the seed follows form.
+  if (ranked.length < SEEDS || scored < MIN_SCORED) {
+    log('info', 'Too early to seed', { season: season.id, entrants: ranked.length, scored });
+    return;
+  }
   const budget = BigInt(Math.round(env.SEED_BUDGET_SOL * SOL));
   const sendTreasury = createSender({ rpcUrl: env.SOLANA_RPC_URL, wsUrl, signer: treasury });
   for (const [index, { player, stake }] of seedStakes(ranked, budget).entries()) {
