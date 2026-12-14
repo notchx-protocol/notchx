@@ -1,5 +1,6 @@
 import { loadReceipts, priceReceipts } from '@/features/receipts/load';
 import { callerRecord } from '@/features/receipts/track-record';
+import { agentName } from '@/lib/agent-name';
 import { SOLANA_ADDRESS } from '@/lib/api';
 import { formatPercent, formatShare, shortAddress } from '@/lib/format';
 import { GRADE_HEX, gradeTone } from '@/lib/grades';
@@ -66,7 +67,7 @@ export default async function Image({ params }: { readonly params: Promise<{ wal
   const receipts = await priceReceipts((await loadReceipts({ caller: wallet })) ?? []);
   const heading = (
     <div style={{ display: 'flex', fontSize: 40, color: MUTED }}>
-      {`Receipts of ${shortAddress(wallet)}`}
+      {`Receipts of ${agentName(wallet)} · ${shortAddress(wallet)}`}
     </div>
   );
   if (receipts.length === 0) {

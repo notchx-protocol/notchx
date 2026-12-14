@@ -1,7 +1,8 @@
 import Link from 'next/link';
 
 import { env } from '@/env';
-import { formatDateTime, formatSol, shortAddress } from '@/lib/format';
+import { agentName } from '@/lib/agent-name';
+import { formatDateTime, formatSol } from '@/lib/format';
 
 import type { LeagueSeason } from '@/lib/api';
 
@@ -24,8 +25,8 @@ function PastSeason({ season }: { readonly season: LeagueSeason }) {
           'No winner: every entry can take its fee back'
         ) : (
           <>
-            <Link href={`/callers/${season.winner}`} className="font-mono text-accent">
-              {shortAddress(season.winner)}
+            <Link href={`/callers/${season.winner}`} className="text-accent">
+              {agentName(season.winner)}
             </Link>{' '}
             won {prizeOf(season)}
           </>

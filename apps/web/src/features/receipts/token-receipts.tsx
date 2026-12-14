@@ -1,8 +1,9 @@
 import Link from 'next/link';
 
+import { AgentName } from '@/components/agent-name';
 import { GradeBadge } from '@/components/grade-badge';
 import { PercentChange } from '@/components/percent-change';
-import { formatDateTime, shortAddress } from '@/lib/format';
+import { formatDateTime } from '@/lib/format';
 import type { Receipt } from '@notchx/programs';
 
 import { changeSince } from './track-record.ts';
@@ -38,11 +39,8 @@ export function TokenReceipts({
               className="grid grid-cols-[1fr_auto_4.5rem] items-center gap-4 py-3 text-[13px]"
             >
               <span className="min-w-0">
-                <Link
-                  href={`/callers/${receipt.caller}`}
-                  className="font-mono text-white hover:underline"
-                >
-                  {shortAddress(receipt.caller)}
+                <Link href={`/callers/${receipt.caller}`} className="text-white hover:underline">
+                  <AgentName address={receipt.caller} />
                 </Link>
                 <span className="block text-xs text-white/50">
                   {formatDateTime(new Date(receipt.postedAt * 1000).toISOString())}

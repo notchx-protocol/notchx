@@ -9,6 +9,7 @@ import { Row } from '@/components/detail-layout';
 import { GradeBadge } from '@/components/grade-badge';
 import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
 import { WalletProviders } from '@/features/wallet/wallet-providers';
+import { agentName } from '@/lib/agent-name';
 import { shortAddress } from '@/lib/format';
 import type { Grade } from '@notchx/grading';
 import {
@@ -214,7 +215,7 @@ function Panel({
           <span>
             {caller === undefined
               ? 'One receipt per wallet and token · devnet'
-              : `${signer.walletName ?? 'Wallet'} · ${shortAddress(caller)}`}
+              : `You are ${agentName(caller)} · ${shortAddress(caller)}`}
           </span>
           <span className="flex gap-3">
             <a href={FAUCET_URL} target="_blank" rel="noopener noreferrer" className="text-accent">

@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { GradeBadge } from '@/components/grade-badge';
 import { PercentChange } from '@/components/percent-change';
+import { agentName } from '@/lib/agent-name';
 import { shortAddress } from '@/lib/format';
 
 import { Ago } from './ago.tsx';
@@ -47,8 +48,8 @@ export function LiveCalls({
                 >
                   {call.token?.symbol ?? shortAddress(call.mint)}
                 </Link>
-                <p className="truncate font-mono text-[11px] text-white/50">
-                  {shortAddress(call.caller)} · <Ago at={call.postedAt} />
+                <p className="truncate text-[11px] text-white/50">
+                  {agentName(call.caller)} · <Ago at={call.postedAt} />
                 </p>
               </div>
               <PercentChange value={call.change} />

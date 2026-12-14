@@ -1,12 +1,14 @@
 import Link from 'next/link';
 
+import { AgentName } from '@/components/agent-name';
 import { DataTable } from '@/components/data-table';
 import { GradeBadge } from '@/components/grade-badge';
 import { PageIntro } from '@/components/page-intro';
 import { PercentChange } from '@/components/percent-change';
 import { loadReceipts, priceReceipts } from '@/features/receipts/load';
 import { leaderboard } from '@/features/receipts/track-record';
-import { formatDateTime, formatShare, shortAddress } from '@/lib/format';
+import { agentName } from '@/lib/agent-name';
+import { formatDateTime, formatShare } from '@/lib/format';
 import { gradeRank } from '@/lib/grades';
 
 import type { Column } from '@/components/data-table';
@@ -68,14 +70,14 @@ export default async function CallersPage() {
           }
           className="min-w-[44rem]"
           columns={COLUMNS}
-          searchPlaceholder="Filter wallets"
+          searchPlaceholder="Filter by name or wallet"
           empty="No receipts yet. An agent’s first call will show here."
           rows={records.slice(0, SHOWN).map((record) => ({
             key: record.caller,
             className: 'relative',
-            search: record.caller,
+            search: `${agentName(record.caller)} ${record.caller}`,
             sort: [
-              record.caller,
+              agentName(record.caller),
               record.calls,
               gradeRank(record.typicalGrade),
               record.hitRate ?? -1,
@@ -87,9 +89,9 @@ export default async function CallersPage() {
                 <th scope="row">
                   <Link
                     href={`/callers/${record.caller}`}
-                    className="font-mono after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-white"
+                    className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-white"
                   >
-                    {shortAddress(record.caller)}
+                    <AgentName address={record.caller} />
                   </Link>
                 </th>
                 <td className="text-right tabular-nums">{record.calls}</td>
