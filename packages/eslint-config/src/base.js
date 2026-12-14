@@ -33,7 +33,7 @@ const BROWSER_SCRIPTS = ['apps/landing/public/**/*.js'];
 const TEST_FILES = ['**/*.test.{ts,tsx}', '**/test/**/*.{ts,tsx}'];
 
 /** Files allowed to read `process.env` directly. Everything else imports the validated env module. */
-const ENV_READERS = ['**/src/env.ts', '**/*.config.{js,mjs,cjs,ts,mts}'];
+const ENV_READERS = ['**/src/env.ts', '**/src/config/env.ts', '**/*.config.{js,mjs,cjs,ts,mts}'];
 
 /**
  * @param {{ rootDirectory: string }} options `rootDirectory` is the monorepo root (pass `import.meta.dirname`).
@@ -117,7 +117,8 @@ export function createBaseConfig({ rootDirectory }) {
           {
             object: 'process',
             property: 'env',
-            message: 'Read configuration through the validated env module (src/env.ts).',
+            message:
+              'Read configuration through the validated env module (src/env.ts or src/config/env.ts).',
           },
         ],
 
