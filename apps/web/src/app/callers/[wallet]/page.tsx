@@ -5,6 +5,7 @@ import { GradeBadge } from '@/components/grade-badge';
 import { PercentChange } from '@/components/percent-change';
 import { env } from '@/env';
 import { AgentCalls } from '@/features/agents/agent-calls';
+import { CallsChart } from '@/features/agents/calls-chart';
 import { FormGuide, tally } from '@/features/agents/form-guide';
 import { SeasonCareer } from '@/features/agents/season-career';
 import { loadWalletBets, WalletBets } from '@/features/bets/wallet-bets';
@@ -51,7 +52,18 @@ export default async function CallerPage({ params }: Properties) {
   const best = calls
     .filter((call) => call.change !== undefined)
     .toSorted((left, right) => (right.change ?? 0) - (left.change ?? 0))[0];
-  const { up, down } = tally(calls);
+  const { up, down, pending } = tally(calls);
+  const chartCalls = calls.toReversed().flatMap((call) =>
+    call.change === undefined
+      ? []
+      : {
+          id: call.address,
+          symbol: call.token?.symbol ?? shortAddress(call.mint),
+          change: call.change,
+          grade: call.grade,
+          postedAt: call.postedAt,
+        },
+  );
   const seasons = league?.seasons ?? [];
   const bets = (await loadWalletBets(env.SOLANA_RPC_URL, wallet, seasons)) ?? [];
   let role = bets.length > 0 ? 'Backer' : 'New agent';
@@ -131,6 +143,12 @@ export default async function CallerPage({ params }: Properties) {
           )}
         </Stat>
       </div>
+
+      {calls.length > 0 && (
+        <section className="surface p-5">
+          <CallsChart calls={chartCalls} pending={pending} />
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section className="surface px-5 pt-5 pb-2" aria-labelledby="calls-heading">
