@@ -1,6 +1,10 @@
 'use client';
 
+import './wallet-modal.css';
+
 import { address } from '@solana/kit';
+import { ConnectionProvider, useWallet, WalletProvider } from '@solana/wallet-adapter-react';
+import { useWalletModal, WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -16,9 +20,11 @@ import {
   receiptAddress,
   receiptErrorMessage,
 } from './program.ts';
-import { connect, signAndSend, useSigningWallets } from './wallet.ts';
+import { signAndSend } from './wallet.ts';
 
-import type { Connection, SigningWallet } from './wallet.ts';
+import type { Address } from '@solana/kit';
+import type { VersionedTransaction } from '@solana/web3.js';
+import type { ComponentProps } from 'react';
 
 const FAUCET_URL = 'https://faucet.solana.com';
 const PRIMARY =
@@ -52,11 +58,26 @@ function ShareLinks({ caller, text }: { readonly caller: string; readonly text: 
   );
 }
 
+/** Wallets come from Wallet Standard (Phantom, Solflare, Backpack…): no adapters to bundle. */
+const NO_ADAPTERS: ComponentProps<typeof WalletProvider>['wallets'] = [];
+
 /**
  * The side panel: post a receipt, a permanent public call on this token, stamped on Solana
- * with its grade right now.
+ * with its grade right now. Wallets connect through the Solana Wallet Adapter.
  */
-export function ReceiptPanel({
+export function ReceiptPanel(properties: ComponentProps<typeof Panel>) {
+  return (
+    <ConnectionProvider endpoint={properties.rpcUrl}>
+      <WalletProvider wallets={NO_ADAPTERS} autoConnect>
+        <WalletModalProvider>
+          <Panel {...properties} />
+        </WalletModalProvider>
+      </WalletProvider>
+    </ConnectionProvider>
+  );
+}
+
+function Panel({
   mint,
   symbol,
   grade,
@@ -73,37 +94,36 @@ export function ReceiptPanel({
   readonly callers: readonly string[] | undefined;
 }) {
   const router = useRouter();
-  const wallets = useSigningWallets();
-  const [connection, setConnection] = useState<Connection>();
+  const walletState = useWallet();
+  const { publicKey, wallet } = walletState;
+  const { setVisible } = useWalletModal();
   const [notice, setNotice] = useState<Notice>();
   const [isBusy, setIsBusy] = useState(false);
   /** Wallets that posted here, before the server's list catches up. */
   const [postedBy, setPostedBy] = useState<readonly string[]>([]);
-  const caller = connection?.account.address;
+  const caller = publicKey?.toBase58();
   const hasPosted = caller !== undefined && [...(callers ?? []), ...postedBy].includes(caller);
   const shareText = `I called $${symbol} at NotchX grade ${grade}. The receipt is on Solana: no edits, no deletes.`;
 
-  async function connectTo(wallet: SigningWallet) {
-    try {
-      setConnection(await connect(wallet));
-      setNotice(undefined);
-    } catch (error) {
-      setNotice({ isError: true, text: describeError(error) });
+  async function sign(transaction: VersionedTransaction): Promise<VersionedTransaction> {
+    const signed = await walletState.signTransaction?.(transaction);
+    if (signed === undefined) {
+      throw new Error(`${wallet?.adapter.name ?? 'This wallet'} cannot sign transactions.`);
     }
+    return signed;
   }
 
-  async function post(current: Connection) {
+  async function post(owner: Address) {
     setIsBusy(true);
     setNotice(undefined);
     try {
-      const owner = address(current.account.address);
       const instruction = postInstruction({
         caller: owner,
         attestation: await attestationAddress(address(mint)),
         receipt: await receiptAddress(address(mint), owner),
         mint: address(mint),
       });
-      const signature = await signAndSend(current, rpcUrl, [instruction]);
+      const signature = await signAndSend(sign, owner, rpcUrl, [instruction]);
       setNotice({ isError: false, text: `Receipt posted at ${grade}.`, signature });
       setPostedBy((wallets) => [...wallets, owner]);
       router.refresh();
@@ -115,33 +135,25 @@ export function ReceiptPanel({
   }
 
   let action;
-  if (connection === undefined) {
-    action =
-      wallets.length === 0 ? (
-        <p className="text-[13px] text-white/65">Install Phantom, Solflare or Backpack to post.</p>
-      ) : (
-        <div className="grid gap-2">
-          {wallets.map((wallet) => (
-            <button
-              key={wallet.name}
-              type="button"
-              onClick={() => {
-                void connectTo(wallet);
-              }}
-              className="button-soft w-full"
-            >
-              Connect {wallet.name}
-            </button>
-          ))}
-        </div>
-      );
+  if (caller === undefined) {
+    action = (
+      <button
+        type="button"
+        onClick={() => {
+          setVisible(true);
+        }}
+        className={PRIMARY}
+      >
+        Connect a wallet
+      </button>
+    );
   } else if (hasPosted) {
     action = (
       <div className="space-y-2 surface-inset p-5">
         <p className="text-[13px] text-white/80">
           This wallet’s receipt on {symbol} is on Solana for good.
         </p>
-        <ShareLinks caller={connection.account.address} text={shareText} />
+        <ShareLinks caller={caller} text={shareText} />
       </div>
     );
   } else {
@@ -150,7 +162,7 @@ export function ReceiptPanel({
         type="button"
         disabled={isBusy || !isAttested}
         onClick={() => {
-          void post(connection);
+          void post(address(caller));
         }}
         className={PRIMARY}
       >
@@ -213,19 +225,19 @@ export function ReceiptPanel({
         )}
         <p className="flex flex-wrap justify-between gap-x-4 gap-y-1">
           <span>
-            {connection === undefined
+            {caller === undefined
               ? 'One receipt per wallet and token · devnet'
-              : `${connection.wallet.name} · ${shortAddress(connection.account.address)}`}
+              : `${wallet?.adapter.name ?? 'Wallet'} · ${shortAddress(caller)}`}
           </span>
           <span className="flex gap-3">
             <a href={FAUCET_URL} target="_blank" rel="noopener noreferrer" className="text-accent">
               Get devnet SOL ↗
             </a>
-            {connection !== undefined && (
+            {caller !== undefined && (
               <button
                 type="button"
                 onClick={() => {
-                  setConnection(undefined);
+                  void walletState.disconnect();
                 }}
                 className="hover:text-white"
               >
