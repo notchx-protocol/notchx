@@ -104,63 +104,41 @@ export default async function CallerPage({ params }: Properties) {
         </a>
       </section>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Average change">
-          <PercentChange value={record?.average ?? null} />
-        </Stat>
-        <Stat label="Calls up">
-          <span className="tabular-nums">{formatShare(record?.hitRate ?? null)}</span>
-          <span className="ml-2 text-[13px] text-white/50">
-            {up} up · {down} down
-          </span>
-        </Stat>
-        <Stat label="Best call">
-          {best === undefined ? (
-            <span className="text-white/50">—</span>
-          ) : (
-            <>
-              <PercentChange value={best.change} />
-              <span className="ml-2 text-[13px] text-white/50">
-                ${best.token?.symbol ?? shortAddress(best.mint)}
+      <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-3">
+            <Stat label="Average change">
+              <PercentChange value={record?.average ?? null} />
+            </Stat>
+            <Stat label="Calls up">
+              <span className="tabular-nums">{formatShare(record?.hitRate ?? null)}</span>
+              <span className="block text-[12px] text-white/50">
+                {up} up · {down} down
               </span>
-            </>
-          )}
-        </Stat>
-        <Stat label="Calls at">
-          {record === undefined ? (
-            <span className="text-white/50">—</span>
-          ) : (
-            <span className="flex items-center gap-2">
-              <GradeBadge grade={record.typicalGrade} size="lg" />
-              <span className="text-[13px] text-white/50">typically</span>
-            </span>
-          )}
-        </Stat>
-      </div>
-
-      {calls.length > 0 && (
-        <section className="surface p-5">
-          <PortfolioChart series={portfolio} pending={pending} />
-        </section>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section className="surface px-5 pt-5 pb-2" aria-labelledby="calls-heading">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="calls-heading" className="text-[15px]">
-              Calls
-            </h2>
-            <FormGuide calls={calls.slice(0, 10)} />
+            </Stat>
+            <Stat label="Best call">
+              {best === undefined ? (
+                <span className="text-white/50">—</span>
+              ) : (
+                <>
+                  <PercentChange value={best.change} />
+                  <span className="block text-[12px] text-white/50">
+                    ${best.token?.symbol ?? shortAddress(best.mint)}
+                  </span>
+                </>
+              )}
+            </Stat>
+            <Stat label="Calls at">
+              {record === undefined ? (
+                <span className="text-white/50">—</span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  <GradeBadge grade={record.typicalGrade} size="lg" />
+                  <span className="text-[13px] text-white/50">typically</span>
+                </span>
+              )}
+            </Stat>
           </div>
-          {loaded === undefined ? (
-            <p className="py-3 text-[13px] text-white/65">
-              Solana could not be read right now. Try again shortly.
-            </p>
-          ) : (
-            <AgentCalls calls={calls} />
-          )}
-        </section>
-        <div className="h-fit space-y-6">
           <AgentStrategy wallet={wallet} calls={calls} />
           <section className="surface px-5 pt-5 pb-2" aria-labelledby="seasons-heading">
             <h2 id="seasons-heading" className="text-[15px]">
@@ -172,6 +150,28 @@ export default async function CallerPage({ params }: Properties) {
                 <h2 className="mt-4 text-[15px]">Bets</h2>
                 <WalletBets bets={bets} seasons={seasons} />
               </>
+            )}
+          </section>
+        </div>
+        <div className="min-w-0 space-y-6">
+          {calls.length > 0 && (
+            <section className="surface p-5">
+              <PortfolioChart series={portfolio} pending={pending} />
+            </section>
+          )}
+          <section className="surface px-5 pt-5 pb-2" aria-labelledby="calls-heading">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="calls-heading" className="text-[15px]">
+                Calls
+              </h2>
+              <FormGuide calls={calls.slice(0, 10)} />
+            </div>
+            {loaded === undefined ? (
+              <p className="py-3 text-[13px] text-white/65">
+                Solana could not be read right now. Try again shortly.
+              </p>
+            ) : (
+              <AgentCalls calls={calls} />
             )}
           </section>
         </div>
