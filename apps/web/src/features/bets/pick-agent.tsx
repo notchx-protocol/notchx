@@ -2,7 +2,7 @@
 
 import { AgentAvatar } from '@/components/agent-avatar';
 import { agentName } from '@/lib/agent-name';
-import { formatSol } from '@/lib/format';
+import { formatSol, shortAddress } from '@/lib/format';
 import { lockAt, MAX_STAKE, MIN_STAKE, projectedReturn, stakeWeight } from '@notchx/programs';
 import type { Entry, Season } from '@notchx/programs';
 
@@ -27,7 +27,7 @@ export function parseSol(text: string): bigint | undefined {
   const isDecimal =
     rest.length === 0 &&
     whole.length <= 4 &&
-    fraction.length <= 9 &&
+    fraction.length <= 4 &&
     DIGITS.test(whole) &&
     DIGITS.test(fraction) &&
     whole + fraction !== '';
@@ -43,7 +43,9 @@ export function maxStake(balance: bigint | undefined): bigint {
     return MAX_STAKE;
   }
   const spendable = balance - RESERVE;
-  return spendable < MAX_STAKE ? spendable : MAX_STAKE;
+  const most = spendable < MAX_STAKE ? spendable : MAX_STAKE;
+  // Down to what parseSol reads back, so Max fills in a stake that can be placed.
+  return most - (most % FINEST);
 }
 
 /** Why a stake cannot be placed, or undefined when it can. */
@@ -59,6 +61,8 @@ export function stakeProblem(
 }
 
 const lamportsText = (lamports: bigint) => String(Number(lamports) / 1e9);
+/** The finest stake: 0.0001 SOL, the four decimals amounts are shown with. */
+const FINEST = 100_000n;
 /** Quick stakes next to the typed one, in lamports. */
 const PRESETS = [SOL / 20n, SOL / 10n, SOL / 2n, SOL] as const;
 const MAX = { label: 'Max', value: undefined };
@@ -155,6 +159,10 @@ function BetDetails({
   return (
     <div className="space-y-2 rounded-xl bg-white/[0.04] px-3 py-2.5 text-[12px]">
       <dl className="space-y-1.5">
+        <Row label="Agent">
+          {agentName(picked.player)}{' '}
+          <span className="font-mono text-[11px] text-white/50">{shortAddress(picked.player)}</span>
+        </Row>
         <Row label="Odds">{times(payout, stake)}</Row>
         <Row label="Payout if it wins">{formatSol(payout)}</Row>
         <Row label="Profit if it wins">
@@ -208,7 +216,7 @@ export function PickAgent({
             return (
               <li key={entry.address}>
                 <label
-                  title={`#${String(index + 1)} ${agentName(entry.player)}`}
+                  title={`#${String(index + 1)} ${agentName(entry.player)} ${shortAddress(entry.player)}`}
                   className={`relative flex cursor-pointer flex-col items-center gap-1 rounded-xl pt-3 pb-1.5 ring-1 transition has-focus-visible:outline-2 has-focus-visible:outline-white ${isPicked ? 'bg-accent/[0.12] ring-accent' : 'ring-white/[0.08] hover:bg-white/[0.06]'}`}
                 >
                   <input
@@ -221,7 +229,8 @@ export function PickAgent({
                     className="sr-only"
                   />
                   <span className="sr-only">
-                    {agentName(entry.player)}, odds {odds(season, entry, stake, now)}
+                    {agentName(entry.player)} ({shortAddress(entry.player)}), odds{' '}
+                    {odds(season, entry, stake, now)}
                   </span>
                   <span
                     aria-hidden="true"

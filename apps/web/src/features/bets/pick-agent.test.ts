@@ -9,11 +9,11 @@ describe('parseSol', () => {
     expect(parseSol('0.25')).toBe(SOL / 4n);
     expect(parseSol('1')).toBe(SOL);
     expect(parseSol('.5')).toBe(SOL / 2n);
-    expect(parseSol('0.000000001')).toBe(1n);
+    expect(parseSol('0.0001')).toBe(100_000n);
   });
 
   it('refuses anything else', () => {
-    for (const text of ['', '.', 'abc', '1e3', '-1', '0.0000000001', '1,5']) {
+    for (const text of ['', '.', 'abc', '1e3', '-1', '0.00001', '1,5']) {
       expect(parseSol(text)).toBeUndefined();
     }
   });
@@ -31,5 +31,8 @@ describe('stakeProblem', () => {
   it('keeps rent and fees out of the most a wallet can stake', () => {
     expect(maxStake(SOL / 2n)).toBe(SOL / 2n - SOL / 100n);
     expect(maxStake(5n * SOL)).toBe(SOL);
+    // A balance with dust rounds down to a stake parseSol reads back.
+    expect(maxStake(123_456_789n)).toBe(113_400_000n);
+    expect(parseSol('0.1134')).toBe(113_400_000n);
   });
 });
