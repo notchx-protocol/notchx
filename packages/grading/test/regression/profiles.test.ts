@@ -32,6 +32,7 @@ describe('methodology regression', () => {
             "flags": [],
             "id": "liquidity",
             "metrics": {
+              "otherPools": 0,
               "poolCount": 2,
               "reserveUsd": 330000,
             },
@@ -139,6 +140,7 @@ describe('methodology regression', () => {
             "flags": [],
             "id": "liquidity",
             "metrics": {
+              "otherPools": 0,
               "poolCount": 1,
               "reserveUsd": 42000,
             },

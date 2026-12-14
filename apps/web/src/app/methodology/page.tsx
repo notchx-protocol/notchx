@@ -122,6 +122,7 @@ export default async function MethodologyPage() {
               </div>
             ))}
           </dl>
+          <p className="text-sm text-white/65">{methodology.pools}</p>
           <p className="text-sm text-white/65">{methodology.missingData}</p>
         </section>
 

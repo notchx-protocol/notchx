@@ -73,13 +73,16 @@ function factor(
   return { id, weight: FACTOR_WEIGHTS[id], score: round(score, 1), metrics, flags };
 }
 
-/** Total pooled liquidity: $10k scores 0, $10M scores 100. */
-export function liquidityFactor(pools: readonly TokenPool[]): FactorResult {
+/**
+ * Total pooled liquidity: $10k scores 0, $10M scores 100. `otherPools` counts the pools left
+ * out because they trade against assets that are not QUOTE_ASSETS.
+ */
+export function liquidityFactor(pools: readonly TokenPool[], otherPools = 0): FactorResult {
   const reserveUsd = sum(pools.map((pool) => pool.reserveUsd ?? 0));
   return factor(
     'liquidity',
     logScore(reserveUsd, 10_000, 10_000_000),
-    { reserveUsd: round(reserveUsd, 2), poolCount: pools.length },
+    { reserveUsd: round(reserveUsd, 2), poolCount: pools.length, otherPools },
     pools.length === 0 ? ['no_pools'] : [],
   );
 }

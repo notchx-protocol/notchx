@@ -54,6 +54,30 @@ describe('rateToken', () => {
     expect(rating).toMatchObject({ score: 15, grade: 'C' });
   });
 
+  it('leaves a pool against another token out of every factor and cap', () => {
+    const seeded = pool({
+      address: 'seeded',
+      quoteTokenAddress: 'Other111111111111111111111111111111111111111',
+      reserveUsd: 2_000_000,
+    });
+    const rating = rateToken(input({ pools: [pool({ reserveUsd: 8000 }), seeded] }));
+    const liquidity = rating.factors.find((item) => item.id === 'liquidity');
+
+    expect(liquidity?.metrics).toMatchObject({ reserveUsd: 8000, poolCount: 1, otherPools: 1 });
+    expect(rating.caps.map((cap) => cap.id)).toContain('thin_liquidity');
+    expect(rating.grade).toBe('CCC');
+  });
+
+  it('finds no market when every pool trades against another token', () => {
+    const rating = rateToken(
+      input({
+        pools: [pool({ quoteTokenAddress: 'Other111111111111111111111111111111111111111' })],
+      }),
+    );
+
+    expect(rating.grade).toBe('D');
+  });
+
   it('is deterministic', () => {
     expect(rateToken(input())).toStrictEqual(rateToken(input()));
   });

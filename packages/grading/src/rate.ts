@@ -9,6 +9,7 @@ import {
   MIN_PRICE_HISTORY_DAYS,
   stabilityFactor,
 } from './factors.ts';
+import { qualifiedPools } from './pools.ts';
 import { gradeForScore, worseGrade } from './scale.ts';
 
 import type { FactorResult, Flag } from './factors.ts';
@@ -62,13 +63,19 @@ export interface Rating {
   readonly flags: readonly Flag[];
 }
 
-function isCapTriggered(id: CapId, input: RatingInput, reserveUsd: number, days: number): boolean {
+function isCapTriggered(
+  id: CapId,
+  input: RatingInput,
+  pools: readonly TokenPool[],
+  reserveUsd: number,
+  days: number,
+): boolean {
   switch (id) {
     case 'honeypot': {
       return input.token.honeypot === 'yes';
     }
     case 'no_market': {
-      return input.pools.length === 0;
+      return pools.length === 0;
     }
     // An authority Coingecko does not report may still be active: worst case.
     case 'freeze_authority_active': {
@@ -89,15 +96,16 @@ function isCapTriggered(id: CapId, input: RatingInput, reserveUsd: number, days:
 /** Grades one token. Pure: the same input always gives the same rating. */
 export function rateToken(input: RatingInput): Rating {
   const candles = input.candles.toSorted((a, b) => a.timestamp - b.timestamp);
-  const liquidity = liquidityFactor(input.pools);
+  const pools = qualifiedPools(input.token.address, input.pools);
+  const liquidity = liquidityFactor(pools, input.pools.length - pools.length);
   const stability = stabilityFactor(candles);
   const factors = [
     liquidity,
-    activityFactor(input.pools),
+    activityFactor(pools),
     stability,
     holdersFactor(input.token),
     controlsFactor(input.token),
-    ageFactor(input.pools, input.asOf),
+    ageFactor(pools, input.asOf),
   ];
 
   const score =
@@ -105,7 +113,7 @@ export function rateToken(input: RatingInput): Rating {
   const scoreGrade = gradeForScore(score);
   const reserveUsd = Number(liquidity.metrics.reserveUsd ?? 0);
   const days = Number(stability.metrics.days ?? 0);
-  const caps = CAPS.filter((cap) => isCapTriggered(cap.id, input, reserveUsd, days));
+  const caps = CAPS.filter((cap) => isCapTriggered(cap.id, input, pools, reserveUsd, days));
   let grade = scoreGrade;
   for (const cap of caps) {
     grade = worseGrade(grade, cap.maxGrade);

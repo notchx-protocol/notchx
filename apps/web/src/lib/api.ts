@@ -74,6 +74,7 @@ export interface Methodology {
     readonly description: string;
   }[];
   readonly scoring: string;
+  readonly pools: string;
   readonly missingData: string;
 }
 
