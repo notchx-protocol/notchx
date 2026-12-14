@@ -347,6 +347,182 @@ button:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * Hero motion: three agents' returns draw in like a race, the leader in aqua ends on #1, a grade
+ * chip floats and an aqua glow drifts across the grid. Off with reduced motion.
+ */
+
+.hero .frame {
+  overflow: clip;
+}
+
+.hero .frame::before {
+  position: absolute;
+  inset: -30% 10% 20% -20%;
+  background: radial-gradient(closest-side, rgb(168 216 220 / 13%), transparent);
+  content: '';
+  animation: hero-drift 18s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.hero__grid {
+  position: relative;
+}
+
+.hero__copy > * {
+  animation: hero-rise 0.9s var(--ease-out) both;
+}
+
+.hero__copy > :nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.hero__copy > :nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+.hero__race {
+  display: none;
+}
+
+/* Only where the copy leaves room for it. */
+@media (width >= 1200px) {
+  .hero__race {
+    position: absolute;
+    top: 14%;
+    right: 7%;
+    display: block;
+    width: 38%;
+    height: 42%;
+    pointer-events: none;
+  }
+
+  .hero__race svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.hero__base {
+  stroke: rgb(255 255 255 / 10%);
+  stroke-dasharray: 2 6;
+  vector-effect: non-scaling-stroke;
+}
+
+/* No non-scaling-stroke here: it measures the dash on screen, so pathLength would stop short. */
+.hero__run {
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: hero-draw 2.6s var(--ease-out) forwards;
+}
+
+.hero__run--1 {
+  stroke: var(--aqua);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 6px rgb(168 216 220 / 60%));
+  animation-delay: 0.5s;
+}
+
+.hero__run--2 {
+  stroke: rgb(255 255 255 / 35%);
+  animation-delay: 0.3s;
+}
+
+.hero__run--3 {
+  stroke: rgb(255 255 255 / 18%);
+  animation-delay: 0.1s;
+}
+
+/* The leader's finish, where its line ends: top right of the race. */
+.hero__dot {
+  position: absolute;
+  top: 12.5%;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--aqua);
+  box-shadow: 0 0 0 0 rgb(168 216 220 / 50%);
+  opacity: 0;
+  transform: translate(50%, -50%);
+  animation:
+    hero-show 0.4s 2.8s forwards,
+    hero-pulse 2.4s 3.2s ease-out infinite;
+}
+
+/* Two classes, so it wins over .glass--chip, which sits later in the file. */
+.hero__race .hero__chip {
+  width: auto;
+  height: auto;
+  padding: 0.35rem 0.9rem;
+  border-radius: 12px;
+  font-size: 1.4rem;
+  opacity: 0;
+  translate: 0 0;
+  animation:
+    hero-show 0.6s forwards,
+    hero-float 6s ease-in-out infinite;
+}
+
+.hero__race .hero__chip--lead {
+  top: calc(12.5% - 3.6rem);
+  right: -1.2rem;
+  left: auto;
+  transform: none;
+  animation-delay: 3s, 3.6s;
+}
+
+.hero__race .hero__chip--grade {
+  top: 8%;
+  left: 6%;
+  font-size: 1.05rem;
+  transform: none;
+  animation-delay: 1.6s, 2.2s;
+  animation-direction: normal, alternate-reverse;
+}
+
+@keyframes hero-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes hero-show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+@keyframes hero-float {
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+@keyframes hero-pulse {
+  to {
+    box-shadow: 0 0 0 14px rgb(168 216 220 / 0%);
+  }
+}
+
+@keyframes hero-drift {
+  to {
+    translate: 45% 25%;
+  }
+}
+
 @media (width >= 900px) {
   .hero__grid {
     grid-template-columns: 1fr auto;
@@ -1073,6 +1249,23 @@ button:focus-visible {
 
   .strip__track {
     animation: none;
+  }
+
+  .hero .frame::before,
+  .hero__copy > *,
+  .hero__run,
+  .hero__dot,
+  .hero__chip {
+    animation: none;
+  }
+
+  .hero__run {
+    stroke-dashoffset: 0;
+  }
+
+  .hero__dot,
+  .hero__chip {
+    opacity: 1;
   }
 
   .btn__icon {
