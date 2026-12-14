@@ -282,7 +282,8 @@ export interface Store {
   deleteLeagueSeason(id: number): void;
   /** One kind of program account, as apps/chain last saw it. */
   chainAccounts(kind: ChainAccountKind): ChainAccount[];
-  /** When apps/chain last finished a full snapshot, in milliseconds; undefined before the first. */
+  /** When the last complete apps/chain snapshot started, in milliseconds: the index holds every
+   * account that existed then. Undefined before the first snapshot. */
   chainSyncedAt(): number | undefined;
   close(): void;
 }

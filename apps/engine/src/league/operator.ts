@@ -21,6 +21,9 @@ import { errorFields, log } from '../lib/log.ts';
 import type { LeagueChain } from './chain.ts';
 import type { Address } from '@solana/kit';
 
+/** How long after a season ends a snapshot must start to hold every confirmed call in it. */
+const INDEX_MARGIN_SECONDS = 60;
+
 export interface LeagueConfig {
   readonly seasonHours: number;
   readonly entryFee: bigint;
@@ -123,8 +126,13 @@ async function updateSeason(
     season.status === 'open' &&
     context.now >= season.endsAt &&
     context.now < season.endsAt + SETTLE_WINDOW_SECONDS;
+  // Settling is final: only from an index a full snapshot vouched for after the season ended.
+  const isIndexed = options.chain.completeFrom() >= (season.endsAt + INDEX_MARGIN_SECONDS) * 1000;
   let outcome: 'settled' | 'cancelled' | 'scored' = 'scored';
-  if (isDue) {
+  if (isDue && !isIndexed) {
+    log('info', 'Waiting for a full chain snapshot after the season ended', { season: season.id });
+  }
+  if (isDue && isIndexed) {
     try {
       if (result.winner === null) {
         const signature = await options.send([
