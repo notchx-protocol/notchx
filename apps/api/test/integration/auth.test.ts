@@ -11,6 +11,7 @@ import { createApp } from '../../src/app.ts';
 import type { KeyObject } from 'node:crypto';
 
 const ORIGIN = 'https://app.notchx.site';
+const LANDING = 'https://notchx.site';
 
 interface Wallet {
   readonly address: string;
@@ -78,7 +79,7 @@ describe('wallet sign-in and nicknames', () => {
 
   beforeEach(() => {
     store = openStore(':memory:');
-    app = createApp({ store, corsOrigins: [ORIGIN], appUrl: ORIGIN });
+    app = createApp({ store, corsOrigins: [LANDING, ORIGIN], appUrl: ORIGIN });
   });
 
   afterEach(() => {
@@ -140,6 +141,22 @@ describe('wallet sign-in and nicknames', () => {
         origin: 'https://evil.example',
       }),
     ).toBe(403);
+    expect(
+      await status({
+        path: '/v1/auth/challenge',
+        method: 'POST',
+        body: { address: wallet.address },
+        origin: LANDING,
+      }),
+    ).toBe(403);
+    // The all-zero key has small order: a signature for it can be forged, so it cannot sign in.
+    expect(
+      await status({
+        path: '/v1/auth/challenge',
+        method: 'POST',
+        body: { address: '11111111111111111111111111111111' },
+      }),
+    ).toBe(400);
     expect(await status({ path: '/v1/auth/session' })).toBe(401);
   });
 
@@ -154,18 +171,22 @@ describe('wallet sign-in and nicknames', () => {
     const set = await setNickname(' alice_1 ', aliceCookie);
     expect(await set.json()).toStrictEqual({ address: alice.address, nickname: 'alice_1' });
 
-    const taken = await setNickname('ALICE_1', bobCookie);
-    expect(taken.status).toBe(409);
+    const taken = await Promise.all(
+      ['ALICE_1', 'aIice1', 'alice_l'].map((nickname) => setNickname(nickname, bobCookie)),
+    );
+    expect(taken.map((response) => response.status)).toStrictEqual([409, 409, 409]);
     const invalid = await Promise.all(
-      ['ab', 'Daring Gem', 'NotchX_team', 'a'.repeat(21), 'x<y'].map((nickname) =>
+      ['ab', 'Daring Gem', 'NotchX_team', 'N0tch_X', 'a'.repeat(21), 'x<y'].map((nickname) =>
         setNickname(nickname, bobCookie),
       ),
     );
-    expect(invalid.map((response) => response.status)).toStrictEqual([400, 400, 400, 400, 400]);
+    expect(invalid.map((response) => response.status)).toStrictEqual([
+      400, 400, 400, 400, 400, 400,
+    ]);
 
     const profile = await app.request(`/v1/profiles/${alice.address}`);
     expect(await profile.json()).toStrictEqual({ address: alice.address, nickname: 'alice_1' });
-    expect(profile.headers.get('cache-control')).toBe('no-store');
+    expect(profile.headers.get('cache-control')).toBe('public, max-age=60');
     expect(await status({ path: '/v1/profiles/nope' })).toBe(400);
   });
 

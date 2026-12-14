@@ -1,21 +1,23 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 
+import { nicknameKey } from '@notchx/store';
+
 import { addressSchema } from '../http/parameters.ts';
 import { nowSeconds, sessionWallet } from '../http/session.ts';
 
 import type { ApiDependencies } from '../dependencies.ts';
 
 /**
- * A handle: letters, digits and underscores, so it cannot pass for an agent's two-word name.
- * Names that claim to be NotchX are kept for NotchX.
+ * A handle: letters, digits and underscores, shown with an @ and next to the wallet. Names that
+ * read as NotchX, look-alikes included, are kept for NotchX.
  */
 const nicknameBody = z.object({
   nickname: z
     .string()
     .trim()
     .regex(/^\w{3,20}$/)
-    .refine((nickname) => !nickname.toLowerCase().includes('notchx')),
+    .refine((nickname) => !nicknameKey(nickname).includes('notchx')),
 });
 
 /** People's nicknames: anyone reads them, a signed-in wallet sets its own. */

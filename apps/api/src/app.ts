@@ -51,14 +51,18 @@ export function createApp({ corsOrigins, ...options }: AppOptions): Hono {
     }),
   );
   app.use('/v1/*', publicCache);
+  // Only the app may change state with the session; the landing page reads like any site.
+  const appOrigin = new URL(dependencies.appUrl).origin;
   for (const path of ['/v1/auth/*', '/v1/profiles/*']) {
-    app.use(path, fromOrigins(corsOrigins));
+    app.use(path, fromOrigins([appOrigin]));
     app.use(
       path,
       bodyLimit({ maxSize: 4096, onError: (c) => c.json({ error: 'body_too_large' }, 413) }),
     );
-    app.use(path, noStore);
   }
+  // About the signed-in wallet: never kept. Nicknames are public and cached like the rest.
+  app.use('/v1/auth/*', noStore);
+  app.use('/v1/profiles/me', noStore);
 
   app.route('/', healthRoutes(dependencies));
   app.route('/v1/methodology', methodologyRoutes());

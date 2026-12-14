@@ -110,10 +110,12 @@ const SCHEMA = `
     id INTEGER PRIMARY KEY CHECK (id = 1),
     synced_at INTEGER NOT NULL
   );
-  -- People who sign in to the app with a wallet: one nickname each, unique whatever its case.
+  -- People who sign in to the app with a wallet: one nickname each. The key (nicknameKey) is
+  -- unique, so look-alikes of a taken nickname are taken too.
   CREATE TABLE IF NOT EXISTS profiles (
     address TEXT PRIMARY KEY,
-    nickname TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    nickname TEXT NOT NULL,
+    nickname_key TEXT NOT NULL UNIQUE,
     updated_at INTEGER NOT NULL
   );
   -- Sign-in sessions by the SHA-256 of their token, which only the browser holds.
@@ -122,6 +124,7 @@ const SCHEMA = `
     address TEXT NOT NULL,
     expires_at INTEGER NOT NULL
   );
+  CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions (expires_at);
   -- Every rating with the grade of the same token's previous rating. Recreated on every open,
   -- so a changed definition reaches existing databases.
   DROP VIEW IF EXISTS ratings_with_previous;
@@ -299,7 +302,7 @@ export interface Store {
   chainSyncedAt(): number | undefined;
   /** A wallet's nickname; undefined without one. */
   nickname(address: string): string | undefined;
-  /** Sets a wallet's nickname. False when another wallet holds it, whatever its case. */
+  /** Sets a wallet's nickname. False when another wallet holds it or a look-alike of it. */
   setNickname(address: string, nickname: string, now: number): boolean;
   /** Keeps a sign-in session by its token's SHA-256, and drops expired ones. Times in seconds. */
   saveSession(tokenSha256: string, address: string, expiresAt: number, now: number): void;
@@ -307,6 +310,19 @@ export interface Store {
   sessionAddress(tokenSha256: string, now: number): string | undefined;
   deleteSession(tokenSha256: string): void;
   close(): void;
+}
+
+const LOOK_ALIKES: Record<string, string> = { '0': 'o', '1': 'l', i: 'l' };
+
+/**
+ * What makes two nicknames the same: case, underscores and the look-alikes 0/o and 1/i/l are
+ * ignored, so "N0tch_X" matches "notchx".
+ */
+export function nicknameKey(nickname: string): string {
+  return nickname
+    .toLowerCase()
+    .replaceAll('_', '')
+    .replaceAll(/[01i]/g, (character) => LOOK_ALIKES[character] ?? character);
 }
 
 /** SQLITE_CONSTRAINT_UNIQUE, as node:sqlite reports it. */
@@ -632,11 +648,11 @@ export function openStore(path: string): Store {
       try {
         database
           .prepare(
-            `INSERT INTO profiles (address, nickname, updated_at) VALUES (?, ?, ?)
-             ON CONFLICT (address) DO UPDATE
-             SET nickname = excluded.nickname, updated_at = excluded.updated_at`,
+            `INSERT INTO profiles (address, nickname, nickname_key, updated_at) VALUES (?, ?, ?, ?)
+             ON CONFLICT (address) DO UPDATE SET nickname = excluded.nickname,
+               nickname_key = excluded.nickname_key, updated_at = excluded.updated_at`,
           )
-          .run(address, nickname, now);
+          .run(address, nickname, nicknameKey(nickname), now);
         return true;
       } catch (error) {
         if (isUniqueViolation(error)) {

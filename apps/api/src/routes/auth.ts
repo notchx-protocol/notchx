@@ -56,7 +56,31 @@ export function signInMessage(input: {
   ].join('\n');
 }
 
-const challengeBody = z.object({ address: z.string().max(64).refine(isAddress) });
+/**
+ * Ed25519 keys of small order (libsodium's list, sign bit cleared): no one holds their secret,
+ * and a signature for them can be forged.
+ */
+const SMALL_ORDER_KEYS = new Set([
+  '0'.repeat(64),
+  `01${'0'.repeat(62)}`,
+  '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05',
+  'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a',
+  `ec${'f'.repeat(60)}7f`,
+  `ed${'f'.repeat(60)}7f`,
+  `ee${'f'.repeat(60)}7f`,
+]);
+
+/** A wallet address someone can hold: a valid key that is not of small order. */
+function isWalletAddress(text: string): text is Address {
+  if (!isAddress(text)) {
+    return false;
+  }
+  const key = Uint8Array.from(getAddressEncoder().encode(text));
+  key[31] = (key[31] ?? 0) & 0x7f;
+  return !SMALL_ORDER_KEYS.has(Buffer.from(key).toString('hex'));
+}
+
+const challengeBody = z.object({ address: z.string().max(64).refine(isWalletAddress) });
 const sessionBody = z.object({
   nonce: z.string().regex(/^[\da-f]{32}$/),
   signature: z.string().max(128),
