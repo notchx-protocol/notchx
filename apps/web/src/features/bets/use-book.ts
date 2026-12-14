@@ -68,8 +68,16 @@ async function readBook(
   }
 }
 
-/** The season's book live from Solana; `refresh` reads again. Undefined until the first read. */
-export function useBook(rpcUrl: string, season: Address, bettor: Address | undefined) {
+/**
+ * The season's book live from Solana, read again on every `tick` so the odds follow other
+ * people's stakes; `refresh` reads at once. Undefined until the first read.
+ */
+export function useBook(
+  rpcUrl: string,
+  season: Address,
+  bettor: Address | undefined,
+  tick: number | null,
+) {
   const [book, setBook] = useState<Book>();
   const [reads, setReads] = useState(0);
   useEffect(() => {
@@ -82,7 +90,7 @@ export function useBook(rpcUrl: string, season: Address, bettor: Address | undef
     return () => {
       isCurrent = false;
     };
-  }, [rpcUrl, season, bettor, reads]);
+  }, [rpcUrl, season, bettor, reads, tick]);
   return {
     book,
     refresh: () => {

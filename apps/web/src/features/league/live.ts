@@ -92,8 +92,16 @@ async function readSeason(
   }
 }
 
-/** The season live from Solana, and whether `player` has an entry; `refresh` reads again. */
-export function useSeason(rpcUrl: string, season: Address, player: Address | undefined) {
+/**
+ * The season live from Solana, and whether `player` has an entry, read again on every `tick`;
+ * `refresh` reads at once.
+ */
+export function useSeason(
+  rpcUrl: string,
+  season: Address,
+  player: Address | undefined,
+  tick: number | null,
+) {
   const [state, setState] = useState<LiveSeason>({});
   const [reads, setReads] = useState(0);
   useEffect(() => {
@@ -106,7 +114,7 @@ export function useSeason(rpcUrl: string, season: Address, player: Address | und
     return () => {
       isCurrent = false;
     };
-  }, [rpcUrl, season, player, reads]);
+  }, [rpcUrl, season, player, reads, tick]);
   return {
     ...state,
     refresh: () => {

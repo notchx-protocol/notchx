@@ -47,7 +47,7 @@ export function BetPanel({
 }) {
   const router = useRouter();
   const signer = useWalletSigner();
-  const { book, refresh } = useBook(rpcUrl, seasonAddress, signer.owner);
+  const { book, refresh } = useBook(rpcUrl, seasonAddress, signer.owner, now);
   const [picked, setPicked] = useState<Entry>();
   const [stake, setStake] = useState<bigint>(STAKES[1]);
   const [isBusy, setIsBusy] = useState(false);

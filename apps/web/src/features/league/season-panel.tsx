@@ -79,7 +79,7 @@ function Panel({
   const now = useNow();
   const [isBusy, setIsBusy] = useState(false);
   const seasonAddress = address(season.address);
-  const live = useSeason(season.rpcUrl, seasonAddress, signer.owner);
+  const live = useSeason(season.rpcUrl, seasonAddress, signer.owner, now);
   const endsAt = live.season?.endsAt ?? season.endsAt;
   const times = { startsAt: live.season?.startsAt ?? season.startsAt, endsAt };
   const phase = seasonPhase(live.season?.status ?? season.status, times, now);
