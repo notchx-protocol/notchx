@@ -98,7 +98,12 @@ function stateOf(
 async function updateSeason(
   options: LeagueOptions,
   season: Season,
-  context: { now: number; receipts: readonly Receipt[]; prices: Map<string, LeaguePrice[]> },
+  context: {
+    now: number;
+    completeFrom: number;
+    receipts: readonly Receipt[];
+    prices: Map<string, LeaguePrice[]>;
+  },
 ): Promise<'settled' | 'cancelled' | 'scored'> {
   const entries = options.chain.entries(season.address);
   const result = scoreSeason({
@@ -127,7 +132,7 @@ async function updateSeason(
     context.now >= season.endsAt &&
     context.now < season.endsAt + SETTLE_WINDOW_SECONDS;
   // Settling is final: only from an index a full snapshot vouched for after the season ended.
-  const isIndexed = options.chain.completeFrom() >= (season.endsAt + INDEX_MARGIN_SECONDS) * 1000;
+  const isIndexed = context.completeFrom >= (season.endsAt + INDEX_MARGIN_SECONDS) * 1000;
   let outcome: 'settled' | 'cancelled' | 'scored' = 'scored';
   if (isDue && !isIndexed) {
     log('info', 'Waiting for a full chain snapshot after the season ended', { season: season.id });
@@ -245,9 +250,11 @@ export async function runLeague(options: LeagueOptions): Promise<LeagueSummary> 
   if (!(await isConfigured(options))) {
     return { scored: 0, settled: [], cancelled: [], opened: null };
   }
+  // Before any account read: what the snapshot vouches for is then already in what is read.
+  const completeFrom = options.chain.completeFrom();
   const seasons = options.chain.seasons();
   const receipts = options.chain.receipts();
-  const context = { now, receipts, prices: pricesByMint(options.store) };
+  const context = { now, completeFrom, receipts, prices: pricesByMint(options.store) };
   const settled: number[] = [];
   const cancelled: number[] = [];
   const oldestFirst = seasons.toSorted((left, right) => left.id - right.id);
