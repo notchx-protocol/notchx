@@ -110,6 +110,18 @@ const SCHEMA = `
     id INTEGER PRIMARY KEY CHECK (id = 1),
     synced_at INTEGER NOT NULL
   );
+  -- People who sign in to the app with a wallet: one nickname each, unique whatever its case.
+  CREATE TABLE IF NOT EXISTS profiles (
+    address TEXT PRIMARY KEY,
+    nickname TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    updated_at INTEGER NOT NULL
+  );
+  -- Sign-in sessions by the SHA-256 of their token, which only the browser holds.
+  CREATE TABLE IF NOT EXISTS sessions (
+    token_sha256 TEXT PRIMARY KEY,
+    address TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
+  );
   -- Every rating with the grade of the same token's previous rating. Recreated on every open,
   -- so a changed definition reaches existing databases.
   DROP VIEW IF EXISTS ratings_with_previous;
@@ -285,8 +297,21 @@ export interface Store {
   /** When the last complete apps/chain snapshot started, in milliseconds: the index holds every
    * account that existed then. Undefined before the first snapshot. */
   chainSyncedAt(): number | undefined;
+  /** A wallet's nickname; undefined without one. */
+  nickname(address: string): string | undefined;
+  /** Sets a wallet's nickname. False when another wallet holds it, whatever its case. */
+  setNickname(address: string, nickname: string, now: number): boolean;
+  /** Keeps a sign-in session by its token's SHA-256, and drops expired ones. Times in seconds. */
+  saveSession(tokenSha256: string, address: string, expiresAt: number, now: number): void;
+  /** The wallet a session belongs to, while it has not expired. */
+  sessionAddress(tokenSha256: string, now: number): string | undefined;
+  deleteSession(tokenSha256: string): void;
   close(): void;
 }
+
+/** SQLITE_CONSTRAINT_UNIQUE, as node:sqlite reports it. */
+const isUniqueViolation = (error: unknown) =>
+  error instanceof Error && 'errcode' in error && error.errcode === 2067;
 
 /** Opens (and if needed creates) the database. Use `:memory:` in tests. */
 export function openStore(path: string): Store {
@@ -596,6 +621,47 @@ export function openStore(path: string): Store {
       const row = database.prepare('SELECT synced_at FROM chain_sync').get() as
         { synced_at: number } | undefined;
       return row?.synced_at;
+    },
+
+    nickname(address) {
+      const row = database.prepare('SELECT nickname FROM profiles WHERE address = ?').get(address);
+      return row === undefined ? undefined : text(row, 'nickname');
+    },
+
+    setNickname(address, nickname, now) {
+      try {
+        database
+          .prepare(
+            `INSERT INTO profiles (address, nickname, updated_at) VALUES (?, ?, ?)
+             ON CONFLICT (address) DO UPDATE
+             SET nickname = excluded.nickname, updated_at = excluded.updated_at`,
+          )
+          .run(address, nickname, now);
+        return true;
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          return false;
+        }
+        throw error;
+      }
+    },
+
+    saveSession(tokenSha256, address, expiresAt, now) {
+      database.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now);
+      database
+        .prepare('INSERT INTO sessions (token_sha256, address, expires_at) VALUES (?, ?, ?)')
+        .run(tokenSha256, address, expiresAt);
+    },
+
+    sessionAddress(tokenSha256, now) {
+      const row = database
+        .prepare('SELECT address FROM sessions WHERE token_sha256 = ? AND expires_at > ?')
+        .get(tokenSha256, now);
+      return row === undefined ? undefined : text(row, 'address');
+    },
+
+    deleteSession(tokenSha256) {
+      database.prepare('DELETE FROM sessions WHERE token_sha256 = ?').run(tokenSha256);
     },
 
     close() {
