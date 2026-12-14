@@ -10,18 +10,20 @@ import {
   joinInstruction,
   postInstruction,
   receiptAddress,
+  RECEIPT_PROGRAM,
+  RECEIPT_SIZE,
 } from '@notchx/programs';
 import type { Entry, Receipt, Season } from '@notchx/programs';
 import { createSender } from '@notchx/programs/send';
 
 import type { Cited, Trace } from '../run/trace.ts';
-import type { Address, KeyPairSigner } from '@solana/kit';
+import type { Address, Base58EncodedBytes, KeyPairSigner } from '@solana/kit';
 
 /** Devnet's genesis hash: the agent plays nowhere else, except a local validator. */
 const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-/** getMultipleAccounts takes at most 100 accounts. */
-const ACCOUNTS_PER_REQUEST = 100;
+/** Where a receipt keeps its caller, after the discriminator and the mint. */
+const CALLER_OFFSET = 40n;
 
 /** What the agent reads from Solana and the two transactions it sends. */
 export interface AgentChain {
@@ -30,8 +32,8 @@ export interface AgentChain {
   season(season: Address): Promise<Cited<Season | undefined>>;
   /** Undefined data until the wallet joins, or without a keypair. */
   entry(season: Address): Promise<Cited<Entry | undefined>>;
-  /** This wallet's receipts among `mints`. */
-  receipts(mints: readonly Address[]): Promise<Cited<Receipt[]>>;
+  /** Every receipt this wallet posted, whichever tokens NotchX rates today. */
+  receipts(): Promise<Cited<Receipt[]>>;
   /** Lamports. */
   balance(): Promise<Cited<bigint>>;
   join(season: Address): Promise<string>;
@@ -87,32 +89,30 @@ export function createChain({ rpcUrl, wsUrl, signer, trace }: ChainOptions): Age
         ? { data: undefined, cite: trace.cite('solana', 'no keypair: not joined') }
         : read(await entryAddress(season, signer.address), decodeEntry);
     },
-    async receipts(mints) {
+    async receipts() {
       if (signer === undefined) {
         return { data: [], cite: trace.cite('solana', 'no keypair: no receipts') };
       }
-      const addresses = await Promise.all(
-        mints.map((mint) => receiptAddress(mint, signer.address)),
-      );
-      const chunks = Array.from(
-        { length: Math.ceil(addresses.length / ACCOUNTS_PER_REQUEST) },
-        (_, index) =>
-          addresses.slice(index * ACCOUNTS_PER_REQUEST, (index + 1) * ACCOUNTS_PER_REQUEST),
-      );
-      const pages = await Promise.all(
-        chunks.map((chunk) => rpc.getMultipleAccounts(chunk, { encoding: 'base64' }).send()),
-      );
-      const data = pages.flatMap(({ value }, page) =>
-        value.flatMap((found, index) => {
-          const at = chunks[page]?.[index];
-          return found === null || at === undefined
-            ? []
-            : (decodeReceipt(at, accountBytes(found.data[0])) ?? []);
-        }),
-      );
+      const accounts = await rpc
+        .getProgramAccounts(RECEIPT_PROGRAM, {
+          encoding: 'base64',
+          filters: [
+            { dataSize: BigInt(RECEIPT_SIZE) },
+            {
+              memcmp: {
+                offset: CALLER_OFFSET,
+                bytes: signer.address as string as Base58EncodedBytes,
+                encoding: 'base58',
+              },
+            },
+          ],
+        })
+        .send();
       return {
-        data,
-        cite: trace.cite('solana', `getMultipleAccounts ${String(addresses.length)} receipt PDAs`),
+        data: accounts.flatMap(
+          ({ pubkey, account }) => decodeReceipt(pubkey, accountBytes(account.data[0])) ?? [],
+        ),
+        cite: trace.cite('solana', `getProgramAccounts receipts by caller ${signer.address}`),
       };
     },
     async balance() {
