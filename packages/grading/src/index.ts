@@ -13,4 +13,5 @@ export {
 } from './scale.ts';
 export type { Grade } from './scale.ts';
 export { gradePath } from './path.ts';
+export { tickerKey } from './ticker.ts';
 export type { Fix, FixId, GradePath } from './path.ts';

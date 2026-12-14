@@ -51,6 +51,34 @@ describe('discoverTokens', () => {
     ]);
   });
 
+  it('keeps the unlisted mint whose pool opened first, and drops look-alike copies', async () => {
+    const zeroWidth = String.fromCodePoint(0x20_0b);
+    const cyrillic = (point: number) => String.fromCodePoint(point);
+    const screenPools = vi.fn<CoingeckoClient['screenPools']>((query) =>
+      Promise.resolve(
+        query.page === 1 && query.poolAgeHoursMin === undefined
+          ? poolsFor(['NEW', 'OLD', 'LOOK', 'TWIN1', 'TWIN2'], {
+              symbols: {
+                OLD: 'GIGA',
+                NEW: `GIGA${zeroWidth}`,
+                LOOK: `GIG${cyrillic(0x4_10)}`,
+                TWIN1: `M${cyrillic(0x4_1e)}G`,
+                TWIN2: 'MOG',
+              },
+              openedAt: {
+                OLD: '2026-01-01T00:00:00Z',
+                NEW: '2026-12-01T00:00:00Z',
+                LOOK: '2026-12-02T00:00:00Z',
+              },
+            })
+          : [],
+      ),
+    );
+
+    // TWIN1 and TWIN2 opened at the same time: nothing says which is real, so neither stays.
+    await expect(discoverTokens(fakeClient({ screenPools }), 10)).resolves.toStrictEqual(['OLD']);
+  });
+
   it('splits the limit evenly between segments', async () => {
     const screenPools = vi.fn<CoingeckoClient['screenPools']>((query) =>
       Promise.resolve(
