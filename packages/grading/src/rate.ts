@@ -9,7 +9,7 @@ import {
   MIN_PRICE_HISTORY_DAYS,
   stabilityFactor,
 } from './factors.ts';
-import { qualifiedPools } from './pools.ts';
+import { mainPool, qualifiedPools } from './pools.ts';
 import { gradeForScore, worseGrade } from './scale.ts';
 
 import type { FactorResult, Flag } from './factors.ts';
@@ -22,6 +22,7 @@ export type CapId =
   | 'no_market'
   | 'freeze_authority_active'
   | 'thin_liquidity'
+  | 'price_crash'
   | 'mint_authority_active'
   | 'short_price_history';
 
@@ -34,11 +35,18 @@ export interface Cap {
 /** Below this much pooled liquidity, exits move the price too much for any grade above CCC. */
 export const THIN_LIQUIDITY_USD = 10_000;
 
+/**
+ * A 24h fall at least this deep in the main pool caps the grade: a collapse or a rug may be under
+ * way, and daily candles only see it a day later.
+ */
+export const CRASH_PERCENT = 50;
+
 export const CAPS: readonly Cap[] = [
   { id: 'honeypot', maxGrade: 'D' },
   { id: 'no_market', maxGrade: 'D' },
   { id: 'freeze_authority_active', maxGrade: 'CCC' },
   { id: 'thin_liquidity', maxGrade: 'CCC' },
+  { id: 'price_crash', maxGrade: 'CCC' },
   { id: 'mint_authority_active', maxGrade: 'B' },
   { id: 'short_price_history', maxGrade: 'BB' },
 ];
@@ -83,6 +91,10 @@ function isCapTriggered(
     }
     case 'thin_liquidity': {
       return reserveUsd < THIN_LIQUIDITY_USD;
+    }
+    case 'price_crash': {
+      const change = mainPool(input.token.address, input.pools)?.priceChangePercent24h ?? null;
+      return change !== null && change <= -CRASH_PERCENT;
     }
     case 'mint_authority_active': {
       return input.token.mintAuthority !== 'revoked';

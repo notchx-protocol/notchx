@@ -1,19 +1,9 @@
-import type { CoingeckoClient, TokenPool } from '@notchx/coingecko';
-import { qualifiedPools, rateToken } from '@notchx/grading';
+import type { CoingeckoClient } from '@notchx/coingecko';
+import { mainPool, rateToken } from '@notchx/grading';
 import type { RatingEntry } from '@notchx/store';
 
 export const NETWORK = 'solana';
 const PRICE_HISTORY_DAYS = 30;
-
-/**
- * The deepest pool that trades the token as its base against SOL, USDC or USDT, so prices and
- * candles are the token's and come from a market its issuer can't price alone.
- */
-function mainPool(address: string, pools: readonly TokenPool[]): TokenPool | undefined {
-  return qualifiedPools(address, pools)
-    .filter((pool) => pool.baseTokenAddress === address)
-    .toSorted((a, b) => (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0))[0];
-}
 
 /** Fetches one token's data from Coingecko and rates it. */
 export async function gradeToken(

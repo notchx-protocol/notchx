@@ -29,11 +29,20 @@ describe('rateToken', () => {
     ['mint_authority_active', input({ token: token({ mintAuthority: 'active' }) }), 'B'],
     ['mint_authority_active', input({ token: token({ mintAuthority: 'unknown' }) }), 'B'],
     ['short_price_history', input({ candles: flatCandles(3) }), 'BB'],
+    ['price_crash', input({ pools: [pool({ priceChangePercent24h: -50 })] }), 'CCC'],
   ])('caps %s at %s', (capId, capped, maxGrade) => {
     const rating = rateToken(capped);
 
     expect(rating.caps.map((cap) => cap.id)).toContain(capId);
     expect(rating.grade).toBe(maxGrade);
+  });
+
+  it('caps no fall under 50% in 24h, and no unknown change', () => {
+    for (const priceChangePercent24h of [-49.9, null]) {
+      const rating = rateToken(input({ pools: [pool({ priceChangePercent24h })] }));
+
+      expect(rating.caps).toStrictEqual([]);
+    }
   });
 
   it('keeps the score grade when it is already below the cap', () => {

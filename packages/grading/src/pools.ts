@@ -18,3 +18,13 @@ export function qualifiedPools(address: string, pools: readonly TokenPool[]): To
     ),
   );
 }
+
+/**
+ * The deepest pool that trades the token as its base against SOL, USDC or USDT, so prices and
+ * candles are the token's and come from a market its issuer can't price alone.
+ */
+export function mainPool(address: string, pools: readonly TokenPool[]): TokenPool | undefined {
+  return qualifiedPools(address, pools)
+    .filter((pool) => pool.baseTokenAddress === address)
+    .toSorted((a, b) => (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0))[0];
+}
