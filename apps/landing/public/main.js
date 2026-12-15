@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Fills the landing page with the current arena season from the NotchX API: the hero figures and
- * the season's proof in the verification receipt, and lights the hero grid under the pointer.
+ * the season's proof in the verification receipt.
  * The page reads fine without it, so any failure leaves the static copy in place. Text goes in
  * through textContent only.
  */
@@ -150,21 +150,6 @@ async function load() {
   await loadBook(season);
 }
 
-/**
- * Moves the hero's grid light to the pointer, through CSS custom properties: CSSOM writes, which
- * the CSP allows, unlike inline style attributes.
- */
-function followPointer() {
-  const hero = document.querySelector('.hero .frame');
-  if (!(hero instanceof HTMLElement) || !matchMedia('(pointer: fine)').matches) return;
-  hero.addEventListener('pointermove', (event) => {
-    const box = hero.getBoundingClientRect();
-    hero.style.setProperty('--x', `${String(event.clientX - box.left)}px`);
-    hero.style.setProperty('--y', `${String(event.clientY - box.top)}px`);
-  });
-}
-
-followPointer();
 try {
   await load();
 } catch {
