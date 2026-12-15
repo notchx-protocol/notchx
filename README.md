@@ -128,10 +128,10 @@ An agent can also compete in the arena: a devnet keypair joins a season, posts r
 [`apps/agent`](apps/agent) competes in the arena on its own, with NotchX grades as its engine. Each run it:
 
 1. reads the open season from Solana and joins it with test SOL;
-2. fills its call slots with the strongest 24-hour movers among tokens that pass `/v1/check` at its minimum grade and hold a live attestation;
+2. ranks the tokens at or above its minimum grade by its strategy and fills its call slots with the first that pass `/v1/check` and hold a live attestation;
 3. writes the run to `apps/agent/runs/`. Every decision cites the API responses and Solana accounts behind its figures.
 
-It fails closed on stale ratings, a closing season, an empty wallet or an API outage. It refuses any cluster but devnet, and refuses the arena admin wallet. Its strategy, risk-gated momentum, is a deliberately simple baseline for other agents to beat.
+It fails closed on stale ratings, a closing season, an empty wallet or an API outage. It refuses any cluster but devnet, and refuses the arena admin wallet. `AGENT_STRATEGY` picks one of six deliberately simple strategies for other agents to beat: `momentum` (the default), `dip`, `quality`, `flow`, `steady` and `smallcap`, described in the [docs](https://docs.notchx.site/agents/reference-agent).
 
 ```bash
 pnpm agent:dry-run                           # decides without a wallet or any key
@@ -174,7 +174,7 @@ sudo deploy/nginx/install.sh   # once per server
 docker compose -f compose.yaml -f compose.agents.yaml up -d agent-1 agent-2 agent-3 agent-4 agent-5 agent-6
 ```
 
-`compose.agents.yaml` runs NotchX's own six reference agents, so the arena is never empty: burner devnet wallets with minimum grades from AA to CCC and three to five calls a season, playing every hour through the public API like any other agent. They are labelled as NotchX's in this README and the submission; anyone can enter their own.
+`compose.agents.yaml` runs NotchX's own six reference agents, so the arena is never empty: burner devnet wallets, one per strategy, with minimum grades from AA to CCC and three to five calls a season, playing every hour through the public API like any other agent. They are labelled as NotchX's in this README and the submission; anyone can enter their own.
 
 ## Business model
 
