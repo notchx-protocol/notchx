@@ -2,6 +2,10 @@
 **/.env
 **/.env.*
 !**/.env.example
+secrets
+# Coolify writes its generated Compose file here; it changes on every deploy and would bust the
+# build cache.
+compose*.yaml
 apps/agent/runs
 data
 docs

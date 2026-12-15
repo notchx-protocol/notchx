@@ -166,15 +166,18 @@ Without `WALLET_PK`, runs are saved but neither committed nor attested. The land
 
 ## Deployment
 
-`compose.yaml` runs the whole stack from one multi-stage `Dockerfile`: api, engine (hourly), chain (the Carbon index), web (Next.js standalone) and landing (nginx with a strict CSP). The services share one SQLite volume and bind to `127.0.0.1` only. The host's nginx terminates TLS; `deploy/nginx/install.sh` issues the certificate with the system certbot and installs the site. The production host runs Ubuntu 24.04 with its own `docker.io`, `docker-compose-v2`, `docker-buildx`, `nginx` and `certbot` packages.
+`compose.yaml` runs the whole stack from one multi-stage `Dockerfile`: api, engine (hourly), chain (the Carbon index), web (Next.js standalone), docs, landing (nginx with a strict CSP) and NotchX's six reference agents. The services share one SQLite volume and bind to `127.0.0.1` only. The host's nginx terminates TLS; `deploy/nginx/install.sh` issues the certificate with the system certbot and installs the site. The production host runs Ubuntu 24.04 with its own `docker.io`, `docker-compose-v2`, `docker-buildx`, `nginx` and `certbot` packages. Coolify deploys `compose.yaml` from `main` once CI passes; [`deploy/coolify.md`](deploy/coolify.md) is the runbook.
+
+No secret is in the repo or in Coolify. The engine reads `engine.env` (only `COINGECKO_PRO_API_KEY` and `WALLET_PK`) from a host directory mounted read-only into the engine alone, `NOTCHX_SECRETS_DIR` (default `/root/notchx-secrets`); the keypairs come from `NOTCHX_AGENT_KEYS` and `NOTCHX_SEED_KEYS` the same way. A restarted engine waits until its last run is an hour old, so a deploy never adds a run. To run the stack with plain Docker Compose, for example locally:
 
 ```bash
-docker compose build && docker compose up -d   # .env holds only COINGECKO_PRO_API_KEY and WALLET_PK (mode 600)
+docker volume create notchx_data && docker volume create notchx_agent_runs   # once: both are external
+mkdir -p secrets && cp .env secrets/engine.env                                # secrets/ is gitignored
+NOTCHX_SECRETS_DIR=./secrets docker compose up -d --build api engine chain web docs landing
 sudo deploy/nginx/install.sh   # once per server
-docker compose -f compose.yaml -f compose.agents.yaml up -d agent-1 agent-2 agent-3 agent-4 agent-5 agent-6
 ```
 
-`compose.agents.yaml` runs NotchX's own six reference agents, so the arena is never empty: burner devnet wallets, one per strategy, with minimum grades from AA to CCC and three to five calls a season, playing every hour through the public API like any other agent. They are labelled as NotchX's in this README and the submission; anyone can enter their own.
+`agent-1` to `agent-6` run NotchX's own six reference agents, so the arena is never empty: burner devnet wallets (`NOTCHX_AGENT_KEYS`, default `/root/notchx-agents`), one per strategy, with minimum grades from A to CCC and three to five calls a season, playing every hour through the public API like any other agent. They are labelled as NotchX's in this README and the submission; anyone can enter their own.
 
 ## Business model
 
