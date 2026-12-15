@@ -1164,6 +1164,29 @@ button:focus-visible {
   }
 }
 
+/*
+ * Live figures still loading: main.js clears aria-busy once the API answers or fails, so a quiet
+ * bar holds each figure's place instead of a dash that jumps to the real value.
+ */
+[aria-busy='true'] [data-field] {
+  border-radius: 6px;
+  background: rgb(255 255 255 / 7%);
+  color: transparent;
+  animation: skeleton 1.4s ease-in-out infinite alternate;
+}
+
+.hero__stats[aria-busy='true'] dd {
+  display: inline-block;
+  min-width: 3.5em;
+  vertical-align: top;
+}
+
+@keyframes skeleton {
+  to {
+    opacity: 0.45;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1179,7 +1202,8 @@ button:focus-visible {
   .hero__live,
   .hero__lede,
   .hero__actions,
-  .hero__stats {
+  .hero__stats,
+  [aria-busy='true'] [data-field] {
     animation: none;
   }
 

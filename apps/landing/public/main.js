@@ -95,7 +95,10 @@ function render(season) {
 }
 
 async function load() {
-  const response = await fetch(`${api}/v1/league`, { headers: { accept: 'application/json' } });
+  const response = await fetch(`${api}/v1/league`, {
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(8000),
+  });
   if (!response.ok) return;
   const data = /** @type {unknown} */ (await response.json());
   const season = isLeague(data) ? data.seasons[0] : undefined;
@@ -120,5 +123,10 @@ followPointer();
 try {
   await load();
 } catch {
-  // Offline or API down: the static copy stays.
+  // Offline, slow or API down: the static copy stays.
+} finally {
+  // Ends the loading placeholders (styles.css), with the figures or the static copy.
+  for (const element of document.querySelectorAll('[aria-busy="true"]')) {
+    element.setAttribute('aria-busy', 'false');
+  }
 }
