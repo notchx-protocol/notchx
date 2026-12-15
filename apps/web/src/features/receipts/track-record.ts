@@ -1,5 +1,6 @@
 import { gradeRank } from '@notchx/grading';
 import type { Grade } from '@notchx/grading';
+import { LEAGUE_ADMIN } from '@notchx/programs';
 
 export interface Price {
   readonly observedAt: string;
@@ -85,7 +86,11 @@ export function callerRecord(caller: string, receipts: readonly ScoredReceipt[])
 /** One record per caller, best average first; callers with no priced receipt yet last. */
 export function leaderboard(receipts: readonly ScoredReceipt[]): CallerRecord[] {
   return Array.from(
-    Map.groupBy(receipts, (receipt) => receipt.caller),
+    // The admin wallet posted one receipt to test the program on deploy; it is not an agent.
+    Map.groupBy(
+      receipts.filter((receipt) => receipt.caller !== LEAGUE_ADMIN),
+      (receipt) => receipt.caller,
+    ),
     ([caller, own]) => callerRecord(caller, own),
   ).toSorted(
     (left, right) =>
