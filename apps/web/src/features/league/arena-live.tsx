@@ -58,6 +58,7 @@ export function ArenaLive({
   startsAt,
   endsAt,
   ranking,
+  picked: initialPick,
   children,
 }: {
   readonly rpcUrl: string;
@@ -69,6 +70,8 @@ export function ArenaLive({
   readonly startsAt: number;
   readonly endsAt: number;
   readonly ranking: readonly string[];
+  /** The agent the bet slip starts on, as on an agent's page. */
+  readonly picked?: string | undefined;
   readonly children: ReactNode;
 }) {
   const signer = useWalletSigner();
@@ -80,7 +83,7 @@ export function ArenaLive({
     isLoading: isBookLoading,
     refresh: refreshBook,
   } = useBook(bookUrl, rpcUrl, season, signer.owner, now);
-  const [picked, setPicked] = useState<string>();
+  const [picked, setPicked] = useState(initialPick);
   const [amount, setAmount] = useState('0.1');
   const times = {
     startsAt: live.season?.startsAt ?? startsAt,
