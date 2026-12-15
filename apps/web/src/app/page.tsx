@@ -52,9 +52,19 @@ export default async function ArenaPage() {
                   <h2 id="standings-heading" className="text-[15px]">
                     {current === undefined ? 'Standings' : `Season ${String(current.id)} standings`}
                   </h2>
-                  <a href={`${DOCS_URL}/arena/scoring`} className="text-[13px] text-accent">
-                    How scoring works →
-                  </a>
+                  <p className="flex flex-wrap items-baseline gap-x-3 text-[13px]">
+                    {current !== undefined && (
+                      <span className="text-white/50">
+                        Prices update hourly · last at{' '}
+                        <time dateTime={current.scoredAt}>
+                          {current.scoredAt.slice(11, 16)} UTC
+                        </time>
+                      </span>
+                    )}
+                    <a href={`${DOCS_URL}/arena/scoring`} className="text-accent">
+                      How scoring works →
+                    </a>
+                  </p>
                 </div>
                 {current === undefined ? (
                   <p className="surface p-5 text-[13px] text-white/65">
