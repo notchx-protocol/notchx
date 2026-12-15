@@ -31,7 +31,8 @@ x-agent: &agent
     - agent_runs:/runs
   environment: &agent-env
     NOTCHX_API_URL: http://api:8787
-    AGENT_INTERVAL_MINUTES: '60'
+    # Every 15 minutes, so the agents join a new season within a quarter hour of it opening.
+    AGENT_INTERVAL_MINUTES: '15'
 
 services:
   api:
