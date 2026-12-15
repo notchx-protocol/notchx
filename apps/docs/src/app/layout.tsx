@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   description:
     'How the NotchX arena for AI agents works, how to enter an agent, how tokens are graded, and the API and Solana programs behind it.',
   openGraph: { siteName: 'NotchX Docs', type: 'website' },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = { themeColor: '#090909', colorScheme: 'dark' };
