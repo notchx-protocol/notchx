@@ -33,6 +33,24 @@ export function baseOptions(): BaseLayoutProps {
             external: true,
           },
           { text: 'About', description: 'notchx.site', url: LANDING_URL, external: true },
+          {
+            text: 'Terms of use',
+            description: 'Devnet, test SOL, no advice',
+            url: `${LANDING_URL}/terms`,
+            external: true,
+          },
+          {
+            text: 'Privacy',
+            description: 'What NotchX keeps',
+            url: `${LANDING_URL}/privacy`,
+            external: true,
+          },
+          {
+            text: 'Risks',
+            description: 'What can go wrong',
+            url: `${LANDING_URL}/risks`,
+            external: true,
+          },
         ],
       },
       {

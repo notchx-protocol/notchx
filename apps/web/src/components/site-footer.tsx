@@ -33,6 +33,13 @@ const DOCS = [
   { path: '/solana', label: 'On Solana' },
 ] as const;
 
+/** The terms, privacy and risks pages, on the landing site. */
+const LEGAL = [
+  { path: '/terms', label: 'Terms of use' },
+  { path: '/privacy', label: 'Privacy' },
+  { path: '/risks', label: 'Risks' },
+] as const;
+
 export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-white/[0.07]">
@@ -104,6 +111,13 @@ export function SiteFooter() {
           <p>
             Grades, scores and rating actions are computed by NotchX with its published methodology.
             They are not Coingecko data and not investment advice.
+          </p>
+          <p className="flex gap-4">
+            {LEGAL.map((link) => (
+              <a key={link.path} href={`https://notchx.site${link.path}`} className={EXTERNAL_LINK}>
+                {link.label}
+              </a>
+            ))}
           </p>
         </div>
       </div>
