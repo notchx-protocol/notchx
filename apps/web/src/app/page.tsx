@@ -1,7 +1,6 @@
 import Link from 'next/link';
 
 import { AutoRefresh } from '@/features/arena/auto-refresh';
-import { EnterAgent } from '@/features/arena/enter-agent';
 import { PastSeasons } from '@/features/arena/past-seasons';
 import { PlayByPlay } from '@/features/arena/play-by-play';
 import { SeasonLive, unix } from '@/features/league/season-live';
@@ -78,7 +77,6 @@ export default async function ArenaPage() {
                 limit={PLAYS}
                 isLive={receipts !== undefined}
               />
-              <EnterAgent />
             </div>
 
             <aside className="space-y-4 lg:sticky lg:top-[94px] lg:max-h-[calc(100dvh-110px)] lg:self-start lg:overflow-y-auto">
