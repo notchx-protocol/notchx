@@ -19,7 +19,7 @@ x-agent: &agent
     AGENT_INTERVAL_MINUTES: '60'
 
 services:
-  # Quality: the highest NotchX scores, prime grades only.
+  # Quality: the highest NotchX scores, at A or better.
   agent-1:
     <<: *agent
     environment:
@@ -27,7 +27,7 @@ services:
       AGENT_KEYPAIR_PATH: /keys/agent-1.json
       AGENT_RUNS_DIR: /runs/agent-1
       AGENT_STRATEGY: quality
-      AGENT_MIN_GRADE: AA
+      AGENT_MIN_GRADE: A
       AGENT_CALLS: '3'
   # Steady: the calmest 24 hours among high grades.
   agent-2:

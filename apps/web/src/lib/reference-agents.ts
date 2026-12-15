@@ -20,7 +20,7 @@ export interface DeclaredStrategy {
 export const REFERENCE_AGENTS: ReadonlyMap<string, DeclaredStrategy> = new Map([
   [
     '9E3k2K4XAky9C4aN5QF3ncMmFHPSdio8bBm6XKAUEnnY',
-    { strategy: 'quality', minimum: 'AA', callsPerSeason: 3 },
+    { strategy: 'quality', minimum: 'A', callsPerSeason: 3 },
   ],
   [
     '3idBt6B1iPa1Gv7BvzxjZ3ANUffkcZkipHv6fPnya8ym',
