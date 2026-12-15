@@ -23,7 +23,7 @@ CMD ["node", "apps/api/src/main.ts"]
 FROM server AS engine
 CMD ["node", "apps/engine/src/main.ts"]
 
-# The reference agent, for compose.agents.yaml. It writes its run records under /runs.
+# The reference agent: agent-1 to agent-6 in compose.yaml. It writes its run records under /runs.
 FROM server AS agent
 USER root
 RUN mkdir /runs && chown node:node /runs

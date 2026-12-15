@@ -1,0 +1,55 @@
+name: Deploy
+
+# Asks Coolify to deploy main once CI passes on a push to main (deploy/coolify.md). Coolify pulls
+# and builds main itself; this job only calls its API. workflow_run is safe here: the job checks
+# out no code, reads no artifact, puts no event data in a script and has no token permissions.
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Coolify
+    # A fork's pull request from a branch named main also matches the branch filter: only a push
+    # to main counts.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Coolify v4.7 takes POST only: GET /api/v1/deploy answers 405. The token needs the deploy
+      # permission. It goes to curl on stdin, so it is in no command line or log.
+      - name: Trigger the Coolify deployment
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_RESOURCE_UUID: ${{ secrets.COOLIFY_RESOURCE_UUID }}
+        run: |
+          if [ -z "$COOLIFY_URL" ] || [ -z "$COOLIFY_TOKEN" ] || [ -z "$COOLIFY_RESOURCE_UUID" ]; then
+            echo "::notice::Skipped: set COOLIFY_URL, COOLIFY_TOKEN and COOLIFY_RESOURCE_UUID to deploy."
+            exit 0
+          fi
+          body=$(printf 'Authorization: Bearer %s\n' "$COOLIFY_TOKEN" |
+            curl --silent --show-error --fail-with-body \
+              --connect-timeout 10 --max-time 60 \
+              --retry 3 --retry-delay 15 --retry-connrefused \
+              --header @- --header 'Accept: application/json' \
+              --data-urlencode "uuid=$COOLIFY_RESOURCE_UUID" \
+              "${COOLIFY_URL%/}/api/v1/deploy") || { echo "$body"; exit 1; }
+          echo "$body"
+          # A 200 can still refuse the resource (for example a token without access to it).
+          if ! grep -q '"deployment_uuid"' <<< "$body"; then
+            echo "::error::Coolify queued no deployment."
+            exit 1
+          fi

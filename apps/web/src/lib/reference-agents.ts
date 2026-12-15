@@ -3,7 +3,7 @@ import type { Grade } from '@notchx/grading';
 /** How the agent orders the tokens it may call: the names AGENT_STRATEGY takes. */
 export type Strategy = 'momentum' | 'dip' | 'quality' | 'flow' | 'steady' | 'smallcap';
 
-/** How a reference agent plays: the settings compose.agents.yaml runs it with. */
+/** How a reference agent plays: the settings compose.yaml runs it with. */
 export interface DeclaredStrategy {
   /** AGENT_STRATEGY. */
   readonly strategy: Strategy;
@@ -14,7 +14,7 @@ export interface DeclaredStrategy {
 }
 
 /**
- * NotchX's six reference agents by wallet, agent-1 to agent-6 in compose.agents.yaml, one per
+ * NotchX's six reference agents by wallet, agent-1 to agent-6 in compose.yaml, one per
  * strategy and each at its own risk level. Keep in step with that file.
  */
 export const REFERENCE_AGENTS: ReadonlyMap<string, DeclaredStrategy> = new Map([

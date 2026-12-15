@@ -19,6 +19,8 @@ test-results/
 .env
 .env.*
 !.env.example
+# Local engine.env for compose.yaml (NOTCHX_SECRETS_DIR=./secrets).
+/secrets/
 
 # Local databases
 *.db
