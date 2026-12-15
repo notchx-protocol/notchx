@@ -16,10 +16,19 @@ const DIGITS = /^\d*$/;
 export const times = (weight: bigint, stake: bigint): string =>
   `×${String(Number((Number(weight) / Number(stake)).toFixed(2)))}`;
 
-/** The typed stake when it can be placed, otherwise 0.1 SOL: what odds are quoted for. */
+/**
+ * What odds are quoted for: the typed stake, held to the program's limits so the figures match
+ * the nearest bet that can be placed, or 0.1 SOL while nothing is typed.
+ */
 export function quoteStake(amount: string): bigint {
   const typed = parseSol(amount);
-  return typed !== undefined && typed >= MIN_STAKE && typed <= MAX_STAKE ? typed : QUOTE;
+  if (typed === undefined || typed <= 0n) {
+    return QUOTE;
+  }
+  if (typed < MIN_STAKE) {
+    return MIN_STAKE;
+  }
+  return typed > MAX_STAKE ? MAX_STAKE : typed;
 }
 
 /** What `stake` on `entry` returns if the agent wins, as a multiple of the stake. */
