@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { LEAGUE_ADMIN } from '@notchx/programs';
+
 import { changeSince, leaderboard } from './track-record.ts';
 
 const PRICES = [
@@ -47,6 +49,7 @@ describe('receipt track record', () => {
       { caller: 'alice', grade: 'CCC', postedAt: 4, change: 10 },
       { caller: 'alice', grade: 'B', postedAt: 5, change: 30 },
       { caller: 'carol', grade: 'D', postedAt: 6, change: undefined },
+      { caller: LEAGUE_ADMIN, grade: 'BBB', postedAt: 7, change: -12 },
     ]);
     expect(board).toStrictEqual([
       { caller: 'bob', calls: 2, average: 20, hitRate: 1, typicalGrade: 'A', latestAt: 3 },
