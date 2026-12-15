@@ -46,7 +46,9 @@ async function body(file: string): Promise<Buffer | string> {
 
 async function serve(request: IncomingMessage, response: ServerResponse): Promise<void> {
   const { pathname } = new URL(request.url ?? '/', 'http://localhost');
-  const file = path.join(ROOT, pathname === '/' ? 'index.html' : pathname);
+  // Clean URLs, as nginx serves them: /terms is terms.html.
+  const name = pathname === '/' ? 'index.html' : pathname;
+  const file = path.join(ROOT, path.extname(name) === '' ? `${name}.html` : name);
   const type = TYPES[path.extname(file)];
   if (type === undefined || !file.startsWith(`${ROOT}${path.sep}`)) {
     response.writeHead(404).end();

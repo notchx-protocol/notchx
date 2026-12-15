@@ -1347,7 +1347,7 @@ button:focus-visible {
 
 @media (width >= 760px) {
   .footer__cols {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
   }
 }
 
@@ -1383,6 +1383,117 @@ button:focus-visible {
   color: transparent;
   text-align: center;
   user-select: none;
+}
+
+/* Terms, privacy and risks: one readable column in the site's own type. */
+
+.legal {
+  width: min(44rem, 100% - 3rem);
+  margin: 3.5rem auto 0;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--text-soft);
+}
+
+.legal__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 2.5rem;
+  font-size: 0.8rem;
+}
+
+.legal .legal__nav a {
+  border: 1px solid var(--hairline);
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  color: var(--slate);
+  transition:
+    color 150ms,
+    border-color 150ms;
+}
+
+.legal .legal__nav a:hover,
+.legal .legal__nav a[aria-current='page'] {
+  border-color: rgb(168 216 220 / 35%);
+  color: #fff;
+}
+
+.legal h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 3rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.legal__date {
+  margin-top: 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--slate);
+}
+
+.legal__lede {
+  margin-top: 2rem;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--tile);
+  padding: 1.1rem 1.4rem;
+  color: #fff;
+}
+
+.legal h2 {
+  margin-top: 2.75rem;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.legal p,
+.legal ul {
+  margin-top: 0.85rem;
+}
+
+.legal ul {
+  padding-left: 1.15rem;
+  list-style: disc;
+}
+
+.legal li + li {
+  margin-top: 0.45rem;
+}
+
+.legal li::marker {
+  color: var(--slate);
+}
+
+.legal a {
+  color: var(--aqua);
+  text-decoration: underline;
+  text-decoration-color: rgb(168 216 220 / 40%);
+  text-underline-offset: 3px;
+}
+
+.legal a:hover {
+  text-decoration-color: currentcolor;
+}
+
+.legal strong {
+  font-weight: 500;
+  color: #fff;
+}
+
+.legal code {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  color: #fff;
 }
 
 @media (width < 760px) {
