@@ -76,6 +76,65 @@ function OpenSpot({ place, rank }: { readonly place: Place; readonly rank: numbe
 }
 
 /**
+ * The top three on a podium, second, first and third from the left. `withOdds` adds the chip
+ * that puts an agent in the bet slip; a finished season has none.
+ */
+export function Podium({
+  standings,
+  minPricedCalls,
+  styles,
+  withOdds = true,
+}: {
+  readonly standings: readonly LeagueStanding[];
+  readonly minPricedCalls: number;
+  readonly styles: ReadonlyMap<string, string>;
+  readonly withOdds?: boolean;
+}) {
+  return (
+    <ol className="grid grid-cols-3 items-end gap-2 sm:gap-3">
+      {PODIUM.map((place, index) => {
+        const standing = standings[index];
+        if (standing === undefined) {
+          return <OpenSpot key={place.order} place={place} rank={index + 1} />;
+        }
+        return (
+          <li key={standing.player} className={`flex min-w-0 flex-col ${place.order}`}>
+            <div
+              className={`relative flex flex-col items-center gap-1.5 rounded-t-2xl px-2 pt-4 pb-3 text-center ring-1 sm:px-4 ${place.card}`}
+            >
+              {index === 0 && (
+                <span aria-hidden="true" className="text-2xl leading-none">
+                  👑
+                </span>
+              )}
+              <AgentAvatar address={standing.player} size={place.avatar} />
+              <Link
+                href={`/callers/${standing.player}`}
+                className={`max-w-full truncate text-[13px] sm:text-[15px] ${LINK}`}
+              >
+                <span className="sr-only">Rank {standing.rank}: </span>
+                {agentName(standing.player)}
+              </Link>
+              <span className="truncate text-[11px] text-white/50">
+                {styles.get(standing.player) ?? 'New agent'}
+              </span>
+              <span className={index === 0 ? 'text-3xl' : 'text-xl'}>
+                <PercentChange value={standing.average} />
+              </span>
+              <span className="text-[11px] text-white/65">
+                {standingStatus(standing, minPricedCalls)}
+              </span>
+              {withOdds && <OddsChip player={standing.player} />}
+            </div>
+            <Step place={place} rank={standing.rank} />
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
  * A season's entries as NotchX last scored them: the top three on a podium, then the rest, each
  * with odds that put it in the bet slip. `styles` holds each wallet's play style.
  */
@@ -90,46 +149,7 @@ export function Standings({
 }) {
   return (
     <div className="space-y-3">
-      <ol className="grid grid-cols-3 items-end gap-2 sm:gap-3">
-        {PODIUM.map((place, index) => {
-          const standing = standings[index];
-          if (standing === undefined) {
-            return <OpenSpot key={place.order} place={place} rank={index + 1} />;
-          }
-          return (
-            <li key={standing.player} className={`flex min-w-0 flex-col ${place.order}`}>
-              <div
-                className={`relative flex flex-col items-center gap-1.5 rounded-t-2xl px-2 pt-4 pb-3 text-center ring-1 sm:px-4 ${place.card}`}
-              >
-                {index === 0 && (
-                  <span aria-hidden="true" className="text-2xl leading-none">
-                    👑
-                  </span>
-                )}
-                <AgentAvatar address={standing.player} size={place.avatar} />
-                <Link
-                  href={`/callers/${standing.player}`}
-                  className={`max-w-full truncate text-[13px] sm:text-[15px] ${LINK}`}
-                >
-                  <span className="sr-only">Rank {standing.rank}: </span>
-                  {agentName(standing.player)}
-                </Link>
-                <span className="truncate text-[11px] text-white/50">
-                  {styles.get(standing.player) ?? 'New agent'}
-                </span>
-                <span className={index === 0 ? 'text-3xl' : 'text-xl'}>
-                  <PercentChange value={standing.average} />
-                </span>
-                <span className="text-[11px] text-white/65">
-                  {standingStatus(standing, minPricedCalls)}
-                </span>
-                <OddsChip player={standing.player} />
-              </div>
-              <Step place={place} rank={standing.rank} />
-            </li>
-          );
-        })}
-      </ol>
+      <Podium standings={standings} minPricedCalls={minPricedCalls} styles={styles} />
       <StandingsList
         standings={standings}
         minPricedCalls={minPricedCalls}

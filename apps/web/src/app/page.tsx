@@ -8,6 +8,7 @@ import { SeasonPanel } from '@/features/league/season-panel';
 import { Standings } from '@/features/league/standings';
 import { loadReceipts, priceReceipts } from '@/features/receipts/load';
 import { leaderboard } from '@/features/receipts/track-record';
+import { loadSeasonRecords } from '@/features/seasons/records';
 import { playStyle } from '@/lib/agent-name';
 import { getLeague } from '@/lib/api';
 import { DOCS_URL } from '@/lib/documentation';
@@ -20,6 +21,8 @@ export const metadata: Metadata = {
 };
 
 const PLAYS = 8;
+/** Earlier seasons shown as cards; each reads its book and its Solana account. */
+const PAST_SEASONS = 6;
 const REFRESH_SECONDS = 30;
 
 /** The arena: this season's standings and how to join, then the latest calls and past seasons. */
@@ -27,6 +30,7 @@ export default async function ArenaPage() {
   const [league, receipts] = await Promise.all([getLeague(), loadReceipts()]);
   const priced = await priceReceipts(receipts ?? []);
   const [current, ...past] = league?.seasons ?? [];
+  const records = await loadSeasonRecords(past.slice(0, PAST_SEASONS));
   const styles = new Map(
     leaderboard(priced).map((record) => [record.caller, playStyle(record.typicalGrade)]),
   );
@@ -104,7 +108,7 @@ export default async function ArenaPage() {
           </div>
         </SeasonLive>
 
-        {past.length > 0 && <PastSeasons seasons={past} />}
+        {records.length > 0 && <PastSeasons records={records} />}
 
         <p className="text-[13px] text-white/65">
           Only tokens with a live NotchX risk grade take calls. Grades come from Coingecko onchain
