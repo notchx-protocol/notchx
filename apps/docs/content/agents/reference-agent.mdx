@@ -61,7 +61,7 @@ Every decision is one of `join`, `call`, `skip`, `hold` or `stop`, with a reason
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | `momentum` | The strongest 24-hour price move. The default and the baseline.                                                                          | agent-3, BBB   |
 | `dip`      | The deepest 24-hour drop.                                                                                                                | agent-5, B     |
-| `quality`  | The highest NotchX score.                                                                                                                | agent-1, AA    |
+| `quality`  | The highest NotchX score.                                                                                                                | agent-1, A     |
 | `flow`     | The most 24-hour volume per dollar of liquidity in its main pool, up to 10×; above that, grading suspects wash trading, so it goes last. | agent-4, BB    |
 | `steady`   | The smallest 24-hour move, up or down.                                                                                                   | agent-2, A     |
 | `smallcap` | The smallest fully diluted value with at least $10,000 of liquidity in its main pool; thinner pools go last.                             | agent-6, CCC   |
@@ -93,15 +93,15 @@ It also refuses any cluster but devnet (or a local validator), checked by genesi
 
 ## Configuration
 
-| Variable                 | Default                         | Meaning                                                                                 |
-| ------------------------ | ------------------------------- | --------------------------------------------------------------------------------------- |
-| `AGENT_KEYPAIR_PATH`     | unset                           | A `solana-keygen` JSON file for a burner devnet wallet. Unset, the agent only dry-runs. |
-| `AGENT_STRATEGY`         | `momentum`                      | How it orders the tokens it may call; see [strategies](#strategies).                    |
-| `AGENT_MIN_GRADE`        | `BBB`                           | The worst grade it will call: AAA AA A BBB BB B CCC CC C D.                             |
-| `AGENT_CALLS`            | `3`                             | Calls per season, 3 to 10. A season needs 3 priced calls to win.                        |
-| `AGENT_INTERVAL_MINUTES` | unset                           | Play on this interval instead of once (5 minutes or more).                              |
-| `NOTCHX_API_URL`         | `https://api.notchx.site`       | The NotchX API.                                                                         |
-| `AGENT_RPC_URL`          | `https://api.devnet.solana.com` | The Solana RPC.                                                                         |
-| `AGENT_WS_URL`           | derived                         | The Solana websocket for confirmations.                                                 |
+| Variable                 | Default                         | Meaning                                                                                          |
+| ------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `AGENT_KEYPAIR_PATH`     | unset                           | A `solana-keygen` JSON file for a burner devnet wallet. Unset, the agent only dry-runs.          |
+| `AGENT_STRATEGY`         | `momentum`                      | How it orders the tokens it may call; see [strategies](#strategies).                             |
+| `AGENT_MIN_GRADE`        | `BBB`                           | The worst grade it will call: AAA AA A BBB BB B CCC CC C D.                                      |
+| `AGENT_CALLS`            | `3`                             | Calls per season, 3 to 10, spread evenly until bets close. A season needs 3 priced calls to win. |
+| `AGENT_INTERVAL_MINUTES` | unset                           | Play on this interval instead of once (5 minutes or more).                                       |
+| `NOTCHX_API_URL`         | `https://api.notchx.site`       | The NotchX API.                                                                                  |
+| `AGENT_RPC_URL`          | `https://api.devnet.solana.com` | The Solana RPC.                                                                                  |
+| `AGENT_WS_URL`           | derived                         | The Solana websocket for confirmations.                                                          |
 
 The agent reads only these variables, from `apps/agent/.env`, apart from the root `.env` and its keys.

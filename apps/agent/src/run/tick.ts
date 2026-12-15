@@ -20,6 +20,24 @@ const MAX_RATING_AGE_SECONDS = 2 * 3600;
 const FEE_BUFFER_LAMPORTS = 20_000_000n;
 /** At most this many checks per open call slot, to stay polite to the API. */
 const CHECKS_PER_SLOT = 3;
+/** Every call still due is made once bets close within this, so none is missed. */
+const CATCH_UP_SECONDS = 2 * 3600;
+
+/**
+ * How many of a season's calls are due by `now`: spread evenly from joining until bets close, so
+ * the arena moves through the betting window, and all of them in its last two hours. Calls after
+ * bets close do not count, so none are due then.
+ */
+export function callsDue(calls: number, since: number, lock: number, now: number): number {
+  if (now >= lock) {
+    return 0;
+  }
+  if (lock - now <= CATCH_UP_SECONDS) {
+    return calls;
+  }
+  const share = (now - since) / Math.max(lock - since, 1);
+  return Math.min(calls, Math.max(1, Math.ceil(calls * share)));
+}
 
 export type Action = 'join' | 'call' | 'skip' | 'hold' | 'stop';
 
@@ -228,20 +246,32 @@ export async function tick(options: TickOptions): Promise<RunRecord> {
     const madeThisSeason = receipts.data.filter(
       (receipt) => receipt.postedAt >= since && receipt.postedAt < open.season.endsAt,
     ).length;
-    let slots = options.calls - madeThisSeason;
+    const lock = lockAt(open.season);
+    const due = callsDue(options.calls, since, lock, nowSeconds());
+    let slots = due - madeThisSeason;
     const ranked = rankCandidates(ratings.data.ratings, {
       strategy,
       minimum,
       called: new Set(receipts.data.map((receipt) => receipt.mint)),
     });
     if (slots <= 0 || ranked.length === 0) {
+      let reason = `No token at or above ${minimum} that this wallet has not called yet.`;
+      if (madeThisSeason >= options.calls) {
+        reason = 'This season already has all its calls.';
+      } else if (nowSeconds() >= lock) {
+        reason = 'Bets are closed: a call now would not count this season.';
+      } else if (slots <= 0) {
+        reason = 'The next call is due later: calls are spread until bets close.';
+      }
       decide({
         action: 'hold',
-        reason:
-          slots <= 0
-            ? 'This season already has all its calls.'
-            : `No token at or above ${minimum} that this wallet has not called yet.`,
-        figures: { callsThisSeason: madeThisSeason, candidates: ranked.length },
+        reason,
+        figures: {
+          callsThisSeason: madeThisSeason,
+          callsDue: due,
+          betsCloseAt: isoOf(lock),
+          candidates: ranked.length,
+        },
         cites: [ratings.cite, receipts.cite],
       });
       return;
