@@ -74,18 +74,17 @@ function phase(season, now, lockAt) {
 }
 
 /**
- * Counts down to when bets close or, once they have, to when the next season opens: with the
- * first NotchX run after this one ends, so "within the hour" once the end has passed.
+ * Counts down to when bets close. Once they have, NotchX opens the next season with its next
+ * hourly run, so bets reopen within the hour.
  * @param {Season} season @param {number} lockAt
  */
 function countDown(season, lockAt) {
-  const isOpen = season.status === 'open' && Date.now() < lockAt;
   const label = document.querySelector('[data-label="clock"]');
-  if (label) label.textContent = isOpen ? 'Bets close in' : 'Next bets open in';
-  const until = isOpen ? lockAt : Date.parse(season.endsAt);
   const tick = () => {
-    const left = (until - Date.now()) / 1000;
-    setText('stat-clock', left > 0 ? clock(left) : 'within the hour');
+    const left = (lockAt - Date.now()) / 1000;
+    const isOpen = season.status === 'open' && left > 0;
+    if (label) label.textContent = isOpen ? 'Bets close in' : 'Next bets open';
+    setText('stat-clock', isOpen ? clock(left) : 'within the hour');
   };
   tick();
   setInterval(tick, 1000);
