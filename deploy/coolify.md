@@ -11,7 +11,7 @@ Run every command as root. `UUID` is the Coolify resource's UUID, the last part 
 1. **Settings**: turn Auto update off. **Settings → Advanced**: API access on, Allowed IPs empty (GitHub's runners have no fixed IP).
 2. **Servers → localhost → Docker Cleanup**: turn the forced cleanup at 00:00 UTC off for today, or move it past tomorrow. It prunes the build cache, and the old stack's images must stay for a rollback. Keep **Delete unused volumes** off at all times: it would delete `notchx_data` whenever no container uses it.
 3. **Projects**: create the project `notchx`, then in `production` add a **Public Repository** resource: `https://github.com/notchx-protocol/notchx`, branch `main`, build pack **Docker Compose**, base directory `/`, Docker Compose location `/compose.yaml`. Coolify lists the 12 services.
-4. Give no service a domain; the host's nginx serves them. Add no environment variable, and never `COINGECKO_PRO_API_KEY` or `WALLET_PK`.
+4. Give no service a domain; the host's nginx serves them. Add no environment variable, and never `COINGECKO_PRO_API_KEY`, `WALLET_PK` or `MY_WALLET_PK`.
 5. **Don't press Deploy** before the cutover.
 6. **Keys & Tokens → API tokens**: create a token with the `deploy` permission. Keep it for step 7 of the cutover.
 
@@ -23,7 +23,7 @@ The engine's secrets: a copy of the old stack's `.env`, readable only by the eng
 install -d -m 700 -o 1000 -g 1000 /root/notchx-secrets
 install -m 400 -o 1000 -g 1000 /root/apps/notchx/.env /root/notchx-secrets/engine.env
 ls -l /root/notchx-secrets                                # -r-------- 1000 1000 engine.env
-grep -o '^[A-Z_]*=' /root/notchx-secrets/engine.env       # names only: COINGECKO_PRO_API_KEY=, WALLET_PK=
+grep -o '^[A-Z_]*=' /root/notchx-secrets/engine.env       # names only: COINGECKO_PRO_API_KEY=, WALLET_PK=, MY_WALLET_PK=
 docker volume inspect -f '{{.Name}}' notchx_data notchx_agent_runs   # both exist; the old stack made them
 ```
 
