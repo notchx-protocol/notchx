@@ -39,6 +39,7 @@ const chain = createChain({
 log('info', 'Agent ready', {
   player: chain.player ?? null,
   mode: isDryRun ? 'dry-run' : 'live',
+  strategy: env.AGENT_STRATEGY,
   minimum: env.AGENT_MIN_GRADE,
   calls: env.AGENT_CALLS,
 });
@@ -48,6 +49,7 @@ async function playOnce(): Promise<void> {
     api,
     chain,
     trace,
+    strategy: env.AGENT_STRATEGY,
     minimum: env.AGENT_MIN_GRADE,
     calls: env.AGENT_CALLS,
     isDryRun,

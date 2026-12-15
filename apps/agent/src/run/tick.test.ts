@@ -7,6 +7,7 @@ import { Trace } from './trace.ts';
 
 import type { Check, NotchxApi, RatedToken } from '../clients/api.ts';
 import type { AgentChain } from '../clients/chain.ts';
+import type { Strategy } from './strategy.ts';
 import type { Address } from '@solana/kit';
 
 const NOW = new Date('2026-12-14T12:00:00Z');
@@ -22,7 +23,13 @@ const [UP, STEADY, FAILS, LATE, RISKY] = [
 ] as const;
 
 function rated(address: string, grade: RatedToken['grade'], change: number): RatedToken {
-  const market = { priceUsd: 1, priceChangePercent24h: change, reserveUsd: 5e5, volumeUsd24h: 1e5 };
+  const market = {
+    priceUsd: 1,
+    priceChangePercent24h: change,
+    fdvUsd: 2e6,
+    reserveUsd: 5e5,
+    volumeUsd24h: 1e5,
+  };
   return { address, symbol: address.slice(0, 4), grade, score: 75, runId: 9, market };
 }
 
@@ -134,8 +141,8 @@ function setup(world: World = {}) {
       return Promise.resolve(`sig-${mint.slice(0, 4)}`);
     },
   };
-  const play = (isDryRun = false) =>
-    tick({ api, chain, trace, minimum: 'BBB', calls: 3, isDryRun, now: () => NOW });
+  const play = (isDryRun = false, strategy: Strategy = 'momentum') =>
+    tick({ api, chain, trace, strategy, minimum: 'BBB', calls: 3, isDryRun, now: () => NOW });
   return { play, sent };
 }
 
@@ -149,12 +156,28 @@ describe('tick', () => {
       record.decisions.map(({ action, mint = '' }) => `${action} ${mint}`.trim()),
     ).toStrictEqual(['join', `call ${UP}`, `skip ${FAILS}`, `call ${STEADY}`, `call ${LATE}`]);
     expect(sent).toStrictEqual([`join ${SEASON}`, `call ${UP}`, `call ${STEADY}`, `call ${LATE}`]);
-    expect(record).toMatchObject({ mode: 'live', player: PLAYER, season: { id: 3 } });
+    expect(record).toMatchObject({
+      mode: 'live',
+      player: PLAYER,
+      strategy: 'momentum',
+      season: { id: 3 },
+    });
     const known = new Set(record.sources.map(({ id }) => id));
     for (const decision of record.decisions) {
       expect(decision.cites.length).toBeGreaterThan(0);
       expect(decision.cites.every((cite) => known.has(cite))).toBe(true);
     }
+  });
+
+  it('orders its calls by the strategy it runs, and says so', async () => {
+    const { play, sent } = setup();
+
+    const record = await play(false, 'steady');
+
+    expect(sent).toStrictEqual([`join ${SEASON}`, `call ${LATE}`, `call ${STEADY}`, `call ${UP}`]);
+    expect(record.decisions.find(({ action }) => action === 'call')?.reason).toBe(
+      'Passes the BBB check, with the calmest 24 hours among the rest.',
+    );
   });
 
   it('decides the same in a dry run but sends nothing', async () => {

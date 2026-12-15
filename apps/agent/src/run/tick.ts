@@ -4,10 +4,11 @@ import type { Season } from '@notchx/programs';
 
 import { parseAddress } from '../clients/chain.ts';
 
-import { rankCandidates } from './strategy.ts';
+import { PLAYS, rankCandidates } from './strategy.ts';
 
 import type { NotchxApi, RatedToken } from '../clients/api.ts';
 import type { AgentChain } from '../clients/chain.ts';
+import type { Strategy } from './strategy.ts';
 import type { Source, Trace } from './trace.ts';
 import type { Address } from '@solana/kit';
 
@@ -40,6 +41,7 @@ export interface RunRecord {
   readonly finishedAt: string;
   readonly mode: 'live' | 'dry-run';
   readonly player: string | null;
+  readonly strategy: Strategy;
   readonly minimum: Grade;
   readonly season: {
     readonly id: number;
@@ -55,6 +57,7 @@ export interface TickOptions {
   readonly chain: AgentChain;
   /** Shared with the api and chain, which cite into it. */
   readonly trace: Trace;
+  readonly strategy: Strategy;
   readonly minimum: Grade;
   /** Calls to make each season. */
   readonly calls: number;
@@ -74,12 +77,13 @@ function tokenFigures(token: RatedToken) {
     change24hPercent: token.market.priceChangePercent24h,
     liquidityUsd: token.market.reserveUsd,
     volume24hUsd: token.market.volumeUsd24h,
+    fdvUsd: token.market.fdvUsd,
   };
 }
 
 /** One look at the league: join the open season if needed, then fill its call slots. */
 export async function tick(options: TickOptions): Promise<RunRecord> {
-  const { api, chain, trace, minimum, isDryRun } = options;
+  const { api, chain, trace, strategy, minimum, isDryRun } = options;
   const now = options.now ?? (() => new Date());
   const startedAt = now().toISOString();
   const firstSource = trace.sources.length;
@@ -184,7 +188,7 @@ export async function tick(options: TickOptions): Promise<RunRecord> {
       const signature = isDryRun ? undefined : await chain.call(mint);
       decide({
         action: 'call',
-        reason: `Passes the ${minimum} check, with the strongest 24-hour move among the rest.`,
+        reason: `Passes the ${minimum} check, with ${PLAYS[strategy].reason}.`,
         ...base,
         cites,
         ...(signature !== undefined && { signature }),
@@ -226,6 +230,7 @@ export async function tick(options: TickOptions): Promise<RunRecord> {
     ).length;
     let slots = options.calls - madeThisSeason;
     const ranked = rankCandidates(ratings.data.ratings, {
+      strategy,
       minimum,
       called: new Set(receipts.data.map((receipt) => receipt.mint)),
     });
@@ -268,6 +273,7 @@ export async function tick(options: TickOptions): Promise<RunRecord> {
     finishedAt: now().toISOString(),
     mode: isDryRun ? 'dry-run' : 'live',
     player: chain.player ?? null,
+    strategy,
     minimum,
     season: seasonSummary,
     decisions,
