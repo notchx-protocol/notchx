@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { AgentAvatar } from '@/components/agent-avatar';
+import { Skeleton } from '@/components/skeleton';
 import { useArenaLive } from '@/features/league/arena-live';
 import { PrimaryButton } from '@/features/league/notice';
 import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
@@ -161,6 +162,25 @@ function PickedAgent({
   );
 }
 
+/** The bet slip's place while the season and the book are read, shaped like what comes. */
+function SlipSkeleton({ isOpen }: { readonly isOpen: boolean }) {
+  return (
+    <section aria-busy="true" aria-label="Bet slip" className="surface-inset space-y-3 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <Skeleton className="h-4 w-16" />
+        <Skeleton className="h-3 w-24" />
+      </div>
+      <Skeleton className="block h-4 w-full" />
+      {isOpen && (
+        <>
+          <Skeleton className="block h-14 w-full rounded-xl" />
+          <Skeleton className="block h-14 w-full rounded-xl" />
+        </>
+      )}
+    </section>
+  );
+}
+
 /**
  * The bet slip: the agent picked in the standings, the stake, what it would return and the
  * button; once the wallet has bet, its bet and payout. Devnet test SOL only.
@@ -175,7 +195,7 @@ export function BetPanel({
   const signer = useWalletSigner();
   const [isBusy, setIsBusy] = useState(false);
   if (arena?.season === undefined || arena.book === undefined || arena.now === null) {
-    return null;
+    return arena?.isLoading === true ? <SlipSkeleton isOpen={arena.phase === 'open'} /> : null;
   }
   const { season, book, now, ranking, seasonAddress } = arena;
   const live = { ...arena, season, now };

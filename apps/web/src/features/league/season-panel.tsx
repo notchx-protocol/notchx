@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { Skeleton } from '@/components/skeleton';
 import { BetPanel } from '@/features/bets/bet-panel';
 import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
 import { formatDateTime, formatSol } from '@/lib/format';
@@ -100,10 +101,16 @@ export function SeasonPanel(season: SeasonPanelProperties) {
           <h2 id="season-heading" className="text-[13px] text-white/65">
             Season {season.id} · devnet
           </h2>
-          <span className="chip">
-            {isOpen && <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />}
-            {PHASE_LABELS[phase]}
-          </span>
+          {now === null ? (
+            <Skeleton className="h-6 w-20 rounded-full" />
+          ) : (
+            <span className="chip">
+              {isOpen && (
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />
+              )}
+              {PHASE_LABELS[phase]}
+            </span>
+          )}
         </div>
         <p className="display mt-3 text-[1.75rem] leading-none">
           {formatSol(live.season?.pot ?? season.potLamports)}
@@ -111,19 +118,33 @@ export function SeasonPanel(season: SeasonPanelProperties) {
         <p className="mt-2 text-[13px] text-white/65">
           in the pot
           {live.season !== undefined && ` · ${betsLine(live.season.staked, live.season.bets)}`}
+          {live.season === undefined && live.isLoading && (
+            <>
+              {' · '}
+              <Skeleton className="h-3 w-24" />
+            </>
+          )}
         </p>
         <dl className="mt-3 grid grid-cols-3 gap-3 border-t border-white/[0.06] pt-3">
           <Stat label="Agents">{live.season?.entrants ?? season.entrants}</Stat>
-          {now !== null && isOpen ? (
-            <Stat label="Bets close">{timeLeft(lockAt(times) - now)}</Stat>
-          ) : (
-            <Stat label="Bets">Closed</Stat>
+          {now === null && (
+            <>
+              <StatSkeleton />
+              <StatSkeleton />
+            </>
           )}
-          {now !== null && (isOpen || phase === 'locked') ? (
-            <Stat label="Ends">{timeLeft(endsAt - now)}</Stat>
-          ) : (
-            <Stat label="Ended">{formatDateTime(new Date(endsAt * 1000).toISOString())}</Stat>
-          )}
+          {now !== null &&
+            (isOpen ? (
+              <Stat label="Bets close">{timeLeft(lockAt(times) - now)}</Stat>
+            ) : (
+              <Stat label="Bets">Closed</Stat>
+            ))}
+          {now !== null &&
+            (isOpen || phase === 'locked' ? (
+              <Stat label="Ends">{timeLeft(endsAt - now)}</Stat>
+            ) : (
+              <Stat label="Ended">{formatDateTime(new Date(endsAt * 1000).toISOString())}</Stat>
+            ))}
         </dl>
       </div>
 
@@ -142,6 +163,16 @@ export function SeasonPanel(season: SeasonPanelProperties) {
 
       <NoticeLine notice={notice ?? connectionNotice(signer.connectionError)} />
     </section>
+  );
+}
+
+/** A figure's place until the clock is read: its label and value depend on the time. */
+function StatSkeleton() {
+  return (
+    <div className="min-w-0">
+      <Skeleton className="block h-3 w-12" />
+      <Skeleton className="mt-1.5 block h-3.5 w-16" />
+    </div>
   );
 }
 

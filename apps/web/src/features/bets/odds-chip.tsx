@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { Skeleton } from '@/components/skeleton';
 import { useArenaLive } from '@/features/league/arena-live';
 import { agentName } from '@/lib/agent-name';
 import { formatSol } from '@/lib/format';
@@ -37,13 +38,17 @@ function Flash({ text }: { readonly text: string }) {
 
 /**
  * An agent's odds for the stake in the bet slip: tapping them puts the agent in the slip. The
- * figure flashes when other bets move it. Nothing renders before the book is read.
+ * figure flashes when other bets move it. A placeholder holds its place while the book is read.
  */
 export function OddsChip({ player }: { readonly player: string }) {
   const arena = useArenaLive();
   const entry = arena?.book?.entries.find((candidate) => candidate.player === player);
   if (entry === undefined || arena?.season === undefined || arena.now === null) {
-    return null;
+    if (arena?.isLoading !== true) {
+      return null;
+    }
+    // Sized like what replaces it: a chip while bets are open, plain odds once they close.
+    return <Skeleton className={arena.phase === 'open' ? 'h-6 w-12 rounded-full' : 'h-4 w-10'} />;
   }
   if (arena.book?.bet?.agent === entry.player) {
     return (
