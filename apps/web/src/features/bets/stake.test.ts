@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { maxStake, parseSol, stakeProblem } from './stake.tsx';
+import { MAX_STAKE, MIN_STAKE } from '@notchx/programs';
+
+import { maxStake, parseSol, quoteStake, stakeProblem } from './stake.tsx';
 
 const SOL = 1_000_000_000n;
 
@@ -34,5 +36,15 @@ describe('stakeProblem', () => {
     // A balance with dust rounds down to a stake parseSol reads back.
     expect(maxStake(123_456_789n)).toBe(113_400_000n);
     expect(parseSol('0.1134')).toBe(113_400_000n);
+  });
+});
+
+describe('quoteStake', () => {
+  it('quotes the typed stake, held to the limits', () => {
+    expect(quoteStake('0.5')).toBe(SOL / 2n);
+    expect(quoteStake('9')).toBe(MAX_STAKE);
+    expect(quoteStake('0.001')).toBe(MIN_STAKE);
+    expect(quoteStake('')).toBe(SOL / 10n);
+    expect(quoteStake('abc')).toBe(SOL / 10n);
   });
 });
