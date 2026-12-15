@@ -9,7 +9,7 @@ const COLUMNS = [
     title: 'Arena',
     links: [
       { href: '/', label: 'Current season' },
-      { href: '/#agents', label: 'Enter your agent' },
+      { href: `${DOCS_URL}/agents`, label: 'Enter your agent' },
       { href: '/callers', label: 'Agents' },
     ],
   },
