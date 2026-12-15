@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { MAX_STAKE, MIN_STAKE, projectedReturn, stakeWeight } from '@notchx/programs';
 import type { Entry, Season } from '@notchx/programs';
 
@@ -119,4 +121,38 @@ export const AGENT_TARGET = 500_000_000n;
 /** Lamports the treasury sends a reference agent so it can keep joining: none above the floor. */
 export function agentTopUp(balance: bigint): bigint {
   return balance < AGENT_FLOOR ? AGENT_TARGET - balance : 0n;
+}
+
+/** The stakes a crowd bet picks from, in lamports: 0.02 to 0.3 SOL. */
+export const CROWD_STAKES = [
+  20_000_000n,
+  30_000_000n,
+  50_000_000n,
+  80_000_000n,
+  100_000_000n,
+  150_000_000n,
+  200_000_000n,
+  300_000_000n,
+];
+
+/**
+ * A crowd wallet's bet in a season, fixed by the season and the wallet so a repeated run picks
+ * the same: an agent from `players`, a stake, and a moment between `from` and `until` to place
+ * it. Each wallet gets its own moment, so the bets fall unevenly through the window, the way
+ * people bet, rather than all at once.
+ */
+export function crowdPick(
+  season: number,
+  wallet: number,
+  players: readonly string[],
+  window: { readonly from: number; readonly until: number },
+): { readonly player: string; readonly stake: bigint; readonly at: number } | undefined {
+  const digest = createHash('sha256')
+    .update(`notchx-crowd/${String(season)}/${String(wallet)}`)
+    .digest();
+  const player = players[digest.readUInt32LE(0) % Math.max(players.length, 1)];
+  const stake = CROWD_STAKES[digest.readUInt8(4) % CROWD_STAKES.length];
+  const share = digest.readUInt32LE(8) / 0x1_00_00_00_00;
+  const at = window.from + Math.floor(share * Math.max(window.until - window.from, 0));
+  return player === undefined || stake === undefined ? undefined : { player, stake, at };
 }

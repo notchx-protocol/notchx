@@ -40,6 +40,8 @@ const schema = z.object({
   SEED_BUDGET_SOL: z.coerce.number().positive().max(6).default(1.5),
   /** src/seed-book.ts: the most it adds a season to keep the odds in standing order. */
   SEED_TOP_UP_BUDGET_SOL: z.coerce.number().min(0).max(6).default(1.5),
+  /** src/seed-book.ts: funds the crowd wallets it derives from this key. Unset, no crowd bets. */
+  MY_WALLET_PK: optionalText,
   /** src/seed-book.ts: where it reads the open season, its standings and its book. */
   NOTCHX_API_URL: z.url().default('https://api.notchx.site'),
   /** Run on this interval instead of once. */
