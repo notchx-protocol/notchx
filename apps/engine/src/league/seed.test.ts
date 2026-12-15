@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { MAX_STAKE, MIN_STAKE, stakeWeight } from '@notchx/programs';
 import type { Entry, Season } from '@notchx/programs';
 
-import { AGENT_FLOOR, AGENT_TARGET, agentTopUp, oddsFor, seedStakes, topUps } from './seed.ts';
+import {
+  AGENT_FLOOR,
+  AGENT_TARGET,
+  agentTopUp,
+  CROWD_STAKES,
+  crowdPick,
+  oddsFor,
+  seedStakes,
+  topUps,
+} from './seed.ts';
 
 import type { Address } from '@solana/kit';
 
@@ -134,5 +143,29 @@ describe('agentTopUp', () => {
     expect(agentTopUp(AGENT_FLOOR)).toBe(0n);
     expect(agentTopUp(AGENT_FLOOR - 1n)).toBe(AGENT_TARGET - AGENT_FLOOR + 1n);
     expect(agentTopUp(0n)).toBe(AGENT_TARGET);
+  });
+});
+
+describe('crowdPick', () => {
+  const players = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const window = { from: 1000, until: 44_200 };
+
+  it('fixes an agent, a stake and a moment inside the window', () => {
+    const pick = crowdPick(2, 3, players, window);
+    expect(pick).toStrictEqual(crowdPick(2, 3, players, window));
+    expect(players).toContain(pick?.player);
+    expect(CROWD_STAKES).toContain(pick?.stake);
+    expect(pick?.at).toBeGreaterThanOrEqual(window.from);
+    expect(pick?.at).toBeLessThan(window.until);
+    expect(crowdPick(2, 3, [], window)).toBeUndefined();
+  });
+
+  it('spreads the wallets over agents, stakes and moments', () => {
+    const picks = Array.from({ length: 12 }, (_, wallet) => crowdPick(2, wallet, players, window));
+    expect(new Set(picks.map((pick) => pick?.player)).size).toBeGreaterThan(2);
+    expect(new Set(picks.map((pick) => pick?.stake)).size).toBeGreaterThan(2);
+    expect(new Set(picks.map((pick) => Math.floor((pick?.at ?? 0) / 3600))).size).toBeGreaterThan(
+      4,
+    );
   });
 });

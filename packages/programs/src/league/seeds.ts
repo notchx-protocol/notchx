@@ -1,6 +1,7 @@
 /**
  * NotchX's seed wallets, one bet each per season, devnet only. The first six seed each season;
- * the top-up wallets keep its odds in standing order. apps/web labels them, and
+ * the top-up wallets keep its odds in standing order; the crowd wallets bet small amounts
+ * through the betting window. apps/web labels them, and
  * apps/engine/src/seed-book.ts refuses to sign with a wallet missing here.
  */
 export const NOTCHX_SEEDS: ReadonlySet<string> = new Set([
@@ -20,6 +21,20 @@ export const NOTCHX_SEEDS: ReadonlySet<string> = new Set([
   // Season 1's first top-ups, from before the wallets above.
   '7738JzKtWhJPgVHT2m9eRh69ETUtnz7PwCCXDUzyvoS9',
   '2GVeHhT43jP79LNC1Ut6UFp9uZDKrwAvedUmJvHMSiYb',
+  // Crowd wallets, derived from and funded by MY_WALLET_PK: small bets through each season's
+  // betting window.
+  '6M7ZiiW38Kawc3KAM1XvThbcBDSRhKNukcEwtXX9zbJU',
+  '26iHL4VyXNP48H6mDkHzYqRqmfUHhipqjVSeyGTDFvp7',
+  'GoZLN1WQqvcwEEPeyRbHHkTNzrm2UhncubayJZnef7ky',
+  '9ipvdjv2reoskyAuU6oLJu2JKa7o63mn3voT4tV7Shkn',
+  'BfbSdrmP8PsfKmMNHCdT3S6vo7V2jGscfLMkdX6LQd6o',
+  '2ZhX3UwzqqzKowGoFr4qRJBdyFGZQ4EpSxCDZgoG5f8d',
+  '7G2xKc88iMMtoAdfSdfTAMcHSJ9XKJWUDNkxy7UFo2PD',
+  '4HAjuVaDte2fooeBW4DTq2pzCFnNcWq2GHf1yH9RMWeF',
+  '2sgRxQjXozmeoYDNjY9GgqBaM91fFQfnKy9dPvat9eKa',
+  '7FoNfHxwqhnp81dRZhRTugFpWeGWEAXAhbazBo9kygjJ',
+  '5gkzX3rpRWeEfhwqYgMZWR16vGpGpKa1hGv4VQpRgazr',
+  '26TS7YWk3JZp9DMkUX6DixAFAvdR3RsMprADuHfXCdDf',
 ]);
 
 /**
