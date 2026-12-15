@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # One image per service, from one build context: docker compose builds each target.
 
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 ENV CI=true COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /app
@@ -51,7 +51,7 @@ COPY . .
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @notchx/web... \
  && NEXT_TELEMETRY_DISABLED=1 pnpm --filter @notchx/web build
 
-FROM node:24-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=web-build --chown=node:node /app/apps/web/.next/standalone ./
@@ -67,7 +67,7 @@ COPY . .
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @notchx/docs... \
  && NEXT_TELEMETRY_DISABLED=1 pnpm --filter @notchx/docs build
 
-FROM node:24-alpine AS docs
+FROM node:26-alpine AS docs
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=docs-build --chown=node:node /app/apps/docs/.next/standalone ./
