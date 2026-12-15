@@ -7,6 +7,7 @@ import {
   entryAddress,
   initConfigInstruction,
   LEAGUE_TREASURY,
+  lockAt,
   scoreSeason,
   seasonAddress,
   SETTLE_WINDOW_SECONDS,
@@ -215,9 +216,12 @@ async function isConfigured(options: LeagueOptions): Promise<boolean> {
   }
 }
 
-/** Opens the next season when none takes entries. */
+/**
+ * Opens the next season once bets close on every open one, so a season always takes bets: seasons
+ * overlap by half, and each one is scored and settled on its own.
+ */
 async function openSeason(options: LeagueOptions, seasons: readonly Season[], now: number) {
-  if (seasons.some((season) => season.status === 'open' && now < season.endsAt)) {
+  if (seasons.some((season) => season.status === 'open' && now < lockAt(season))) {
     return null;
   }
   const id = Math.max(0, ...seasons.map((season) => season.id)) + 1;
@@ -264,7 +268,7 @@ export async function runLeague(options: LeagueOptions): Promise<LeagueSummary> 
       options.store.saveLeagueSeason({ ...stored, ...stateOf(season) });
       continue;
     }
-    // ponytail: one season at a time; seasons never overlap today.
+    // One after another: at most two seasons are open at once, so the run stays short.
     // eslint-disable-next-line no-await-in-loop -- see above.
     const outcome = await updateSeason(options, season, context);
     if (outcome === 'settled') settled.push(season.id);

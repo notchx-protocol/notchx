@@ -165,6 +165,14 @@ describe('runLeague', () => {
     expect(JSON.parse(stored?.result ?? '{}')).toMatchObject({ winner: ALICE });
   });
 
+  it('opens the next season once bets close, while the last one still runs', async () => {
+    await expect(run([season()], START + 11 * HOUR)).resolves.toMatchObject({ opened: null });
+    await expect(run([season()], START + 13 * HOUR)).resolves.toMatchObject({
+      settled: [],
+      opened: 2,
+    });
+  });
+
   it('settles an ended season to the winner with the hash of the published scores', async () => {
     await expect(run([season()], END + 600)).resolves.toMatchObject({ settled: [1], opened: 2 });
 

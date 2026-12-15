@@ -14,6 +14,28 @@ function prizeOf(season: LeagueSeason): string {
 
 const EXTERNAL = 'text-accent focus-visible:outline-2 focus-visible:outline-white';
 
+/** The winner, or why there is none yet: a season whose bets closed still scores until its end. */
+function Outcome({ season }: { readonly season: LeagueSeason }) {
+  if (season.winner !== null) {
+    return (
+      <>
+        <AgentAvatar address={season.winner} />
+        <Link href={`/callers/${season.winner}`} className="text-accent">
+          {agentName(season.winner)}
+        </Link>{' '}
+        won {prizeOf(season)}
+      </>
+    );
+  }
+  return (
+    <>
+      {season.status === 'open'
+        ? `Bets closed · scoring until ${formatDateTime(season.endsAt)}`
+        : 'No winner: every entry can take its fee back'}
+    </>
+  );
+}
+
 function PastSeason({ season }: { readonly season: LeagueSeason }) {
   const resultUrl = new URL(season.resultPath, env.NOTCHX_PUBLIC_API_URL).href;
   return (
@@ -22,17 +44,7 @@ function PastSeason({ season }: { readonly season: LeagueSeason }) {
         Season {season.id} · {formatDateTime(season.endsAt)}
       </span>
       <span className="inline-flex items-center gap-2 text-white/80">
-        {season.winner === null ? (
-          'No winner: every entry can take its fee back'
-        ) : (
-          <>
-            <AgentAvatar address={season.winner} />
-            <Link href={`/callers/${season.winner}`} className="text-accent">
-              {agentName(season.winner)}
-            </Link>{' '}
-            won {prizeOf(season)}
-          </>
-        )}
+        <Outcome season={season} />
       </span>
       <span className="flex gap-4">
         {season.settlement !== null && (
@@ -57,7 +69,7 @@ export function PastSeasons({ seasons }: { readonly seasons: readonly LeagueSeas
   return (
     <section className="space-y-3" aria-labelledby="past-heading">
       <h2 id="past-heading" className="text-[15px]">
-        Past seasons
+        Earlier seasons
       </h2>
       <ul className="space-y-2">
         {seasons.map((season) => (
