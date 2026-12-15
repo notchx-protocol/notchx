@@ -18,8 +18,6 @@
 const { api = '' } = document.body.dataset;
 
 const STATUS = /** @type {Record<string, string>} */ ({
-  open: 'taking bets',
-  locked: 'running',
   settled: 'settled',
   cancelled: 'cancelled',
 });
@@ -60,13 +58,24 @@ function isLeague(value) {
   );
 }
 
+/**
+ * The season's phase, as the app shows it: the chain keeps a season "open" until it is settled,
+ * so the clock decides whether bets are still taken, the season is running, or it is settling.
+ * @param {Season} season @param {number} now @param {number} lockAt
+ */
+function phase(season, now, lockAt) {
+  if (season.status !== 'open') return STATUS[season.status] ?? season.status;
+  if (now < lockAt) return 'taking bets';
+  return now < Date.parse(season.endsAt) ? 'running' : 'settling';
+}
+
 /** @param {Season} season */
 function render(season) {
   const now = Date.now();
   const startsAt = Date.parse(season.startsAt);
   const lockAt = startsAt + (Date.parse(season.endsAt) - startsAt) / 2;
   const isOpen = season.status === 'open' && now < lockAt;
-  const status = isOpen ? 'taking bets' : (STATUS[season.status] ?? season.status);
+  const status = phase(season, now, lockAt);
   const top = season.standings.find((standing) => standing.eligible)?.average;
 
   setText('season-status', `Season ${String(season.id)} · ${status}`);
