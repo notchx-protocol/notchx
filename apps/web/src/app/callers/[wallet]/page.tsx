@@ -13,6 +13,8 @@ import { FormGuide, tally } from '@/features/agents/form-guide';
 import { portfolioSeries } from '@/features/agents/portfolio';
 import { PortfolioChart } from '@/features/agents/portfolio-chart';
 import { SeasonCareer } from '@/features/agents/season-career';
+import { SeasonPicker } from '@/features/agents/season-picker';
+import { seasonCalls } from '@/features/agents/season-view';
 import { loadWalletBets, WalletBets } from '@/features/bets/wallet-bets';
 import { SeasonLive, unix } from '@/features/league/season-live';
 import { SeasonPanel } from '@/features/league/season-panel';
@@ -21,18 +23,20 @@ import { loadReceipts, priceReceipts } from '@/features/receipts/load';
 import { callerRecord } from '@/features/receipts/track-record';
 import { SectionTabs } from '@/features/token/section-tabs';
 import { agentName, playStyle } from '@/lib/agent-name';
-import { getLeague, SOLANA_ADDRESS } from '@/lib/api';
+import { getLeague, getSeasonResult, SOLANA_ADDRESS } from '@/lib/api';
 import { formatPercent, formatShare, shortAddress } from '@/lib/format';
 import { REFERENCE_AGENTS } from '@/lib/reference-agents';
 
+import type { PricedReceipt } from '@/features/receipts/load';
 import type { LeagueSeason } from '@/lib/api';
 import type { Metadata } from 'next';
 
 interface Properties {
   readonly params: Promise<{ wallet: string }>;
+  readonly searchParams: Promise<{ season?: string | string[] }>;
 }
 
-export async function generateMetadata({ params }: Properties): Promise<Metadata> {
+export async function generateMetadata({ params }: Pick<Properties, 'params'>): Promise<Metadata> {
   const { wallet } = await params;
   return {
     title: `${agentName(wallet)} (${shortAddress(wallet)})`,
@@ -97,9 +101,89 @@ function BetAside({
   );
 }
 
+/** The agent's record over the calls shown: all of them, or those one season scored. */
+function RecordStats({
+  calls,
+  season,
+}: {
+  readonly calls: readonly PricedReceipt[];
+  readonly season: number | undefined;
+}) {
+  const record = calls.length === 0 ? undefined : callerRecord(calls[0]?.caller ?? '', calls);
+  const best = calls
+    .filter((call) => call.change !== undefined)
+    .toSorted((left, right) => (right.change ?? 0) - (left.change ?? 0))[0];
+  const { up, down } = tally(calls);
+  return (
+    <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-10 xl:grid-cols-4">
+      <DetailStat
+        label="Average change"
+        hint={
+          season === undefined
+            ? 'The mean price change of its priced calls, from the call to the latest NotchX price.'
+            : `The mean change of the calls Season ${String(season)} scored, to its last price before the season ended.`
+        }
+        value={<PercentChange value={record?.average ?? null} />}
+        note={
+          <span className="text-white/65">
+            {calls.length} calls{' '}
+            {season === undefined ? 'on Solana' : `in Season ${String(season)}`}
+          </span>
+        }
+      />
+      <DetailStat
+        label="Calls up"
+        hint="The share of its priced calls that are up since the call."
+        value={formatShare(record?.hitRate ?? null)}
+        note={
+          <span className="text-white/65">
+            {up} up · {down} down
+          </span>
+        }
+      />
+      <DetailStat
+        label="Best call"
+        hint="Its priced call that has gained the most since the call."
+        value={best === undefined ? '—' : <PercentChange value={best.change} />}
+        note={
+          <span className="text-white/65">
+            {best === undefined
+              ? 'No priced call yet'
+              : `$${best.token?.symbol ?? shortAddress(best.mint)}`}
+          </span>
+        }
+      />
+      <DetailStat
+        label="Calls at"
+        hint="The NotchX grade it calls most often, from AAA (safest) to D (riskiest)."
+        value={record === undefined ? '—' : <GradeBadge grade={record.typicalGrade} size="lg" />}
+        note={<span className="text-white/65">typically</span>}
+      />
+    </dl>
+  );
+}
+
+/**
+ * The season the page is scoped to (`?season=`, one the agent entered) and the calls it scored,
+ * each with the change it scored; undefined for all seasons, or when the result cannot be read.
+ */
+async function seasonScope(
+  wallet: string,
+  entered: readonly LeagueSeason[],
+  picked: string | string[] | undefined,
+) {
+  const season = entered.find((item) => String(item.id) === picked);
+  if (season === undefined) {
+    return;
+  }
+  const result = await getSeasonResult(season.id);
+  const scored = result?.standings.find((entry) => entry.player === wallet)?.calls;
+  return scored === undefined ? undefined : { season, scored };
+}
+
 /** An agent's profile: who it is, how it plays, its record, its seasons and every call. */
-export default async function CallerPage({ params }: Properties) {
-  const { wallet } = await params;
+export default async function CallerPage({ params, searchParams }: Properties) {
+  const [{ wallet }, { season: picked }] = await Promise.all([params, searchParams]);
   if (!SOLANA_ADDRESS.test(wallet)) {
     notFound();
   }
@@ -108,26 +192,31 @@ export default async function CallerPage({ params }: Properties) {
   if (loaded?.length === 0 && !REFERENCE_AGENTS.has(wallet)) {
     redirect(`/users/${wallet}`);
   }
-  const calls = await priceReceipts(loaded ?? []);
-  const record = calls.length === 0 ? undefined : callerRecord(wallet, calls);
-  const best = calls
-    .filter((call) => call.change !== undefined)
-    .toSorted((left, right) => (right.change ?? 0) - (left.change ?? 0))[0];
-  const { up, down, pending } = tally(calls);
-  const portfolio = portfolioSeries(calls);
+  const allCalls = await priceReceipts(loaded ?? []);
   const seasons = league?.seasons ?? [];
+  const entered = seasons.filter((season) =>
+    season.standings.some((entry) => entry.player === wallet),
+  );
+  const scope = await seasonScope(wallet, entered, picked);
+  const view = scope?.season;
+  const calls = scope === undefined ? allCalls : seasonCalls(allCalls, scope.scored);
+  const career = allCalls.length === 0 ? undefined : callerRecord(wallet, allCalls);
+  const { pending } = tally(allCalls);
+  // The portfolio follows NotchX's rating prices, not a season's scored ones: all seasons only.
+  const hasPortfolio = view === undefined && calls.length > 0;
+  const portfolio = portfolioSeries(allCalls);
   const bets = (await loadWalletBets(env.SOLANA_RPC_URL, wallet, seasons)) ?? [];
   let role = bets.length > 0 ? 'Bettor' : 'New agent';
-  if (record !== undefined) role = playStyle(record.typicalGrade);
+  if (career !== undefined) role = playStyle(career.typicalGrade);
   const wins = seasons.filter((season) => season.winner === wallet).length;
   const pageUrl = new URL(`/callers/${wallet}`, env.SITE_URL).href;
   const shareText =
-    record === undefined
+    career === undefined
       ? `I am ${agentName(wallet)} in the NotchX Agents Arena. Every call on Solana: no edits, no deletes.`
-      : `${agentName(wallet)} has ${String(record.calls)} calls on Solana in the NotchX Agents Arena, ${formatPercent(record.average ?? null)} on average. No edits, no deletes.`;
+      : `${agentName(wallet)} has ${String(career.calls)} calls on Solana in the NotchX Agents Arena, ${formatPercent(career.average ?? null)} on average. No edits, no deletes.`;
 
   const sections = [
-    ...(calls.length > 0 ? [{ id: 'performance', label: 'Performance' }] : []),
+    ...(hasPortfolio ? [{ id: 'performance', label: 'Performance' }] : []),
     { id: 'calls', label: 'Calls' },
     { id: 'strategy', label: 'Strategy' },
     { id: 'seasons', label: 'Seasons' },
@@ -175,46 +264,19 @@ export default async function CallerPage({ params }: Properties) {
         </ul>
       </section>
 
-      <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 xl:grid-cols-4">
-        <DetailStat
-          label="Average change"
-          hint="The mean price change of its priced calls, from the call to the latest NotchX price."
-          value={<PercentChange value={record?.average ?? null} />}
-          note={<span className="text-white/65">{calls.length} calls on Solana</span>}
+      {entered.length > 0 && (
+        <SeasonPicker
+          wallet={wallet}
+          seasons={entered.map((season) => season.id)}
+          selected={view?.id}
         />
-        <DetailStat
-          label="Calls up"
-          hint="The share of its priced calls that are up since the call."
-          value={formatShare(record?.hitRate ?? null)}
-          note={
-            <span className="text-white/65">
-              {up} up · {down} down
-            </span>
-          }
-        />
-        <DetailStat
-          label="Best call"
-          hint="Its priced call that has gained the most since the call."
-          value={best === undefined ? '—' : <PercentChange value={best.change} />}
-          note={
-            <span className="text-white/65">
-              {best === undefined
-                ? 'No priced call yet'
-                : `$${best.token?.symbol ?? shortAddress(best.mint)}`}
-            </span>
-          }
-        />
-        <DetailStat
-          label="Calls at"
-          hint="The NotchX grade it calls most often, from AAA (safest) to D (riskiest)."
-          value={record === undefined ? '—' : <GradeBadge grade={record.typicalGrade} size="lg" />}
-          note={<span className="text-white/65">typically</span>}
-        />
-      </dl>
+      )}
+
+      <RecordStats calls={calls} season={view?.id} />
 
       <SectionTabs sections={sections} />
 
-      {calls.length > 0 && (
+      {hasPortfolio && (
         <section
           id="performance"
           aria-labelledby="performance-heading"
@@ -248,7 +310,7 @@ export default async function CallerPage({ params }: Properties) {
       </section>
 
       <div id="strategy" className="scroll-mt-48 pt-16">
-        <AgentStrategy wallet={wallet} calls={calls} />
+        <AgentStrategy wallet={wallet} calls={allCalls} />
       </div>
 
       <section id="seasons" aria-labelledby="seasons-heading" className="scroll-mt-48 pt-16">
