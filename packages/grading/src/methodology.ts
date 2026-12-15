@@ -1,5 +1,5 @@
 import { FACTOR_WEIGHTS, HIGH_CHURN_TURNOVER, MIN_PRICE_HISTORY_DAYS } from './factors.ts';
-import { CAPS, METHODOLOGY_VERSION, THIN_LIQUIDITY_USD } from './rate.ts';
+import { CAPS, CRASH_PERCENT, METHODOLOGY_VERSION, THIN_LIQUIDITY_USD } from './rate.ts';
 import { GRADE_THRESHOLDS } from './scale.ts';
 
 import type { FactorId } from './factors.ts';
@@ -24,6 +24,7 @@ const CAP_DESCRIPTIONS: Readonly<Record<CapId, string>> = {
   freeze_authority_active:
     'An active freeze authority can freeze any holder’s tokens. An unreported one counts as active.',
   thin_liquidity: `Less than $${THIN_LIQUIDITY_USD.toLocaleString('en-US')} of pooled liquidity.`,
+  price_crash: `The price fell ${String(CRASH_PERCENT)}% or more in 24 hours in the main pool: a collapse or a rug may be under way.`,
   mint_authority_active:
     'An active mint authority can create new supply at any time. An unreported one counts as active.',
   short_price_history: `Fewer than ${MIN_PRICE_HISTORY_DAYS} days of prices: stability cannot be measured.`,
