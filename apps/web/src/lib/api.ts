@@ -170,6 +170,34 @@ export async function getLeague() {
   }>('/v1/league');
 }
 
+/** One agent in a season's book: what was bet on it, by how many bets; lamports are strings. */
+export interface BookEntry {
+  readonly player: string;
+  readonly staked: string;
+  readonly weight: string;
+  readonly backers: number;
+}
+
+export async function getBook(id: number) {
+  return get<{ entries: BookEntry[] }>(`/v1/league/${String(id)}/book`);
+}
+
+/** A season's published scores, every call with its entry and exit price. */
+export interface SeasonResult {
+  readonly standings: readonly {
+    readonly player: string;
+    readonly calls: readonly {
+      readonly receipt: string;
+      readonly mint: string;
+      readonly change: number | null;
+    }[];
+  }[];
+}
+
+export async function getSeasonResult(id: number) {
+  return get<SeasonResult>(`/v1/league/${String(id)}/result`);
+}
+
 /** A wallet's nickname, read fresh because its owner can change it; null without one or on error. */
 export async function getNickname(address: string): Promise<string | null> {
   try {
