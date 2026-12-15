@@ -102,13 +102,14 @@ export function useSeason(
   player: Address | undefined,
   tick: number | null,
 ) {
-  const [state, setState] = useState<LiveSeason>({});
+  // Undefined until the first read answers; a failed read keeps the last one.
+  const [state, setState] = useState<LiveSeason>();
   const [reads, setReads] = useState(0);
   useEffect(() => {
     let isCurrent = true;
     void readSeason(rpcUrl, season, player).then((next) => {
-      if (isCurrent && next !== undefined) {
-        setState(next);
+      if (isCurrent) {
+        setState((last) => next ?? last ?? {});
       }
     });
     return () => {
@@ -117,6 +118,7 @@ export function useSeason(
   }, [rpcUrl, season, player, reads, tick]);
   return {
     ...state,
+    isLoading: state === undefined,
     refresh: () => {
       setReads((count) => count + 1);
     },

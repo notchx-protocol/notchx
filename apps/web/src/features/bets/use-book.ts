@@ -68,7 +68,8 @@ async function readBook(
 
 /**
  * The season's book, read again on every `tick` so the odds follow other people's stakes;
- * `refresh` reads at once. Undefined until the first read.
+ * `refresh` reads at once. Undefined until the first read, or if it failed; `isLoading` tells
+ * which.
  */
 export function useBook(
   bookUrl: string,
@@ -78,21 +79,29 @@ export function useBook(
   tick: number | null,
 ) {
   // Kept with the wallet it was read for, so another wallet's balance and bet never show.
-  const [read, setRead] = useState<{ bettor: Address | undefined; book: Book }>();
+  const [read, setRead] = useState<{ bettor: Address | undefined; book: Book | undefined }>();
   const [reads, setReads] = useState(0);
   useEffect(() => {
     let isCurrent = true;
     void readBook(bookUrl, rpcUrl, season, bettor).then((next) => {
-      if (isCurrent && next !== undefined) {
-        setRead({ bettor, book: next });
+      if (isCurrent) {
+        // A failed read keeps the last book, and ends the loading of the first.
+        setRead((last) =>
+          next === undefined && last !== undefined && last.bettor === bettor
+            ? last
+            : { bettor, book: next },
+        );
       }
     });
     return () => {
       isCurrent = false;
     };
   }, [bookUrl, rpcUrl, season, bettor, reads, tick]);
+  // Without a wallet the bettor is undefined too: an unread book must not match it.
+  const isRead = read !== undefined && read.bettor === bettor;
   return {
-    book: read !== undefined && read.bettor === bettor ? read.book : undefined,
+    book: isRead ? read.book : undefined,
+    isLoading: !isRead,
     refresh: () => {
       setReads((count) => count + 1);
     },
