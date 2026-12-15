@@ -3,9 +3,10 @@
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { AgentAvatar } from '@/components/agent-avatar';
+import { Skeleton } from '@/components/skeleton';
 import { agentName } from '@/lib/agent-name';
 import { shortAddress } from '@/lib/format';
 
@@ -16,10 +17,28 @@ const FAUCET_URL = 'https://faucet.solana.com';
 const MENU_ITEM =
   'block w-full rounded-lg px-3 py-2 text-left text-[13px] text-white/80 hover:bg-white/[0.06] hover:text-white';
 
+function unsubscribeNothing() {
+  // Nothing was watched: the store only tells the server's render from the client's.
+}
+const subscribeNever = () => unsubscribeNothing;
+
 /** The header's wallet: connect, or who you are with your profile, the faucet and a disconnect. */
 export function WalletButton() {
   const wallet = useWallet();
   const { publicKey, connecting } = wallet;
+  // The server knows no wallet, and one remembered from the last visit reconnects on its own just
+  // after the page loads: hold the button's place until it has, instead of flashing "Connect".
+  const isHydrated = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+  const [isRestoring, setIsRestoring] = useState(true);
+  // WalletReadyState.Installed, compared as text: its package is no direct dependency here.
+  const isReconnecting = publicKey === null && String(wallet.wallet?.readyState) === 'Installed';
+  if (isHydrated && isRestoring && !isReconnecting) {
+    setIsRestoring(false);
+  }
   const { setVisible } = useWalletModal();
   const connection = useConnectionError();
   const session = useSession();
@@ -53,6 +72,10 @@ export function WalletButton() {
       document.removeEventListener('keydown', dismiss);
     };
   }, []);
+
+  if (!isHydrated || (isRestoring && isReconnecting)) {
+    return <Skeleton className="h-10 w-36 rounded-lg" />;
+  }
 
   if (publicKey === null) {
     return (
