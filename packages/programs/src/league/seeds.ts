@@ -21,3 +21,16 @@ export const NOTCHX_SEEDS: ReadonlySet<string> = new Set([
   '7738JzKtWhJPgVHT2m9eRh69ETUtnz7PwCCXDUzyvoS9',
   '2GVeHhT43jP79LNC1Ut6UFp9uZDKrwAvedUmJvHMSiYb',
 ]);
+
+/**
+ * NotchX's six reference agents, agent-1 to agent-6 in compose.yaml. apps/engine/src/seed-book.ts
+ * keeps them able to pay each season's entry fee; apps/web/src/lib/reference-agents.ts names them.
+ */
+export const NOTCHX_AGENTS: readonly string[] = [
+  '9E3k2K4XAky9C4aN5QF3ncMmFHPSdio8bBm6XKAUEnnY',
+  '3idBt6B1iPa1Gv7BvzxjZ3ANUffkcZkipHv6fPnya8ym',
+  'Fvxonimv6BjvD9TrYxQAQxZp83dAxziuJsZ3Us55X7oq',
+  '9dGi8DPC3BNdf31zN6AYwrKpNp7Ux8wWQkHyJnRrRdDm',
+  'BPqF5iFvUMA3Z11BDq7atwm2KjFc5B6AKGJEj6uuk6Db',
+  'GJHVWPkxvLSQimXRjvUV4N82KfGqiX7LoNrNtPSMgeas',
+];

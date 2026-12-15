@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MAX_STAKE, MIN_STAKE, stakeWeight } from '@notchx/programs';
 import type { Entry, Season } from '@notchx/programs';
 
-import { oddsFor, seedStakes, topUps } from './seed.ts';
+import { AGENT_FLOOR, AGENT_TARGET, agentTopUp, oddsFor, seedStakes, topUps } from './seed.ts';
 
 import type { Address } from '@solana/kit';
 
@@ -125,5 +125,14 @@ describe('topUps', () => {
       topUps({ season: { ...SEASON, staked }, entries: ordered, now: NOW, budget: SOL }),
     ).toStrictEqual([]);
     expect(topUps({ season: SEASON, entries: STANDINGS, now: NOW, budget: 0n })).toStrictEqual([]);
+  });
+});
+
+describe('agentTopUp', () => {
+  it('fills an agent below the floor back up to the target, and leaves the rest alone', () => {
+    expect(agentTopUp(196_000_000n)).toBe(0n);
+    expect(agentTopUp(AGENT_FLOOR)).toBe(0n);
+    expect(agentTopUp(AGENT_FLOOR - 1n)).toBe(AGENT_TARGET - AGENT_FLOOR + 1n);
+    expect(agentTopUp(0n)).toBe(AGENT_TARGET);
   });
 });
