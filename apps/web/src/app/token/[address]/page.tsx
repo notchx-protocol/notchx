@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { BrandIcon } from '@/components/brand-icon';
 import { DataTable } from '@/components/data-table';
-import { DetailLayout, DetailTitle, Row } from '@/components/detail-layout';
+import { DetailLayout, DetailStat, DetailTitle, Row } from '@/components/detail-layout';
 import { GradeBadge } from '@/components/grade-badge';
 import { PercentChange } from '@/components/percent-change';
 import { TokenLogo } from '@/components/token-logo';
@@ -24,7 +24,6 @@ import { gradeRank } from '@/lib/grades';
 import { sameTicker } from '@/lib/same-ticker';
 
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
 
 interface Properties {
   readonly params: Promise<{ address: string }>;
@@ -50,33 +49,6 @@ export async function generateMetadata({ params }: Properties): Promise<Metadata
 }
 
 const CARD_HEADING = 'text-[13px] text-white/65';
-
-/** A headline figure under a small label; the dotted label explains it on hover. */
-function Stat({
-  label,
-  hint,
-  value,
-  note,
-}: {
-  readonly label: string;
-  readonly hint: string;
-  readonly value: ReactNode;
-  readonly note: ReactNode;
-}) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-[13px] text-white/65">
-        <span title={hint} className="cursor-help border-b border-dotted border-white/45">
-          {label}
-        </span>
-      </dt>
-      <dd className="display mt-3 truncate text-[1.75rem] leading-9 font-normal tabular-nums sm:text-[2.375rem] sm:leading-[2.75rem]">
-        {value}
-      </dd>
-      <dd className="mt-3 text-[13px]">{note}</dd>
-    </div>
-  );
-}
 
 const HISTORY_COLUMNS = [
   { label: 'Run time', sortable: true },
@@ -240,7 +212,7 @@ export default async function TokenPage({ params }: Properties) {
       </section>
 
       <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 xl:grid-cols-4">
-        <Stat
+        <DetailStat
           label="NotchX grade"
           hint="From AAA (safest) to D (riskiest). It follows the score, six weighted risk factors from 0 to 100, unless a cap holds it lower."
           value={
@@ -266,19 +238,19 @@ export default async function TokenPage({ params }: Properties) {
             )
           }
         />
-        <Stat
+        <DetailStat
           label="Price"
           hint="The latest price in the token’s most liquid pool, via GeckoTerminal. Below it, the 24-hour change."
           value={formatPrice(market.priceUsd)}
           note={<PercentChange value={market.priceChangePercent24h} />}
         />
-        <Stat
+        <DetailStat
           label="Liquidity"
           hint="USD liquidity in the token’s most liquid pool, via GeckoTerminal."
           value={formatUsd(market.reserveUsd)}
           note="Main pool"
         />
-        <Stat
+        <DetailStat
           label="24h volume"
           hint="USD traded in the last 24 hours, via GeckoTerminal. Below it, the fully diluted valuation."
           value={formatUsd(market.volumeUsd24h)}

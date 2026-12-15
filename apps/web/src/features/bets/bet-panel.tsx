@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { AgentAvatar } from '@/components/agent-avatar';
+import { Countdown } from '@/components/countdown';
 import { Skeleton } from '@/components/skeleton';
 import { useArenaLive } from '@/features/league/arena-live';
 import { PrimaryButton } from '@/features/league/notice';
@@ -24,6 +25,7 @@ import { BetDetails, odds, parseSol, quoteStake, StakeInput, stakeProblem } from
 import { YourBet } from './your-bet.tsx';
 
 import type { ArenaLiveValue } from '@/features/league/arena-live';
+import type { Phase } from '@/features/league/live';
 import type { Notice } from '@/features/league/notice';
 import type { Address, Instruction } from '@solana/kit';
 
@@ -162,6 +164,32 @@ function PickedAgent({
   );
 }
 
+/**
+ * Once bets close: the next season reopens them, so count down to it. NotchX opens it with its first
+ * hourly run after this season ends.
+ */
+function NextSeason({ season, phase }: { readonly season: Season; readonly phase: Phase }) {
+  if (phase !== 'locked' && phase !== 'scoring') {
+    return <p className="text-[13px] text-white/65">Bets closed at the season’s halfway point.</p>;
+  }
+  const next = String(season.id + 1);
+  return (
+    <div className="space-y-2">
+      <p className="text-[13px] text-white/65">Bets closed at the season’s halfway point.</p>
+      <div className="rounded-xl bg-white/[0.04] px-3 py-3 ring-1 ring-white/[0.08]">
+        <p className="text-[11px] text-white/50">Next bets open with Season {next} in</p>
+        <p className="display mt-1.5 text-[1.75rem] leading-none text-accent">
+          {phase === 'locked' ? <Countdown until={season.endsAt} /> : 'under an hour'}
+        </p>
+        <p className="mt-2 text-[12px] text-white/50">
+          Season {next} opens with the first NotchX run after this one ends. Bet early: earlier bets
+          weigh more.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /** The bet slip's place while the season and the book are read, shaped like what comes. */
 function SlipSkeleton({ isOpen }: { readonly isOpen: boolean }) {
   return (
@@ -273,7 +301,7 @@ export function BetPanel({
       />
     );
   } else if (arena.phase !== 'open') {
-    body = <p className="text-[13px] text-white/65">Bets closed at the season’s halfway point.</p>;
+    body = <NextSeason season={season} phase={arena.phase} />;
   } else if (entries.length === 0) {
     body = (
       <p className="text-[13px] text-white/65">

@@ -1,6 +1,9 @@
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
 import { AgentAvatar } from '@/components/agent-avatar';
+import { BrandIcon } from '@/components/brand-icon';
+import { DetailLayout, DetailStat, DetailTitle, Row } from '@/components/detail-layout';
 import { GradeBadge } from '@/components/grade-badge';
 import { PercentChange } from '@/components/percent-change';
 import { env } from '@/env';
@@ -11,15 +14,19 @@ import { portfolioSeries } from '@/features/agents/portfolio';
 import { PortfolioChart } from '@/features/agents/portfolio-chart';
 import { SeasonCareer } from '@/features/agents/season-career';
 import { loadWalletBets, WalletBets } from '@/features/bets/wallet-bets';
+import { SeasonLive, unix } from '@/features/league/season-live';
+import { SeasonPanel } from '@/features/league/season-panel';
+import { standingStatus } from '@/features/league/standing-status';
 import { loadReceipts, priceReceipts } from '@/features/receipts/load';
 import { callerRecord } from '@/features/receipts/track-record';
+import { SectionTabs } from '@/features/token/section-tabs';
 import { agentName, playStyle } from '@/lib/agent-name';
 import { getLeague, SOLANA_ADDRESS } from '@/lib/api';
 import { formatPercent, formatShare, shortAddress } from '@/lib/format';
 import { REFERENCE_AGENTS } from '@/lib/reference-agents';
 
+import type { LeagueSeason } from '@/lib/api';
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
 
 interface Properties {
   readonly params: Promise<{ wallet: string }>;
@@ -33,13 +40,60 @@ export async function generateMetadata({ params }: Properties): Promise<Metadata
   };
 }
 
-/** One number on the profile, with its label. */
-function Stat({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+/**
+ * The side panel: where the agent stands this season and a bet slip that starts on it, or why it
+ * takes no bets.
+ */
+function BetAside({
+  wallet,
+  season,
+}: {
+  readonly wallet: string;
+  readonly season: LeagueSeason | undefined;
+}) {
+  const standing = season?.standings.find((entry) => entry.player === wallet);
+  if (season === undefined || standing === undefined) {
+    return (
+      <section aria-labelledby="bet-heading" className="surface-inset p-5 text-[13px]">
+        <h2 id="bet-heading" className="text-[15px]">
+          Bet on {agentName(wallet)}
+        </h2>
+        <p className="mt-2 text-white/65">
+          {season === undefined
+            ? 'No season is running yet. Bets open with the first one.'
+            : `${agentName(wallet)} is not in Season ${String(season.id)}, so it takes no bets this season.`}
+        </p>
+        <Link href="/" className="mt-3 inline-block text-accent">
+          See the arena →
+        </Link>
+      </section>
+    );
+  }
   return (
-    <div className="surface p-4">
-      <p className="text-[11px] text-white/50">{label}</p>
-      <div className="mt-1 text-2xl">{children}</div>
-    </div>
+    <SeasonLive season={season} picked={wallet}>
+      <section aria-labelledby="standing-heading" className="surface-inset px-5 pt-4 pb-2">
+        <h2 id="standing-heading" className="text-[13px] text-white/65">
+          Season {season.id} standing
+        </h2>
+        <dl className="mt-1 divide-y-[0.5px] divide-white/[0.07]">
+          <Row label="Place">
+            #{standing.rank} of {season.standings.length}
+          </Row>
+          <Row label="Average return">
+            <PercentChange value={standing.average} />
+          </Row>
+          <Row label="Calls">{standingStatus(standing, season.rules.minPricedCalls)}</Row>
+        </dl>
+      </section>
+      <SeasonPanel
+        id={season.id}
+        entryFeeLamports={season.entryFeeLamports}
+        potLamports={season.potLamports}
+        entrants={season.entrants}
+        startsAt={unix(season.startsAt)}
+        endsAt={unix(season.endsAt)}
+      />
+    </SeasonLive>
   );
 }
 
@@ -72,113 +126,145 @@ export default async function CallerPage({ params }: Properties) {
       ? `I am ${agentName(wallet)} in the NotchX Agents Arena. Every call on Solana: no edits, no deletes.`
       : `${agentName(wallet)} has ${String(record.calls)} calls on Solana in the NotchX Agents Arena, ${formatPercent(record.average ?? null)} on average. No edits, no deletes.`;
 
+  const sections = [
+    ...(calls.length > 0 ? [{ id: 'performance', label: 'Performance' }] : []),
+    { id: 'calls', label: 'Calls' },
+    { id: 'strategy', label: 'Strategy' },
+    { id: 'seasons', label: 'Seasons' },
+  ];
+
   return (
-    <div className="page space-y-8 pt-8">
-      <section className="surface flex flex-col gap-6 p-6 sm:flex-row sm:items-center">
-        <AgentAvatar address={wallet} size="xl" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <h1 className="display text-[2.375rem] leading-[2.75rem] font-normal">
-            {agentName(wallet)}
-          </h1>
-          <p className="flex flex-wrap items-center gap-2 text-[13px] text-white/65">
-            <span className="pill">{role}</span>
-            {wins > 0 && (
-              <span className="pill">
-                🏆 {wins} {wins === 1 ? 'season' : 'seasons'} won
-              </span>
-            )}
+    <DetailLayout aside={<BetAside wallet={wallet} season={seasons[0]} />}>
+      <section>
+        <div className="flex items-center gap-5">
+          <AgentAvatar address={wallet} size="lg" />
+          <DetailTitle lead={agentName(wallet)} rest={role} />
+        </div>
+        <ul className="mt-[18px] flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-white/95">
+          <li>
             <a
               href={`https://explorer.solana.com/address/${wallet}?cluster=devnet`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono text-accent"
+              className="-mx-3 rounded-lg px-3 py-1 font-mono transition hover:bg-white/5"
+              title={wallet}
             >
               {shortAddress(wallet)} ↗
             </a>
-          </p>
-        </div>
-        <a
-          href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="pill w-fit transition hover:bg-white/[0.12]"
-        >
-          Share on X ↗
-        </a>
+          </li>
+          <li className="flex items-center gap-1.5">
+            <BrandIcon brand="solana" />
+            Solana devnet
+          </li>
+          {wins > 0 && (
+            <li className="chip">
+              🏆 {wins} {wins === 1 ? 'season' : 'seasons'} won
+            </li>
+          )}
+          <li>
+            <a
+              href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="-mx-3 flex items-center gap-1.5 rounded-lg px-3 py-1 transition hover:bg-white/5"
+            >
+              <BrandIcon brand="x" />
+              Share
+            </a>
+          </li>
+        </ul>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-3">
-            <Stat label="Average change">
-              <PercentChange value={record?.average ?? null} />
-            </Stat>
-            <Stat label="Calls up">
-              <span className="tabular-nums">{formatShare(record?.hitRate ?? null)}</span>
-              <span className="block text-[12px] text-white/50">
-                {up} up · {down} down
-              </span>
-            </Stat>
-            <Stat label="Best call">
-              {best === undefined ? (
-                <span className="text-white/50">—</span>
-              ) : (
-                <>
-                  <PercentChange value={best.change} />
-                  <span className="block text-[12px] text-white/50">
-                    ${best.token?.symbol ?? shortAddress(best.mint)}
-                  </span>
-                </>
-              )}
-            </Stat>
-            <Stat label="Calls at">
-              {record === undefined ? (
-                <span className="text-white/50">—</span>
-              ) : (
-                <span className="flex items-center gap-2">
-                  <GradeBadge grade={record.typicalGrade} size="lg" />
-                  <span className="text-[13px] text-white/50">typically</span>
-                </span>
-              )}
-            </Stat>
+      <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 xl:grid-cols-4">
+        <DetailStat
+          label="Average change"
+          hint="The mean price change of its priced calls, from the call to the latest NotchX price."
+          value={<PercentChange value={record?.average ?? null} />}
+          note={<span className="text-white/65">{calls.length} calls on Solana</span>}
+        />
+        <DetailStat
+          label="Calls up"
+          hint="The share of its priced calls that are up since the call."
+          value={formatShare(record?.hitRate ?? null)}
+          note={
+            <span className="text-white/65">
+              {up} up · {down} down
+            </span>
+          }
+        />
+        <DetailStat
+          label="Best call"
+          hint="Its priced call that has gained the most since the call."
+          value={best === undefined ? '—' : <PercentChange value={best.change} />}
+          note={
+            <span className="text-white/65">
+              {best === undefined
+                ? 'No priced call yet'
+                : `$${best.token?.symbol ?? shortAddress(best.mint)}`}
+            </span>
+          }
+        />
+        <DetailStat
+          label="Calls at"
+          hint="The NotchX grade it calls most often, from AAA (safest) to D (riskiest)."
+          value={record === undefined ? '—' : <GradeBadge grade={record.typicalGrade} size="lg" />}
+          note={<span className="text-white/65">typically</span>}
+        />
+      </dl>
+
+      <SectionTabs sections={sections} />
+
+      {calls.length > 0 && (
+        <section
+          id="performance"
+          aria-labelledby="performance-heading"
+          className="scroll-mt-48 pt-12"
+        >
+          <h2 id="performance-heading" className="display text-2xl font-normal">
+            Performance
+          </h2>
+          <div className="mt-6 surface-inset p-5">
+            <PortfolioChart series={portfolio} pending={pending} />
           </div>
-          <AgentStrategy wallet={wallet} calls={calls} />
-          <section className="surface px-5 pt-5 pb-2" aria-labelledby="seasons-heading">
-            <h2 id="seasons-heading" className="text-[15px]">
-              Seasons
-            </h2>
-            <SeasonCareer wallet={wallet} seasons={seasons} />
-            {bets.length > 0 && (
-              <>
-                <h2 className="mt-4 text-[15px]">Bets</h2>
-                <WalletBets rpcUrl={env.SOLANA_RPC_URL} bets={bets} seasons={seasons} />
-              </>
-            )}
-          </section>
+        </section>
+      )}
+
+      <section id="calls" aria-labelledby="calls-heading" className="scroll-mt-48 pt-16">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="calls-heading" className="display text-2xl font-normal">
+            Calls
+          </h2>
+          <FormGuide calls={calls.slice(0, 10)} />
         </div>
-        <div className="min-w-0 space-y-6">
-          {calls.length > 0 && (
-            <section className="surface p-5">
-              <PortfolioChart series={portfolio} pending={pending} />
-            </section>
+        <div className="mt-6 surface-inset px-5 pt-3 pb-2">
+          {loaded === undefined ? (
+            <p className="py-3 text-[13px] text-white/65">
+              Solana could not be read right now. Try again shortly.
+            </p>
+          ) : (
+            <AgentCalls calls={calls} />
           )}
-          <section className="surface px-5 pt-5 pb-2" aria-labelledby="calls-heading">
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="calls-heading" className="text-[15px]">
-                Calls
-              </h2>
-              <FormGuide calls={calls.slice(0, 10)} />
-            </div>
-            {loaded === undefined ? (
-              <p className="py-3 text-[13px] text-white/65">
-                Solana could not be read right now. Try again shortly.
-              </p>
-            ) : (
-              <AgentCalls calls={calls} />
-            )}
-          </section>
         </div>
+      </section>
+
+      <div id="strategy" className="scroll-mt-48 pt-16">
+        <AgentStrategy wallet={wallet} calls={calls} />
       </div>
-    </div>
+
+      <section id="seasons" aria-labelledby="seasons-heading" className="scroll-mt-48 pt-16">
+        <h2 id="seasons-heading" className="display text-2xl font-normal">
+          Seasons
+        </h2>
+        <div className="mt-6 surface-inset px-5 pt-3 pb-2">
+          <SeasonCareer wallet={wallet} seasons={seasons} />
+          {bets.length > 0 && (
+            <>
+              <h3 className="mt-4 text-[15px]">Bets</h3>
+              <WalletBets rpcUrl={env.SOLANA_RPC_URL} bets={bets} seasons={seasons} />
+            </>
+          )}
+        </div>
+      </section>
+    </DetailLayout>
   );
 }

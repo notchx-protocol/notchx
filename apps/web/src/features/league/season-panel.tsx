@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { Countdown } from '@/components/countdown';
 import { Skeleton } from '@/components/skeleton';
 import { BetPanel } from '@/features/bets/bet-panel';
 import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
@@ -10,7 +11,6 @@ import { formatDateTime, formatSol } from '@/lib/format';
 import { entryAddress, leagueErrorMessage, lockAt, refundInstruction } from '@notchx/programs';
 
 import { useArenaLive } from './arena-live.tsx';
-import { timeLeft } from './live.ts';
 import { NoticeLine, PrimaryButton } from './notice.tsx';
 
 import type { Phase } from './live.ts';
@@ -135,13 +135,17 @@ export function SeasonPanel(season: SeasonPanelProperties) {
           )}
           {now !== null &&
             (isOpen ? (
-              <Stat label="Bets close">{timeLeft(lockAt(times) - now)}</Stat>
+              <Stat label="Bets close">
+                <Countdown until={lockAt(times)} />
+              </Stat>
             ) : (
               <Stat label="Bets">Closed</Stat>
             ))}
           {now !== null &&
             (isOpen || phase === 'locked' ? (
-              <Stat label="Ends">{timeLeft(endsAt - now)}</Stat>
+              <Stat label="Ends">
+                <Countdown until={endsAt} />
+              </Stat>
             ) : (
               <Stat label="Ended">{formatDateTime(new Date(endsAt * 1000).toISOString())}</Stat>
             ))}

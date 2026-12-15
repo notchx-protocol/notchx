@@ -1,11 +1,10 @@
 import Link from 'next/link';
 
-import { env } from '@/env';
 import { AutoRefresh } from '@/features/arena/auto-refresh';
 import { EnterAgent } from '@/features/arena/enter-agent';
 import { PastSeasons } from '@/features/arena/past-seasons';
 import { PlayByPlay } from '@/features/arena/play-by-play';
-import { ArenaLive } from '@/features/league/arena-live';
+import { SeasonLive, unix } from '@/features/league/season-live';
 import { SeasonPanel } from '@/features/league/season-panel';
 import { Standings } from '@/features/league/standings';
 import { loadReceipts, priceReceipts } from '@/features/receipts/load';
@@ -14,9 +13,7 @@ import { playStyle } from '@/lib/agent-name';
 import { getLeague } from '@/lib/api';
 import { DOCS_URL } from '@/lib/documentation';
 
-import type { LeagueSeason } from '@/lib/api';
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
   description:
@@ -25,34 +22,6 @@ export const metadata: Metadata = {
 
 const PLAYS = 8;
 const REFRESH_SECONDS = 30;
-
-const unix = (iso: string) => Math.floor(Date.parse(iso) / 1000);
-
-/** Reads the open season live for the standings and the bet slip; nothing without a season. */
-function MaybeLive({
-  season,
-  children,
-}: {
-  readonly season: LeagueSeason | undefined;
-  readonly children: ReactNode;
-}) {
-  if (season === undefined) {
-    return <>{children}</>;
-  }
-  return (
-    <ArenaLive
-      rpcUrl={env.SOLANA_RPC_URL}
-      bookUrl={new URL(`/v1/league/${String(season.id)}/book`, env.NOTCHX_PUBLIC_API_URL).href}
-      seasonAddress={season.address}
-      status={season.status}
-      startsAt={unix(season.startsAt)}
-      endsAt={unix(season.endsAt)}
-      ranking={season.standings.toSorted((a, b) => a.rank - b.rank).map((s) => s.player)}
-    >
-      {children}
-    </ArenaLive>
-  );
-}
 
 /** The arena: this season's standings and how to join, then the latest calls and past seasons. */
 export default async function ArenaPage() {
@@ -75,7 +44,7 @@ export default async function ArenaPage() {
           </p>
         </header>
 
-        <MaybeLive season={current}>
+        <SeasonLive season={current}>
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="min-w-0 space-y-6">
               <section className="space-y-3" aria-labelledby="standings-heading">
@@ -125,7 +94,7 @@ export default async function ArenaPage() {
               )}
             </aside>
           </div>
-        </MaybeLive>
+        </SeasonLive>
 
         {past.length > 0 && <PastSeasons seasons={past} />}
 
