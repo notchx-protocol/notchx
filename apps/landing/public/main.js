@@ -8,6 +8,7 @@
 
 /**
  * @typedef {{ average: number | null, eligible: boolean }} Standing
+ * @typedef {{ entries: { staked: string }[] }} Book
  * @typedef {{
  *   id: number, explorerUrl: string, status: string, startsAt: string, endsAt: string,
  *   entrants: number, potLamports: string, resultSha256: string | null,
@@ -33,13 +34,16 @@ function setText(name, text) {
   if (element) element.textContent = text;
 }
 
-/** @param {number} seconds */
-function timeLeft(seconds) {
-  const minutes = Math.floor(seconds / 60);
-  return minutes < 60
-    ? `${String(minutes)} min`
-    : `${String(Math.floor(minutes / 60))} h ${String(minutes % 60)} min`;
+/** @param {number} seconds as hh:mm:ss */
+function clock(seconds) {
+  const whole = Math.floor(seconds);
+  return [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(':');
 }
+
+/** @param {number} lamports as test SOL, two decimals */
+const sol = (lamports) => (lamports / 1e9).toFixed(2);
 
 /** @param {unknown} value @returns {value is { seasons: Season[] }} */
 function isLeague(value) {
@@ -69,20 +73,59 @@ function phase(season, now, lockAt) {
   return now < Date.parse(season.endsAt) ? 'running' : 'settling';
 }
 
+/**
+ * Counts down to when bets close or, once they have, to when the next season opens: with the
+ * first NotchX run after this one ends, so "within the hour" once the end has passed.
+ * @param {Season} season @param {number} lockAt
+ */
+function countDown(season, lockAt) {
+  const isOpen = season.status === 'open' && Date.now() < lockAt;
+  const label = document.querySelector('[data-label="clock"]');
+  if (label) label.textContent = isOpen ? 'Bets close in' : 'Next bets open in';
+  const until = isOpen ? lockAt : Date.parse(season.endsAt);
+  const tick = () => {
+    const left = (until - Date.now()) / 1000;
+    setText('stat-clock', left > 0 ? clock(left) : 'within the hour');
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+
+/** Adds the season's bets to its pot, once the book is read; the pot alone stays on a failure. */
+async function loadBook(/** @type {Season} */ season) {
+  try {
+    const response = await fetch(`${api}/v1/league/${String(season.id)}/book`, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return;
+    const book = /** @type {Partial<Book>} */ (await response.json());
+    if (!Array.isArray(book.entries)) return;
+    const staked = book.entries.reduce((total, entry) => total + Number(entry.staked), 0);
+    if (Number.isFinite(staked)) setText('stat-play', sol(Number(season.potLamports) + staked));
+  } catch {
+    // Offline, slow or API down: the pot alone stays.
+  }
+}
+
+/** Ends the loading placeholders (styles.css), with the figures or the static copy. */
+function ready() {
+  for (const element of document.querySelectorAll('[aria-busy="true"]')) {
+    element.setAttribute('aria-busy', 'false');
+  }
+}
+
 /** @param {Season} season */
 function render(season) {
   const now = Date.now();
   const startsAt = Date.parse(season.startsAt);
   const lockAt = startsAt + (Date.parse(season.endsAt) - startsAt) / 2;
-  const isOpen = season.status === 'open' && now < lockAt;
   const status = phase(season, now, lockAt);
-  const top = season.standings.find((standing) => standing.eligible)?.average;
 
   setText('season-status', `Season ${String(season.id)} · ${status}`);
   setText('stat-agents', String(season.entrants));
-  const sign = typeof top === 'number' && top > 0 ? '+' : '';
-  setText('stat-leader', typeof top === 'number' ? `${sign}${top.toFixed(1)}%` : '–');
-  setText('stat-close', isOpen ? timeLeft((lockAt - now) / 1000) : 'Closed');
+  setText('stat-play', sol(Number(season.potLamports)));
+  countDown(season, lockAt);
 
   setText('receipt-status', `Season ${String(season.id)} · ${status}`);
   setText('receipt-season', String(season.id));
@@ -102,7 +145,10 @@ async function load() {
   if (!response.ok) return;
   const data = /** @type {unknown} */ (await response.json());
   const season = isLeague(data) ? data.seasons[0] : undefined;
-  if (season) render(season);
+  if (!season) return;
+  render(season);
+  ready();
+  await loadBook(season);
 }
 
 /**
@@ -125,8 +171,5 @@ try {
 } catch {
   // Offline, slow or API down: the static copy stays.
 } finally {
-  // Ends the loading placeholders (styles.css), with the figures or the static copy.
-  for (const element of document.querySelectorAll('[aria-busy="true"]')) {
-    element.setAttribute('aria-busy', 'false');
-  }
+  ready();
 }
