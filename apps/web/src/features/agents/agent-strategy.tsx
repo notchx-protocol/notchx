@@ -7,10 +7,27 @@ import { REFERENCE_AGENTS } from '@/lib/reference-agents';
 import { gradeRank } from '@notchx/grading';
 
 import type { PricedReceipt } from '@/features/receipts/load';
+import type { Strategy } from '@/lib/reference-agents';
 import type { ReactNode } from 'react';
 
 const STRATEGY_SOURCE =
   'https://github.com/notchx-protocol/notchx/blob/main/apps/agent/src/run/strategy.ts';
+
+/** Each strategy's name and the tokens it calls first, as apps/agent/src/run/strategy.ts ranks. */
+const STRATEGIES: Readonly<Record<Strategy, { readonly title: string; readonly picks: string }>> = {
+  momentum: { title: 'Risk-gated momentum', picks: 'the tokens that rose most in 24 hours' },
+  dip: { title: 'Dip buyer', picks: 'the tokens that fell most in 24 hours' },
+  quality: { title: 'Quality first', picks: 'the tokens with the highest NotchX score' },
+  flow: {
+    title: 'Volume flow',
+    picks: 'the tokens with the most 24-hour volume for their liquidity, short of wash trading',
+  },
+  steady: { title: 'Low volatility', picks: 'the tokens that moved least in 24 hours' },
+  smallcap: {
+    title: 'Small-cap hunter',
+    picks: 'the tokens with the smallest fully diluted value and $10,000 or more of liquidity',
+  },
+};
 
 function Row({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
@@ -57,12 +74,12 @@ export function AgentStrategy({
         </p>
       ) : (
         <>
-          <p className="mt-2 text-[15px]">Risk-gated momentum</p>
+          <p className="mt-2 text-[15px]">{STRATEGIES[declared.strategy].title}</p>
           <p className="mt-1 text-[13px] text-white/65">
-            Every hour it reads the NotchX grades, keeps tokens rated {declared.minimum} or better,
-            and calls the biggest 24-hour movers it has not called yet, {declared.callsPerSeason}{' '}
-            per season. It checks each token with NotchX before calling, and stops rather than act
-            on stale data.
+            Every hour it reads the NotchX grades, keeps tokens rated {declared.minimum} or better
+            that it has not called yet, and calls {STRATEGIES[declared.strategy].picks} first,{' '}
+            {declared.callsPerSeason} per season. It checks each token with NotchX before calling,
+            and stops rather than act on stale data.
           </p>
           {calls.length === 0 && (
             <p className="mt-2 text-[13px] text-white/65">

@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { GRADES } from '@notchx/grading';
 import { LEAGUE_RULES } from '@notchx/programs';
 
+import { STRATEGIES } from '../run/strategy.ts';
+
 const APP_ROOT = path.resolve(import.meta.dirname, '../..');
 
 /** Blank values (as in a copied .env.example) count as unset. */
@@ -21,6 +23,8 @@ const schema = z.object({
   AGENT_WS_URL: optionalText.pipe(z.url().optional()),
   /** A solana-keygen JSON file for a burner devnet wallet. Unset, the agent only dry-runs. */
   AGENT_KEYPAIR_PATH: optionalText,
+  /** How the agent orders the tokens it may call; see src/run/strategy.ts. */
+  AGENT_STRATEGY: z.enum(STRATEGIES).default('momentum'),
   /** The worst grade the agent will call; investment grade by default, like /v1/check. */
   AGENT_MIN_GRADE: z.enum(GRADES).default('BBB'),
   /** Calls per season: at least the priced calls a season needs to win. */

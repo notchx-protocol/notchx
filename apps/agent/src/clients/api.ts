@@ -19,6 +19,7 @@ const ratedSchema = z.object({
   market: z.object({
     priceUsd: z.number().nullable(),
     priceChangePercent24h: z.number().nullable(),
+    fdvUsd: z.number().nullable(),
     reserveUsd: z.number().nullable(),
     volumeUsd24h: z.number().nullable(),
   }),

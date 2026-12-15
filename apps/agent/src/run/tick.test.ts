@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { Receipt, Season } from '@notchx/programs';
 
-import { tick } from './tick.ts';
+import { callsDue, tick } from './tick.ts';
 import { Trace } from './trace.ts';
 
 import type { Check, NotchxApi, RatedToken } from '../clients/api.ts';
 import type { AgentChain } from '../clients/chain.ts';
+import type { Strategy } from './strategy.ts';
 import type { Address } from '@solana/kit';
 
 const NOW = new Date('2026-12-14T12:00:00Z');
@@ -22,7 +23,13 @@ const [UP, STEADY, FAILS, LATE, RISKY] = [
 ] as const;
 
 function rated(address: string, grade: RatedToken['grade'], change: number): RatedToken {
-  const market = { priceUsd: 1, priceChangePercent24h: change, reserveUsd: 5e5, volumeUsd24h: 1e5 };
+  const market = {
+    priceUsd: 1,
+    priceChangePercent24h: change,
+    fdvUsd: 2e6,
+    reserveUsd: 5e5,
+    volumeUsd24h: 1e5,
+  };
   return { address, symbol: address.slice(0, 4), grade, score: 75, runId: 9, market };
 }
 
@@ -38,7 +45,8 @@ const season = (overrides: Partial<Season> = {}): Season => ({
   address: SEASON,
   id: 3,
   entryFee: 50_000_000n,
-  startsAt: NOW_SECONDS - 3600,
+  // Bets close in an hour, so every call is due now.
+  startsAt: NOW_SECONDS - 8 * 3600,
   endsAt: NOW_SECONDS + 10 * 3600,
   feeBps: 1000,
   rakeBps: 500,
@@ -134,8 +142,8 @@ function setup(world: World = {}) {
       return Promise.resolve(`sig-${mint.slice(0, 4)}`);
     },
   };
-  const play = (isDryRun = false) =>
-    tick({ api, chain, trace, minimum: 'BBB', calls: 3, isDryRun, now: () => NOW });
+  const play = (isDryRun = false, strategy: Strategy = 'momentum') =>
+    tick({ api, chain, trace, strategy, minimum: 'BBB', calls: 3, isDryRun, now: () => NOW });
   return { play, sent };
 }
 
@@ -149,12 +157,28 @@ describe('tick', () => {
       record.decisions.map(({ action, mint = '' }) => `${action} ${mint}`.trim()),
     ).toStrictEqual(['join', `call ${UP}`, `skip ${FAILS}`, `call ${STEADY}`, `call ${LATE}`]);
     expect(sent).toStrictEqual([`join ${SEASON}`, `call ${UP}`, `call ${STEADY}`, `call ${LATE}`]);
-    expect(record).toMatchObject({ mode: 'live', player: PLAYER, season: { id: 3 } });
+    expect(record).toMatchObject({
+      mode: 'live',
+      player: PLAYER,
+      strategy: 'momentum',
+      season: { id: 3 },
+    });
     const known = new Set(record.sources.map(({ id }) => id));
     for (const decision of record.decisions) {
       expect(decision.cites.length).toBeGreaterThan(0);
       expect(decision.cites.every((cite) => known.has(cite))).toBe(true);
     }
+  });
+
+  it('orders its calls by the strategy it runs, and says so', async () => {
+    const { play, sent } = setup();
+
+    const record = await play(false, 'steady');
+
+    expect(sent).toStrictEqual([`join ${SEASON}`, `call ${LATE}`, `call ${STEADY}`, `call ${UP}`]);
+    expect(record.decisions.find(({ action }) => action === 'call')?.reason).toBe(
+      'Passes the BBB check, with the calmest 24 hours among the rest.',
+    );
   });
 
   it('decides the same in a dry run but sends nothing', async () => {
@@ -166,6 +190,28 @@ describe('tick', () => {
     expect(record.decisions.filter(({ action }) => action === 'call')).toHaveLength(3);
     expect(record.decisions.some((decision) => 'signature' in decision)).toBe(false);
     expect(sent).toStrictEqual([]);
+  });
+
+  it('spreads its calls until bets close: one is due early in the window', async () => {
+    const { play, sent } = setup({
+      season: season({ startsAt: NOW_SECONDS - 3600, endsAt: NOW_SECONDS + 23 * 3600 }),
+    });
+
+    await play();
+
+    expect(sent.filter((line) => line.startsWith('call'))).toStrictEqual([`call ${UP}`]);
+  });
+
+  it('holds once bets close, when a call would not count', async () => {
+    const { play, sent } = setup({
+      joinedAt: NOW_SECONDS - 13 * 3600,
+      season: season({ startsAt: NOW_SECONDS - 14 * 3600, endsAt: NOW_SECONDS + 10 * 3600 }),
+    });
+
+    const record = await play();
+
+    expect(sent).toStrictEqual([]);
+    expect(record.decisions.at(-1)?.reason).toMatch(/Bets are closed/);
   });
 
   it('only fills the slots left this season and skips tokens it called before', async () => {
@@ -204,5 +250,21 @@ describe('tick', () => {
       reason: expect.stringMatching(reason) as unknown,
     });
     expect(sent).toStrictEqual([]);
+  });
+});
+
+describe('callsDue', () => {
+  const since = 0;
+  const lock = 12 * 3600;
+
+  it('spreads the calls evenly until bets close', () => {
+    expect(callsDue(4, since, lock, 0)).toBe(1);
+    expect(callsDue(4, since, lock, 4 * 3600)).toBe(2);
+    expect(callsDue(4, since, lock, 7 * 3600)).toBe(3);
+  });
+
+  it('makes every call due in the last two hours, and none after bets close', () => {
+    expect(callsDue(4, since, lock, 10 * 3600)).toBe(4);
+    expect(callsDue(4, since, lock, lock)).toBe(0);
   });
 });
