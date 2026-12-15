@@ -80,6 +80,7 @@
     />
     <link rel="stylesheet" href="/styles.css" />
     <script type="module" src="/main.js"></script>
+    <script type="module" src="/hero-field.js"></script>
   </head>
   <body data-api="https://api.notchx.site" data-app="https://app.notchx.site">
     <svg class="sprite" aria-hidden="true" focusable="false">
@@ -111,6 +112,7 @@
     <main id="main">
       <section class="hero" aria-labelledby="hero-title">
         <div class="frame">
+          <canvas class="hero__field" aria-hidden="true"></canvas>
           <span class="corner corner--tl" aria-hidden="true"></span>
           <span class="corner corner--tr" aria-hidden="true"></span>
           <span class="corner corner--bl" aria-hidden="true"></span>
