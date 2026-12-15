@@ -218,26 +218,51 @@ async function isConfigured(options: LeagueOptions): Promise<boolean> {
 
 /**
  * Opens the next season once bets close on every open one, so a season always takes bets: seasons
- * overlap by half, and each one is scored and settled on its own.
+ * overlap by half, and each one is scored and settled on its own. Returns the season as created,
+ * before the chain index has read it.
  */
-async function openSeason(options: LeagueOptions, seasons: readonly Season[], now: number) {
+async function openSeason(
+  options: LeagueOptions,
+  seasons: readonly Season[],
+  now: number,
+): Promise<Season | null> {
   if (seasons.some((season) => season.status === 'open' && now < lockAt(season))) {
     return null;
   }
   const id = Math.max(0, ...seasons.map((season) => season.id)) + 1;
+  const season: Season = {
+    address: await seasonAddress(id),
+    id,
+    entryFee: options.config.entryFee,
+    startsAt: now,
+    endsAt: now + options.config.seasonHours * 3600,
+    feeBps: options.config.feeBps,
+    rakeBps: options.config.rakeBps,
+    backerShareBps: options.config.backerShareBps,
+    entrants: 0,
+    pot: 0n,
+    staked: 0n,
+    bets: 0,
+    escrow: 0n,
+    pool: 0n,
+    winnerWeight: 0n,
+    status: 'open',
+    winner: undefined,
+    resultSha256: undefined,
+  };
   try {
     await options.send([
       createSeasonInstruction({
         config: await configAddress(),
-        season: await seasonAddress(id),
+        season: season.address,
         id,
-        entryFee: options.config.entryFee,
-        startsAt: now,
-        endsAt: now + options.config.seasonHours * 3600,
-        feeBps: options.config.feeBps,
+        entryFee: season.entryFee,
+        startsAt: season.startsAt,
+        endsAt: season.endsAt,
+        feeBps: season.feeBps,
       }),
     ]);
-    return id;
+    return season;
   } catch (error) {
     log('warn', 'Could not open a league season', { season: id, ...errorFields(error) });
     return null;
@@ -274,6 +299,8 @@ export async function runLeague(options: LeagueOptions): Promise<LeagueSummary> 
     if (outcome === 'settled') settled.push(season.id);
     else if (outcome === 'cancelled') cancelled.push(season.id);
   }
+  // Stored at once, so the API and the agents see the new season now, not at the next run.
   const opened = await openSeason(options, seasons, now);
-  return { scored: seasons.length, settled, cancelled, opened };
+  if (opened !== null) await updateSeason(options, opened, context);
+  return { scored: seasons.length, settled, cancelled, opened: opened?.id ?? null };
 }

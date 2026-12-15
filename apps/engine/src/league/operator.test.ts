@@ -171,6 +171,14 @@ describe('runLeague', () => {
       settled: [],
       opened: 2,
     });
+    // Stored at once, before the chain index reads the new account.
+    expect(store.leagueSeason(2)).toMatchObject({
+      status: 'open',
+      startsAt: START + 13 * HOUR,
+      endsAt: START + 37 * HOUR,
+      entrants: 0,
+      final: false,
+    });
   });
 
   it('settles an ended season to the winner with the hash of the published scores', async () => {
