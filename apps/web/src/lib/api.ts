@@ -190,6 +190,8 @@ export interface SeasonResult {
       readonly receipt: string;
       readonly mint: string;
       readonly change: number | null;
+      /** The last price the season scored it at, in Unix seconds; null while unpriced. */
+      readonly exit: { readonly at: number } | null;
     }[];
   }[];
 }
