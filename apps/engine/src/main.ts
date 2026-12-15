@@ -10,6 +10,7 @@ import { loadEnv } from './config/env.ts';
 import { storedLeagueChain } from './league/chain.ts';
 import { runLeague } from './league/operator.ts';
 import { errorFields, log } from './lib/log.ts';
+import { firstDelayMs } from './lib/schedule.ts';
 import { runRating } from './rating/run.ts';
 import { createAttester } from './solana/attest.ts';
 import { createMemoCommitter } from './solana/commit.ts';
@@ -94,19 +95,25 @@ async function runOnce(): Promise<void> {
 }
 
 /** Schedules the next run when the current one ends, so runs never overlap. */
-function runEvery(intervalMs: number): void {
+function runEvery(intervalMs: number, delayMs = intervalMs): void {
   setTimeout(() => {
     void runOnce().finally(() => {
       runEvery(intervalMs);
     });
-  }, intervalMs);
+  }, delayMs);
 }
 
 if (env.ENGINE_INTERVAL_MINUTES === undefined) {
   await runOnce();
   store.close();
 } else {
-  log('info', 'Running on an interval', { minutes: env.ENGINE_INTERVAL_MINUTES });
-  await runOnce();
-  runEvery(env.ENGINE_INTERVAL_MINUTES * 60_000);
+  const intervalMs = env.ENGINE_INTERVAL_MINUTES * 60_000;
+  const lastRun = store.latestRun();
+  const now = Date.now();
+  const delayMs = firstDelayMs(lastRun?.commitment?.committedAt ?? lastRun?.asOf, now, intervalMs);
+  log('info', 'Running on an interval', {
+    minutes: env.ENGINE_INTERVAL_MINUTES,
+    firstRunAt: new Date(now + delayMs).toISOString(),
+  });
+  runEvery(intervalMs, delayMs);
 }
