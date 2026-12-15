@@ -1,6 +1,6 @@
 export { accountBytes, customErrorCode, decodeAccounts } from './codec.ts';
 export { AGENT_ADJECTIVES, CHARACTERS, isAgentName } from './league/names.ts';
-export { NOTCHX_SEEDS } from './league/seeds.ts';
+export { NOTCHX_AGENTS, NOTCHX_SEEDS } from './league/seeds.ts';
 export type { Character } from './league/names.ts';
 export {
   attestationAddress,

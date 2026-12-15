@@ -110,3 +110,13 @@ export function topUps(input: {
   }
   return plan;
 }
+
+/** A reference agent below this can pay only a couple more entry fees (0.05 SOL each). */
+export const AGENT_FLOOR = 150_000_000n;
+/** What a top-up brings a reference agent back to. */
+export const AGENT_TARGET = 500_000_000n;
+
+/** Lamports the treasury sends a reference agent so it can keep joining: none above the floor. */
+export function agentTopUp(balance: bigint): bigint {
+  return balance < AGENT_FLOOR ? AGENT_TARGET - balance : 0n;
+}

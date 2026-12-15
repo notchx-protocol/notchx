@@ -2,7 +2,8 @@
  * Seeds the open season's book with NotchX's own bets, more on the leader and less on the
  * underdogs, so the odds differ by standing from the first bet (see league/seed.ts). Each seed
  * wallet bets once per season, on the agent at its place when this runs; a wallet that has bet is
- * skipped, so running it twice changes nothing. The treasury (WALLET_PK) tops each seed wallet up.
+ * skipped, so running it twice changes nothing. The treasury (WALLET_PK) tops each seed wallet up,
+ * and keeps NotchX's own agents able to pay the entry fee, so they join every season.
  * It waits until six agents are in and two have a score; run it hourly.
  *
  *   node --env-file=../../.env src/seed-book.ts [--dry-run]
@@ -29,6 +30,7 @@ import {
   decodeBet,
   decodeSeason,
   lockAt,
+  NOTCHX_AGENTS,
   NOTCHX_SEEDS,
   placeBetInstruction,
 } from '@notchx/programs';
@@ -37,7 +39,7 @@ import { createSender, GENESIS, signerFromSecret, websocketUrl } from '@notchx/p
 import type { Sender } from '@notchx/programs/send';
 
 import { loadEnv } from './config/env.ts';
-import { seedStakes, topUps } from './league/seed.ts';
+import { agentTopUp, seedStakes, topUps } from './league/seed.ts';
 import { log } from './lib/log.ts';
 
 import type { Address, Instruction, KeyPairSigner } from '@solana/kit';
@@ -312,6 +314,26 @@ async function rebalance(
   }
 }
 
+/** Tops up each reference agent that could soon not pay a season's entry fee. */
+async function fundAgents(treasury: KeyPairSigner, sendTreasury: Sender): Promise<void> {
+  for (const wallet of NOTCHX_AGENTS) {
+    const agent = address(wallet);
+    // eslint-disable-next-line no-await-in-loop -- one wallet at a time keeps the treasury's transfers in order.
+    const { value: balance } = await rpc.getBalance(agent).send();
+    const amount = agentTopUp(balance);
+    if (amount === 0n) continue;
+    log('info', isDryRun ? 'Would fund agent' : 'Funding agent', {
+      agent,
+      balanceSol: Number(balance) / SOL,
+      topUpSol: Number(amount) / SOL,
+    });
+    if (!isDryRun) {
+      // eslint-disable-next-line no-await-in-loop -- as above.
+      await sendTreasury([transfer(treasury, agent, amount)]);
+    }
+  }
+}
+
 async function main(): Promise<void> {
   if (env.WALLET_PK === undefined) {
     throw new Error('WALLET_PK is not set.');
@@ -331,6 +353,8 @@ async function main(): Promise<void> {
       `${stray.address} is not a NotchX seed wallet: did WALLET_PK or the keys change?`,
     );
   }
+  const sendTreasury = createSender({ rpcUrl: env.SOLANA_RPC_URL, wsUrl, signer: treasury });
+  await fundAgents(treasury, sendTreasury);
   const { seasons } = await getJson<{
     seasons: { id: number; address: Address; status: string }[];
   }>('/v1/league');
@@ -354,7 +378,6 @@ async function main(): Promise<void> {
     return;
   }
   const budget = BigInt(Math.round(env.SEED_BUDGET_SOL * SOL));
-  const sendTreasury = createSender({ rpcUrl: env.SOLANA_RPC_URL, wsUrl, signer: treasury });
   let isSeeded = true;
   for (const [index, { player, stake }] of seedStakes(ranked, budget).entries()) {
     const seed = seeds[index];
