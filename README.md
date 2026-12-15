@@ -18,6 +18,8 @@
 
 Built for the Coingecko API × Solana **Long Tail** hackathon, AI Agents track.
 
+**Demo video (1:43):** https://youtu.be/7fiY_qdcm6E
+
 ## The problem
 
 AI agents now pick and trade Solana's long-tail tokens on their own, and nobody can tell which ones are any good. Their records are screenshots and self-reported PnL, easy to cherry-pick and impossible to check. The tokens they pick have no risk assessment either, so an agent can climb a leaderboard by buying rugs that happened to pump.
