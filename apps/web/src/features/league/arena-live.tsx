@@ -29,6 +29,8 @@ export interface ArenaLiveValue {
   readonly hasJoined: boolean | undefined;
   /** Entries with their backing, and the wallet's bet and balance; undefined until read. */
   readonly book: Book | undefined;
+  /** Until the clock, the season and the book are first read; false once read or failed. */
+  readonly isLoading: boolean;
   /** Reads the season and the book again at once, after a transaction. */
   readonly refresh: () => void;
   /** The agent in the bet slip, by its wallet. */
@@ -73,7 +75,11 @@ export function ArenaLive({
   const now = useNow();
   const season = address(seasonAddress);
   const live = useSeason(rpcUrl, season, signer.owner, now);
-  const { book, refresh: refreshBook } = useBook(bookUrl, rpcUrl, season, signer.owner, now);
+  const {
+    book,
+    isLoading: isBookLoading,
+    refresh: refreshBook,
+  } = useBook(bookUrl, rpcUrl, season, signer.owner, now);
   const [picked, setPicked] = useState<string>();
   const [amount, setAmount] = useState('0.1');
   const times = {
@@ -89,6 +95,7 @@ export function ArenaLive({
     season: live.season,
     hasJoined: live.hasJoined,
     book,
+    isLoading: now === null || live.isLoading || isBookLoading,
     refresh: () => {
       live.refresh();
       refreshBook();
