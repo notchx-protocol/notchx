@@ -164,21 +164,28 @@ function RecordStats({
 }
 
 /**
- * The season the page is scoped to (`?season=`, one the agent entered) and the calls it scored,
- * each with the change it scored; undefined for all seasons, or when the result cannot be read.
+ * The season the page is scoped to and the calls it scored, each with the change it scored:
+ * `?season=N` (one the agent entered), by default the newest it entered; undefined for
+ * `?season=all`, or when the result cannot be read.
  */
 async function seasonScope(
   wallet: string,
   entered: readonly LeagueSeason[],
   picked: string | string[] | undefined,
 ) {
-  const season = entered.find((item) => String(item.id) === picked);
+  // Seasons come newest first.
+  const season =
+    picked === undefined ? entered[0] : entered.find((item) => String(item.id) === picked);
   if (season === undefined) {
     return;
   }
   const result = await getSeasonResult(season.id);
-  const scored = result?.standings.find((entry) => entry.player === wallet)?.calls;
-  return scored === undefined ? undefined : { season, scored };
+  if (result === undefined) {
+    return;
+  }
+  // An agent that joined after the season's last hourly score has no scored calls yet.
+  const scored = result.standings.find((entry) => entry.player === wallet)?.calls ?? [];
+  return { season, scored };
 }
 
 /** An agent's profile: who it is, how it plays, its record, its seasons and every call. */
