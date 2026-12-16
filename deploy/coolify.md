@@ -79,12 +79,19 @@ cd /root/notchx-warm && docker compose -p notchx-warm build --pull
 
    The engine no longer runs at start when its last run is under an hour old: "Running on an interval" shows `firstRunAt`, and "Run complete" follows at that time (`docker logs -f "$(c engine)" 2>&1 | grep -m1 'Run complete'`).
 
-6. Add the new seed cron, which runs the seed script in the engine container:
+6. Add the new seed cron, which runs the seed script in the engine container every 10 minutes, so each crowd bet lands near its own random moment. `flock -n` skips a run while the last one still places bets:
 
    ```bash
-   line='50 * * * * c=$(docker ps -q -f label=com.docker.compose.project=UUID -f label=com.docker.compose.service=engine | head -n1); docker exec "$c" node --env-file=/secrets/engine.env apps/engine/src/seed-book.ts >> /root/notchx-seed.log 2>&1'
-   (crontab -l; printf '%s\n' "${line/UUID/$UUID}") | crontab -
-   crontab -l | grep seed-book                               # the old line commented out, the new one active
+   cat > /root/notchx-seed.sh <<EOF
+   #!/bin/sh
+   c=\$(docker ps -q -f label=com.docker.compose.project=$UUID -f label=com.docker.compose.service=engine | head -n1)
+   [ -n "\$c" ] || { echo "\$(date -u +%FT%TZ) seed-book: engine container not found"; exit 1; }
+   exec docker exec "\$c" node --env-file=/secrets/engine.env apps/engine/src/seed-book.ts
+   EOF
+   chmod 700 /root/notchx-seed.sh
+   line='*/10 * * * * flock -n /root/notchx-seed.lock /root/notchx-seed.sh >> /root/notchx-seed.log 2>&1'
+   (crontab -l; printf '%s\n' "$line") | crontab -
+   crontab -l | grep seed                                    # the old line commented out, the new one active
    ```
 
 7. Only now, add the repository's Actions secrets `COOLIFY_URL` (the dashboard's base URL, over HTTPS, without `/api`), `COOLIFY_TOKEN` and `COOLIFY_RESOURCE_UUID`. Until all three exist, the Deploy workflow skips with a notice; with them set before the cutover, a merge to `main` would start the new stack beside the old one. From now on, each push to `main` that passes CI redeploys. A deploy recreates every container; the engine then waits for its next due run, so no run is added.
