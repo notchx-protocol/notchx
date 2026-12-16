@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MAX_STAKE, MIN_STAKE } from '@notchx/programs';
+import { MIN_STAKE } from '@notchx/programs';
 
 import { maxStake, parseSol, quoteStake, stakeProblem } from './stake.tsx';
 
@@ -25,14 +25,15 @@ describe('stakeProblem', () => {
   it('names what is wrong with a stake', () => {
     expect(stakeProblem(undefined, undefined)).toBe('Enter an amount');
     expect(stakeProblem(SOL / 1000n, undefined)).toBe('At least 0.01 SOL');
-    expect(stakeProblem(2n * SOL, undefined)).toBe('At most 1 SOL a bet');
+    expect(stakeProblem(1000n * SOL, undefined)).toBeUndefined();
     expect(stakeProblem(SOL / 2n, SOL / 2n)).toBe('Not enough SOL');
     expect(stakeProblem(SOL / 2n, SOL)).toBeUndefined();
   });
 
   it('keeps rent and fees out of the most a wallet can stake', () => {
     expect(maxStake(SOL / 2n)).toBe(SOL / 2n - SOL / 100n);
-    expect(maxStake(5n * SOL)).toBe(SOL);
+    expect(maxStake(50n * SOL)).toBe(50n * SOL - SOL / 100n);
+    expect(maxStake(undefined)).toBeUndefined();
     // A balance with dust rounds down to a stake parseSol reads back.
     expect(maxStake(123_456_789n)).toBe(113_400_000n);
     expect(parseSol('0.1134')).toBe(113_400_000n);
@@ -42,7 +43,7 @@ describe('stakeProblem', () => {
 describe('quoteStake', () => {
   it('quotes the typed stake, held to the limits', () => {
     expect(quoteStake('0.5')).toBe(SOL / 2n);
-    expect(quoteStake('9')).toBe(MAX_STAKE);
+    expect(quoteStake('90')).toBe(90n * SOL);
     expect(quoteStake('0.001')).toBe(MIN_STAKE);
     expect(quoteStake('')).toBe(SOL / 10n);
     expect(quoteStake('abc')).toBe(SOL / 10n);

@@ -17,9 +17,9 @@ pub const MAX_BACKER_SHARE_BPS: u16 = 5_000;
 /// How long NotchX has to settle after a season ends. After that, everyone takes their SOL back.
 pub const SETTLE_WINDOW: i64 = 3 * 24 * 60 * 60;
 
-/// A bet's stake, in lamports: at least 0.01 and at most 1 test SOL.
+/// The least a bet stakes, in lamports: 0.01 test SOL. There is no most: a bettor stakes what
+/// their wallet holds.
 pub const MIN_STAKE: u64 = 10_000_000;
-pub const MAX_STAKE: u64 = 1_000_000_000;
 /// A stake placed when the season starts counts this much extra, in basis points, falling to
 /// nothing when bets close: backing an agent before its form shows earns a bigger share.
 pub const EARLY_BONUS_BPS: u64 = 10_000;

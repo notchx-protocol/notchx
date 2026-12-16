@@ -2,7 +2,7 @@
 
 import { agentName } from '@/lib/agent-name';
 import { formatSol } from '@/lib/format';
-import { lockAt, MAX_STAKE, MIN_STAKE, projectedReturn, stakeWeight } from '@notchx/programs';
+import { lockAt, MIN_STAKE, projectedReturn, stakeWeight } from '@notchx/programs';
 import type { Entry, Season } from '@notchx/programs';
 
 const SOL = 1_000_000_000n;
@@ -17,18 +17,15 @@ export const times = (weight: bigint, stake: bigint): string =>
   `×${String(Number((Number(weight) / Number(stake)).toFixed(2)))}`;
 
 /**
- * What odds are quoted for: the typed stake, held to the program's limits so the figures match
- * the nearest bet that can be placed, or 0.1 SOL while nothing is typed.
+ * What odds are quoted for: the typed stake, at least the program's least stake so the figures
+ * match a bet that can be placed, or 0.1 SOL while nothing is typed.
  */
 export function quoteStake(amount: string): bigint {
   const typed = parseSol(amount);
   if (typed === undefined || typed <= 0n) {
     return QUOTE;
   }
-  if (typed < MIN_STAKE) {
-    return MIN_STAKE;
-  }
-  return typed > MAX_STAKE ? MAX_STAKE : typed;
+  return typed < MIN_STAKE ? MIN_STAKE : typed;
 }
 
 /** What `stake` on `entry` returns if the agent wins, as a multiple of the stake. */
@@ -51,15 +48,14 @@ export function parseSol(text: string): bigint | undefined {
 /** Whether typed text is on its way to an amount: empty, a lone point, or a decimal. */
 const isTyping = (text: string) => text === '' || text === '.' || parseSol(text) !== undefined;
 
-/** The most a wallet can stake: the program's cap, or its balance less rent and fees. */
-export function maxStake(balance: bigint | undefined): bigint {
+/** The most a wallet can stake, its balance less rent and fees; undefined until it is read. */
+export function maxStake(balance: bigint | undefined): bigint | undefined {
   if (balance === undefined) {
-    return MAX_STAKE;
+    return undefined;
   }
   const spendable = balance - RESERVE;
-  const most = spendable < MAX_STAKE ? spendable : MAX_STAKE;
   // Down to what parseSol reads back, so Max fills in a stake that can be placed.
-  return most - (most % FINEST);
+  return spendable - (spendable % FINEST);
 }
 
 /** Why a stake cannot be placed, or undefined when it can. */
@@ -69,9 +65,8 @@ export function stakeProblem(
 ): string | undefined {
   if (stake === undefined || stake === 0n) return 'Enter an amount';
   if (stake < MIN_STAKE) return `At least ${formatSol(MIN_STAKE)}`;
-  if (stake > MAX_STAKE) return `At most ${formatSol(MAX_STAKE)} a bet`;
-  if (stake > maxStake(balance)) return 'Not enough SOL';
-  return undefined;
+  const most = maxStake(balance);
+  return most !== undefined && stake > most ? 'Not enough SOL' : undefined;
 }
 
 const lamportsText = (lamports: bigint) => String(Number(lamports) / 1e9);
@@ -121,20 +116,20 @@ export function StakeInput({
         <span className="text-[13px] text-white/50">SOL</span>
       </div>
       <p className="text-[11px] text-white/50">
-        {balance === undefined ? 'Min 0.01, max 1 SOL' : `Balance ${formatSol(balance)}`}
+        {balance === undefined ? 'Min 0.01 SOL' : `Balance ${formatSol(balance)}`}
       </p>
       <div className="mt-2 grid grid-cols-5 gap-1">
         {[...PRESETS.map((preset) => ({ label: lamportsText(preset), value: preset })), MAX].map(
-          ({ label, value }) => {
-            const text = lamportsText(value ?? max);
+          ({ label, value = max }) => {
+            const text = value === undefined ? undefined : lamportsText(value);
             return (
               <button
                 key={label}
                 type="button"
                 aria-pressed={amount === text}
-                disabled={value === undefined && max < MIN_STAKE}
+                disabled={value === undefined || value < MIN_STAKE}
                 onClick={() => {
-                  onAmount(text);
+                  if (text !== undefined) onAmount(text);
                 }}
                 className={`rounded-md py-1 text-[11px] tabular-nums transition focus-visible:outline-2 focus-visible:outline-white disabled:opacity-40 ${amount === text ? 'bg-white text-canvas' : 'bg-white/[0.06] text-white/70 hover:bg-white/[0.12]'}`}
               >

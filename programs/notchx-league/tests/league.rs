@@ -648,16 +648,16 @@ fn takes_one_bet_per_wallet_on_an_entrant_of_the_season_before_halfway() {
         place_bet(&mut env, &carol, &alice.pubkey(), MIN_STAKE_LESS_ONE),
         BAD_STAKE,
     );
-    assert_error(
-        place_bet(&mut env, &carol, &alice.pubkey(), SOL + 1),
-        BAD_STAKE,
-    );
     assert!(place_bet(&mut env, &carol, &bob.pubkey(), SOL / 10).is_err());
     let other_entry = entry_address(&season_address(SEASON_ID + 1), &bob.pubkey());
     assert!(bet_on_entry(&mut env, &carol, other_entry, SOL / 10).is_err());
 
     place_bet(&mut env, &carol, &alice.pubkey(), SOL / 10).unwrap();
     assert!(place_bet(&mut env, &carol, &alice.pubkey(), SOL / 10).is_err());
+    // A bet has no most: Erin stakes 1,000 SOL.
+    let erin = bettor(&mut env);
+    env.svm.airdrop(&erin.pubkey(), 1_000 * SOL).unwrap();
+    place_bet(&mut env, &erin, &alice.pubkey(), 1_000 * SOL).unwrap();
     // Nobody but Carol can close her bet.
     set_time(&mut env.svm, ENDS + SETTLE_WINDOW);
     assert!(close_bet_as(&mut env, &dave, &carol.pubkey()).is_err());

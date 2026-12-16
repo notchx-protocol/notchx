@@ -8,7 +8,7 @@ const ERROR_MESSAGES = new Map([
   [6002, 'Entries closed at the season’s halfway point.'],
   [6004, 'This season does not refund entries.'],
   [6006, 'Bets closed at the season’s halfway point.'],
-  [6007, 'A stake must be between 0.01 and 1 SOL.'],
+  [6007, 'A stake must be at least 0.01 SOL.'],
   [6008, 'This season has no result yet.'],
 ]);
 

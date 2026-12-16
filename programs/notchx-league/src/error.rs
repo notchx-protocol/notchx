@@ -16,7 +16,7 @@ pub enum LeagueError {
     Overflow,
     #[msg("Bets on this season closed at its halfway point")]
     BettingClosed,
-    #[msg("A stake must be between 0.01 and 1 SOL")]
+    #[msg("A stake must be at least 0.01 SOL")]
     BadStake,
     #[msg("This season has no result yet")]
     NoResultYet,

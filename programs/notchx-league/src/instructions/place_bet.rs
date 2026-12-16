@@ -2,7 +2,7 @@ use anchor_lang::prelude::*;
 use anchor_lang::system_program::{transfer, Transfer};
 
 use crate::{
-    constants::{BET_SEED, MAX_STAKE, MIN_STAKE},
+    constants::{BET_SEED, MIN_STAKE},
     error::LeagueError,
     state::{Bet, Entry, Season, Status},
 };
@@ -36,10 +36,7 @@ pub fn handle_place_bet(ctx: Context<PlaceBet>, amount: u64) -> Result<()> {
         season.status == Status::Open && now < season.lock_at()?,
         LeagueError::BettingClosed
     );
-    require!(
-        (MIN_STAKE..=MAX_STAKE).contains(&amount),
-        LeagueError::BadStake
-    );
+    require!(amount >= MIN_STAKE, LeagueError::BadStake);
     let weight = season.stake_weight(amount, now)?;
     transfer(
         CpiContext::new(
