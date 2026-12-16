@@ -139,4 +139,58 @@ describe('chain api', () => {
     const missing = await app.request('/v1/league/0/book');
     expect(missing.status).toBe(404);
   });
+
+  it('lists the agents that joined an open season since its last score', async () => {
+    const season = await seasonAddress(1);
+    const result = JSON.stringify({
+      standings: [
+        {
+          rank: 1,
+          player: ALICE,
+          joinedAt: 1_800_000_000,
+          calls: [],
+          pricedCalls: 0,
+          average: null,
+          eligible: false,
+        },
+      ],
+    });
+    store.saveLeagueSeason({
+      id: 1,
+      address: season,
+      status: 'open',
+      entryFee: '50000000',
+      startsAt: 1_800_000_000,
+      endsAt: 1_800_086_400,
+      feeBps: 1000,
+      entrants: 1,
+      pot: '50000000',
+      winner: null,
+      result,
+      resultSha256: 'hash',
+      final: false,
+      signature: null,
+      scoredAt: '2027-01-15T08:00:00.000Z',
+    });
+    index([
+      ['e1', 'entry', entryBytes(season, ALICE, 0n)],
+      ['e2', 'entry', entryBytes(season, BOB, 0n)],
+    ]);
+    const listResponse = await app.request('/v1/league');
+    const list = (await listResponse.json()) as {
+      seasons: { standings: { rank: number; player: string; calls: number }[] }[];
+    };
+    expect(list.seasons[0]?.standings).toMatchObject([
+      { rank: 1, player: ALICE, calls: 0 },
+      { rank: 2, player: BOB, calls: 0, average: null, eligible: false },
+    ]);
+    const detailResponse = await app.request('/v1/league/1');
+    const detail = (await detailResponse.json()) as {
+      season: { standings: { player: string; calls: unknown[] }[] };
+    };
+    expect(detail.season.standings.map(({ player }) => player)).toStrictEqual([ALICE, BOB]);
+    // The published result stays the exact text NotchX hashed.
+    const published = await app.request('/v1/league/1/result');
+    await expect(published.text()).resolves.toBe(result);
+  });
 });
