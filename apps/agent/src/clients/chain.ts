@@ -10,6 +10,7 @@ import {
   joinInstruction,
   postInstruction,
   receiptAddress,
+  receiptDay,
   RECEIPT_PROGRAM,
   RECEIPT_SIZE,
 } from '@notchx/programs';
@@ -126,11 +127,14 @@ export function createChain({ rpcUrl, wsUrl, signer, trace }: ChainOptions): Age
     },
     async call(mint) {
       const { player, send: sendTransaction } = signing();
+      const day = receiptDay(Math.floor(Date.now() / 1000));
       const [attestation, receipt] = await Promise.all([
         attestationAddress(mint),
-        receiptAddress(mint, player),
+        receiptAddress(mint, player, day),
       ]);
-      return sendTransaction([postInstruction({ caller: player, attestation, receipt, mint })]);
+      return sendTransaction([
+        postInstruction({ caller: player, attestation, receipt, mint, day }),
+      ]);
     },
   };
 }

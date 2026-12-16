@@ -214,7 +214,23 @@ describe('tick', () => {
     expect(record.decisions.at(-1)?.reason).toMatch(/Bets are closed/);
   });
 
-  it('only fills the slots left this season and skips tokens it called before', async () => {
+  it('only fills the slots left this season and skips tokens it called this season or today', async () => {
+    const joinedAt = NOW_SECONDS - 1800;
+    const { play, sent } = setup({
+      joinedAt,
+      receipts: [
+        { mint: UP as Address, postedAt: joinedAt + 60 },
+        // Last season, but earlier today (UTC): the program takes one receipt a token a day.
+        { mint: STEADY as Address, postedAt: NOW_SECONDS - 9 * 3600 },
+      ],
+    });
+
+    await play();
+
+    expect(sent).toStrictEqual([`call ${LATE}`]);
+  });
+
+  it('calls a token again in a later season, on another day', async () => {
     const joinedAt = NOW_SECONDS - 1800;
     const { play, sent } = setup({
       joinedAt,
@@ -226,7 +242,7 @@ describe('tick', () => {
 
     await play();
 
-    expect(sent).toStrictEqual([`call ${LATE}`]);
+    expect(sent).toStrictEqual([`call ${STEADY}`, `call ${LATE}`]);
   });
 
   it.each([

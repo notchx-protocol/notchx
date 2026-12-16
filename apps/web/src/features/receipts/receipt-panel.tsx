@@ -7,12 +7,14 @@ import { useState } from 'react';
 
 import { Row } from '@/components/detail-layout';
 import { GradeBadge } from '@/components/grade-badge';
+import { useNow } from '@/features/league/live';
 import { describeWalletError, useWalletSigner } from '@/features/wallet/use-wallet-signer';
 import type { Grade } from '@notchx/grading';
 import {
   attestationAddress,
   postInstruction,
   receiptAddress,
+  receiptDay,
   receiptErrorMessage,
 } from '@notchx/programs';
 
@@ -55,15 +57,15 @@ export function ReceiptPanel({
   grade,
   rpcUrl,
   isAttested,
-  callers,
+  calls,
 }: {
   readonly mint: string;
   readonly symbol: string;
   readonly grade: Grade;
   readonly rpcUrl: string;
   readonly isAttested: boolean;
-  /** Wallets that already hold a receipt for this token. */
-  readonly callers: readonly string[] | undefined;
+  /** The receipts on this token: a wallet can call it once a UTC day. */
+  readonly calls: readonly { readonly caller: string; readonly postedAt: number }[] | undefined;
 }) {
   const router = useRouter();
   const signer = useWalletSigner();
@@ -77,18 +79,24 @@ export function ReceiptPanel({
   /** Wallets that posted here, before the server's list catches up. */
   const [postedBy, setPostedBy] = useState<readonly string[]>([]);
   const caller = signer.owner;
-  const hasPosted = caller !== undefined && [...(callers ?? []), ...postedBy].includes(caller);
+  const now = useNow();
+  const calledToday = (calls ?? [])
+    .filter(({ postedAt }) => now !== null && receiptDay(postedAt) === receiptDay(now))
+    .map((call) => call.caller);
+  const hasPosted = caller !== undefined && [...calledToday, ...postedBy].includes(caller);
   const shareText = `I called $${symbol} at NotchX grade ${grade}. The receipt is on Solana: no edits, no deletes.`;
 
   async function post(owner: Address) {
     setIsBusy(true);
     setNotice(undefined);
     try {
+      const day = receiptDay(Math.floor(Date.now() / 1000));
       const instruction = postInstruction({
         caller: owner,
         attestation: await attestationAddress(address(mint)),
-        receipt: await receiptAddress(address(mint), owner),
+        receipt: await receiptAddress(address(mint), owner, day),
         mint: address(mint),
+        day,
       });
       const signature = await signer.send(owner, rpcUrl, [instruction], receiptErrorMessage);
       setNotice({ isError: false, text: `Receipt posted at ${grade}.`, signature });
@@ -119,7 +127,8 @@ export function ReceiptPanel({
     action = (
       <div className="space-y-2 surface-inset p-5">
         <p className="text-[13px] text-white/80">
-          This wallet’s receipt on {symbol} is on Solana for good.
+          This wallet called {symbol} today. The receipt is on Solana for good; you can call it
+          again tomorrow (UTC).
         </p>
         <ShareLinks caller={caller} text={shareText} />
       </div>
@@ -158,7 +167,7 @@ export function ReceiptPanel({
       <div className="surface-inset px-5 py-2">
         <dl className="divide-y divide-white/[0.06]">
           <Row label="Grade on Solana">{isAttested ? grade : 'None live'}</Row>
-          <Row label={`Receipts on ${symbol}`}>{callers?.length ?? '—'}</Row>
+          <Row label={`Receipts on ${symbol}`}>{calls?.length ?? '—'}</Row>
           <Row label="Change counts from">An hourly price 5+ min later</Row>
           <Row label="Cost">≈0.0015 devnet SOL rent</Row>
         </dl>

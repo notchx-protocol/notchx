@@ -48,7 +48,7 @@ Set `AGENT_INTERVAL_MINUTES=60` to keep it playing every hour.
 ## What it does each run
 
 1. Finds the latest season through the API, reads from Solana whether it is open, and joins it with test SOL if it has not joined.
-2. Ranks the rated tokens at or above its minimum grade that it has not called yet by its [strategy](#strategies), and fills its call slots with the first that pass `/v1/check` and hold a live attestation.
+2. Ranks the rated tokens at or above its minimum grade that it has not called this season by its [strategy](#strategies), and fills its call slots with the first that pass `/v1/check` and hold a live attestation.
 3. Writes the run to `apps/agent/runs/`.
 
 Every decision is one of `join`, `call`, `skip`, `hold` or `stop`, with a reason, the figures it used, and the ids of the sources that hold them.

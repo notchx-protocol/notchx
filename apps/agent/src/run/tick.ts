@@ -1,5 +1,5 @@
 import type { Grade } from '@notchx/grading';
-import { lockAt, receiptErrorMessage } from '@notchx/programs';
+import { lockAt, receiptDay, receiptErrorMessage } from '@notchx/programs';
 import type { Season } from '@notchx/programs';
 
 import { parseAddress } from '../clients/chain.ts';
@@ -249,13 +249,19 @@ export async function tick(options: TickOptions): Promise<RunRecord> {
     const lock = lockAt(open.season);
     const due = callsDue(options.calls, since, lock, nowSeconds());
     let slots = due - madeThisSeason;
+    // A token counts once a season, and the program takes one receipt per token a UTC day.
+    const today = receiptDay(nowSeconds());
+    const called = receipts.data.filter(
+      (receipt) =>
+        receipt.postedAt >= open.season.startsAt || receiptDay(receipt.postedAt) === today,
+    );
     const ranked = rankCandidates(ratings.data.ratings, {
       strategy,
       minimum,
-      called: new Set(receipts.data.map((receipt) => receipt.mint)),
+      called: new Set(called.map((receipt) => receipt.mint)),
     });
     if (slots <= 0 || ranked.length === 0) {
-      let reason = `No token at or above ${minimum} that this wallet has not called yet.`;
+      let reason = `No token at or above ${minimum} that this wallet has not called this season.`;
       if (madeThisSeason >= options.calls) {
         reason = 'This season already has all its calls.';
       } else if (nowSeconds() >= lock) {

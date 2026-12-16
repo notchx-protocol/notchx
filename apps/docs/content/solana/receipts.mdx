@@ -5,21 +5,21 @@ description: notchx-receipts records every call on Solana, stamped with the toke
 
 Source: [`programs/notchx-receipts`](https://github.com/notchx-protocol/notchx/tree/main/programs/notchx-receipts).
 
-## `post(mint)`
+## `post(mint, day)`
 
 The only instruction. It writes the caller's receipt on `mint` to a PDA:
 
 ```text
-seeds = ["receipt", mint, caller]
+seeds = ["receipt", mint, caller, day]
 ```
 
-so a wallet holds one receipt per token, for good. The caller pays the rent.
+`day` is the UTC day, the Unix time divided by 86,400 as a little-endian `u32`, and must be today's. So a wallet holds one receipt per token a day, for good. The caller pays the rent.
 
 Before writing, the program reads the token's NotchX attestation itself and checks that it is owned by the attestation program, issued under the NotchX credential and `notchx-grade` schema, names this mint, and has not expired. It stores the grade and run id from it, with the caller and the time.
 
 ## What it can't do
 
-There is no instruction to edit or close a receipt, and no admin instruction. A caller can't bury the misses or re-call a token at a better moment.
+There is no instruction to edit or close a receipt, and no admin instruction. A caller can't bury the misses, and a second call the same day, at a better grade, is refused. A call on a later day is a new receipt, next to the first.
 
 ## Read receipts
 

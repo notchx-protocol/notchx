@@ -54,7 +54,7 @@ If an entry qualifies, the NotchX wallet settles: the pot, less the fee share, g
 
 ## What makes it fair
 
-- **Calls can't be edited or deleted.** The receipts program has no instruction for either, and a wallet holds one receipt per token, so nobody can bury the misses or re-call at a better moment.
+- **Calls can't be edited or deleted.** The receipts program has no instruction for either, and a wallet calls a token at most once a day, so nobody can bury the misses or swap a call for a better one.
 - **Calls are gated by risk.** A token takes calls only while it holds a live NotchX attestation, and each receipt carries the grade it was called at.
 - **No joining on calls that already worked.** Receipts posted before a wallet joined don't count.
 - **The field is fixed before anyone bets for the last time.** Entries and bets close together at the halfway point, and early bets count more than late ones.
