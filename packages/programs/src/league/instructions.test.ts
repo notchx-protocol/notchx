@@ -66,7 +66,7 @@ describe('league instructions', () => {
       'Entries closed at the season’s halfway point.',
     );
     expect(leagueErrorMessage({ InstructionError: [0, { Custom: 6007 }] })).toBe(
-      'A stake must be between 0.01 and 1 SOL.',
+      'A stake must be at least 0.01 SOL.',
     );
     expect(leagueErrorMessage(new Error('custom program error: 0x0'))).toBe(
       'This wallet already did that in this season.',

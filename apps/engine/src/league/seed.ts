@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { MAX_STAKE, MIN_STAKE, projectedReturn, stakeWeight } from '@notchx/programs';
+import { MIN_STAKE, projectedReturn, stakeWeight } from '@notchx/programs';
 import type { Entry, Season } from '@notchx/programs';
 
 /**
@@ -10,16 +10,11 @@ import type { Entry, Season } from '@notchx/programs';
  */
 const PLACE_WEIGHTS = [30, 22, 17, 13, 10, 8] as const;
 
-function withinLimits(stake: bigint): bigint {
-  if (stake < MIN_STAKE) {
-    return MIN_STAKE;
-  }
-  return stake > MAX_STAKE ? MAX_STAKE : stake;
-}
+const atLeastMin = (stake: bigint): bigint => (stake < MIN_STAKE ? MIN_STAKE : stake);
 
 /**
  * NotchX's seed bets for a season: `budget` split over its players in standing order (leader
- * first) by `PLACE_WEIGHTS`, each within the program's stake limits. Places past the weights get
+ * first) by `PLACE_WEIGHTS`, each at least the least stake the program takes. Places past the weights get
  * the last weight.
  */
 export function seedStakes(
@@ -32,7 +27,7 @@ export function seedStakes(
   const total = weights.reduce((sum, weight) => sum + weight, 0n);
   return players.map((player, index) => {
     const share = total === 0n ? 0n : (budget * (weights[index] ?? 0n)) / total;
-    return { player, stake: withinLimits(share) };
+    return { player, stake: atLeastMin(share) };
   });
 }
 
@@ -98,7 +93,7 @@ export function topUps(input: {
   };
   for (let index = entries.length - 2; index >= 0; index -= 1) {
     if (isOrdered(season, entries, index, trigger)) continue;
-    const most = left < MAX_STAKE ? left : MAX_STAKE;
+    const most = left;
     let stake = MIN_STAKE;
     while (stake < most && !isOrdered(...withStake(season, entries, index, stake, now), index)) {
       stake += STEP;

@@ -33,7 +33,6 @@ export {
   LEAGUE_TREASURY,
   leagueErrorMessage,
   lockAt,
-  MAX_STAKE,
   MIN_STAKE,
   placeBetInstruction,
   projectedReturn,

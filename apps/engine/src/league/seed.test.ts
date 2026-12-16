@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MAX_STAKE, MIN_STAKE, stakeWeight } from '@notchx/programs';
+import { MIN_STAKE, stakeWeight } from '@notchx/programs';
 import type { Entry, Season } from '@notchx/programs';
 
 import {
@@ -28,11 +28,7 @@ describe('seedStakes', () => {
     expect(stakes.map(({ player }) => player)).toStrictEqual(['a', 'b', 'c', 'd', 'e', 'f']);
   });
 
-  it('keeps every stake within the program limits', () => {
-    expect(seedStakes(['a', 'b'], 10n * SOL).map(({ stake }) => stake)).toStrictEqual([
-      MAX_STAKE,
-      MAX_STAKE,
-    ]);
+  it('keeps every stake at least the least the program takes', () => {
     expect(seedStakes(['a', 'b', 'c'], SOL / 100n).at(-1)?.stake).toBe(MIN_STAKE);
     expect(seedStakes([], SOL)).toStrictEqual([]);
   });
