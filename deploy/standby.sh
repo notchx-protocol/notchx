@@ -47,7 +47,10 @@ for service in $SERVICES; do
     '{{range .Mounts}}{{if eq .Type "volume"}}-v {{.Name}}:{{.Destination}}{{if not .RW}}:ro{{end}} {{end}}{{end}}' "$id")
 
   docker rm -f "$name" > /dev/null 2>&1 || true
+  # The image carries the stack's compose labels; without its own project label the copy would
+  # count as one of the stack's containers, to Coolify's `docker compose up` and to live() above.
   docker run -d --name "$name" --restart unless-stopped --init \
+    --label "com.docker.compose.project=$NETWORK" \
     --user "$(docker inspect -f '{{.Config.User}}' "$id")" \
     --security-opt no-new-privileges:true --cap-drop ALL \
     --log-opt max-size=10m --log-opt max-file=3 \
