@@ -1,6 +1,14 @@
 import { Hono } from 'hono';
 
-import { decodeAccounts, decodeEntry, LEAGUE_PROGRAM, seasonAddress } from '@notchx/programs';
+import {
+  decodeAccounts,
+  decodeEntry,
+  decodeReceipt,
+  LEAGUE_PROGRAM,
+  lockAt,
+  seasonAddress,
+  seasonRace,
+} from '@notchx/programs';
 import type { SeasonResult } from '@notchx/programs';
 import type { LeagueSeasonRecord } from '@notchx/store';
 
@@ -47,6 +55,54 @@ export function leagueRoutes({ store }: ApiDependencies): Hono {
       }));
   }
 
+  /**
+   * How each entry's average moved through the season, scored again at every NotchX run (see
+   * seasonRace), from the receipts and prices the hourly score reads. Times are unix seconds.
+   */
+  function raceOf(season: LeagueSeasonRecord) {
+    const { standings } = JSON.parse(season.result) as SeasonResult;
+    const entries = [...standings, ...joinedSince(season, standings)].map(
+      ({ player, joinedAt }) => ({ player, joinedAt }),
+    );
+    const players = new Set(entries.map(({ player }) => player));
+    const receipts = decodeAccounts(store.chainAccounts('receipt'), decodeReceipt).filter(
+      (receipt) =>
+        players.has(receipt.caller) &&
+        receipt.postedAt >= season.startsAt &&
+        receipt.postedAt < season.endsAt,
+    );
+    const called = new Set<string>(receipts.map(({ mint }) => mint));
+    const observations = store.priceObservations();
+    const series = seasonRace(
+      {
+        season: {
+          id: season.id,
+          address: season.address,
+          startsAt: season.startsAt,
+          endsAt: season.endsAt,
+        },
+        entries,
+        receipts,
+        prices: Map.groupBy(
+          observations.filter(({ address }) => called.has(address)),
+          ({ address }) => address,
+        ),
+      },
+      observations.map(({ observedAt }) => Math.floor(Date.parse(observedAt) / 1000)),
+    );
+    return {
+      season: {
+        id: season.id,
+        startsAt: season.startsAt,
+        lockAt: lockAt(season),
+        endsAt: season.endsAt,
+      },
+      series,
+    };
+  }
+  /** Races already worked out, until the database changes. */
+  const races = untilChanged(store, () => new Map<number, ReturnType<typeof raceOf>>());
+
   routes.get('/', (c) =>
     c.json({
       meta: LEAGUE_META,
@@ -74,6 +130,18 @@ export function leagueRoutes({ store }: ApiDependencies): Hono {
       meta: LEAGUE_META,
       season: { ...seasonSummary(season), standings: [...standings, ...joined] },
     });
+  });
+
+  routes.get('/:id/race', (c) => {
+    const id = idSchema.safeParse(c.req.param('id'));
+    const season = id.success ? store.leagueSeason(id.data) : undefined;
+    if (season === undefined) {
+      return c.json({ error: 'season_not_found' }, 404);
+    }
+    const cache = races();
+    const race = cache.get(season.id) ?? raceOf(season);
+    cache.set(season.id, race);
+    return c.json({ meta: LEAGUE_META, ...race });
   });
 
   /**

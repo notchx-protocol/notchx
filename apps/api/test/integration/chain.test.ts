@@ -140,7 +140,7 @@ describe('chain api', () => {
     expect(missing.status).toBe(404);
   });
 
-  it('lists the agents that joined an open season since its last score', async () => {
+  it('lists the agents that joined an open season since its last score, and races them', async () => {
     const season = await seasonAddress(1);
     const result = JSON.stringify({
       standings: [
@@ -175,6 +175,7 @@ describe('chain api', () => {
     index([
       ['e1', 'entry', entryBytes(season, ALICE, 0n)],
       ['e2', 'entry', entryBytes(season, BOB, 0n)],
+      ['r1', 'receipt', receiptBytes(ALICE, 1_800_000_600n)],
     ]);
     const listResponse = await app.request('/v1/league');
     const list = (await listResponse.json()) as {
@@ -192,5 +193,16 @@ describe('chain api', () => {
     // The published result stays the exact text NotchX hashed.
     const published = await app.request('/v1/league/1/result');
     await expect(published.text()).resolves.toBe(result);
+    // Without a priced run yet, every agent is still at the start line.
+    const raceResponse = await app.request('/v1/league/1/race');
+    await expect(raceResponse.json()).resolves.toMatchObject({
+      season: { id: 1, startsAt: 1_800_000_000, lockAt: 1_800_043_200, endsAt: 1_800_086_400 },
+      series: [
+        { player: ALICE, points: [{ at: 1_800_000_000, average: 0 }], calls: [1_800_000_600] },
+        { player: BOB, points: [{ at: 1_800_000_000, average: 0 }], calls: [] },
+      ],
+    });
+    const missing = await app.request('/v1/league/9/race');
+    expect(missing.status).toBe(404);
   });
 });

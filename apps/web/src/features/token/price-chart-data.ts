@@ -46,7 +46,9 @@ export function niceTicks(low: number, high: number): number[] {
 const f = (value: number) => value.toFixed(1);
 
 /** Cubic segments that never overshoot the data (Fritsch–Carlson monotone interpolation). */
-function monotonePath(points: readonly { readonly x: number; readonly y: number }[]): string {
+export function monotonePath(
+  points: readonly { readonly x: number; readonly y: number }[],
+): string {
   const at = (index: number) => points[index] ?? { x: 0, y: 0 };
   const slopes = points.slice(0, -1).map((point, index) => {
     const next = at(index + 1);
