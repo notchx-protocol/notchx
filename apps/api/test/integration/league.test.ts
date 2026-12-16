@@ -89,7 +89,7 @@ describe('league api', () => {
     const [season] = body.seasons;
     expect(season).toMatchObject({ status: 'settled', winner: 'alice' });
     expect(season?.settlement.explorerUrl).toBe(
-      'https://explorer.solana.com/tx/settle-signature?cluster=devnet',
+      'https://solscan.io/tx/settle-signature?cluster=devnet',
     );
     expect(season?.standings).toMatchObject([
       { player: 'alice', calls: 3, eligible: true },

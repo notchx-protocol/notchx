@@ -1,5 +1,5 @@
-/** A Solana Explorer link; `path` is `tx/<signature>` or `address/<address>`. */
+/** A Solscan link; `path` is `tx/<signature>` or `account/<address>`. */
 export function explorerUrl(path: string, cluster: string): string {
   const suffix = cluster === 'mainnet-beta' ? '' : `?cluster=${cluster}`;
-  return `https://explorer.solana.com/${path}${suffix}`;
+  return `https://solscan.io/${path}${suffix}`;
 }

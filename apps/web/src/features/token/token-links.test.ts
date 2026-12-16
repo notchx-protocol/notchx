@@ -33,11 +33,11 @@ describe('tokenLinks', () => {
       ['Discord', true],
       ['GeckoTerminal', false],
       ['CoinGecko', false],
-      ['Solana Explorer', false],
+      ['Solscan', false],
     ]);
   });
 
-  it('links GeckoTerminal and Solana Explorer by mint, even without metadata', () => {
+  it('links GeckoTerminal and Solscan by mint, even without metadata', () => {
     expect(tokenLinks('Mint', null)).toStrictEqual([
       {
         href: 'https://www.geckoterminal.com/solana/tokens/Mint',
@@ -46,8 +46,8 @@ describe('tokenLinks', () => {
         isProjectLink: false,
       },
       {
-        href: 'https://explorer.solana.com/address/Mint',
-        label: 'Solana Explorer',
+        href: 'https://solscan.io/token/Mint',
+        label: 'Solscan',
         brand: 'solana',
         isProjectLink: false,
       },

@@ -79,7 +79,7 @@ export function tokenLinks(address: string, metadata: TokenMetadata | null): Tok
     const id = encodeURIComponent(metadata.coingeckoCoinId);
     add(`https://www.coingecko.com/en/coins/${id}`, 'CoinGecko', 'coingecko');
   }
-  add(`https://explorer.solana.com/address/${address}`, 'Solana Explorer', 'solana');
+  add(`https://solscan.io/token/${address}`, 'Solscan', 'solana');
   return links;
 }
 

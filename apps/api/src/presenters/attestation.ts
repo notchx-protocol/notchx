@@ -22,6 +22,6 @@ export function attestationOf(store: Store, tokenAddress: string) {
     credential,
     schema,
     program: SAS_PROGRAM,
-    explorerUrl: explorerUrl(`address/${address}`, cluster),
+    explorerUrl: explorerUrl(`account/${address}`, cluster),
   };
 }
