@@ -326,8 +326,8 @@ async function takingBets(season: Address, now: number): Promise<Season | undefi
 const CROWD_WALLETS = 12;
 /** The most crowd bets one run places, so bets that came due together still land apart. */
 const CROWD_PER_RUN = 3;
-/** Crowd bets start an hour into a season, once the agents have joined. */
-const CROWD_DELAY_SECONDS = 3600;
+/** Crowd bets start 20 minutes into a season: the agents look every 15 minutes, so they are in. */
+const CROWD_DELAY_SECONDS = 1200;
 /** A random pause between two crowd bets in one run: half a minute to six minutes. */
 const crowdPause = () => randomInt(30_000, 360_000);
 
