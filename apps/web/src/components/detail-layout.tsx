@@ -15,7 +15,7 @@ export function DetailLayout({
     <div className="mx-2.5 mb-2.5 rounded-[20px] border-[0.5px] border-white/[0.07] bg-panel">
       <div className="page grid gap-12 pt-12 pb-16 lg:grid-cols-[minmax(0,1fr)_21.8rem] lg:gap-20 lg:pt-24">
         <div className="min-w-0">{children}</div>
-        <aside className="space-y-3 lg:sticky lg:top-[94px] lg:max-h-[calc(100dvh-110px)] lg:self-start lg:overflow-y-auto">
+        <aside className="min-w-0 space-y-3 lg:sticky lg:top-[94px] lg:max-h-[calc(100dvh-110px)] lg:self-start lg:overflow-y-auto">
           {aside}
         </aside>
       </div>
