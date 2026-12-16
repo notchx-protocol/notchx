@@ -23,6 +23,7 @@ import { runsRoutes } from './routes/runs.ts';
 import { trackRecordRoutes } from './routes/track-record.ts';
 
 import type { ApiDependencies } from './dependencies.ts';
+import type { MiddlewareHandler } from 'hono';
 
 export interface AppOptions extends Partial<Omit<ApiDependencies, 'store'>> {
   readonly store: Store;
@@ -41,18 +42,20 @@ export function createApp({ corsOrigins, ...options }: AppOptions): Hono {
 
   // Routes may set their own policy headers (the badge must load on other sites).
   app.use(secureHeaders({ overwrite: false }));
-  // Credentials: the app's origins send the session cookie for sign-in and nicknames.
-  app.use(
-    '/v1/*',
-    cors({
-      origin: [...corsOrigins],
-      allowMethods: ['GET', 'POST', 'PUT', 'DELETE'],
-      credentials: true,
-    }),
-  );
+  // Only the app sends the session cookie, for sign-in and nicknames. Every other allowed origin,
+  // such as the landing page, reads public data without credentials.
+  const appOrigin = new URL(dependencies.appUrl).origin;
+  const withSession = cors({
+    origin: corsOrigins.includes(appOrigin) ? appOrigin : [],
+    allowMethods: ['GET', 'POST', 'PUT', 'DELETE'],
+    credentials: true,
+  });
+  const readOnly = cors({ origin: [...corsOrigins], allowMethods: ['GET'] });
+  const corsFor: MiddlewareHandler = (c, next) =>
+    c.req.header('origin') === appOrigin ? withSession(c, next) : readOnly(c, next);
+  app.use('/v1/*', corsFor);
   app.use('/v1/*', publicCache);
   // Only the app may change state with the session; the landing page reads like any site.
-  const appOrigin = new URL(dependencies.appUrl).origin;
   for (const path of ['/v1/auth/*', '/v1/profiles/*']) {
     app.use(path, fromOrigins([appOrigin]));
     app.use(
@@ -80,7 +83,13 @@ export function createApp({ corsOrigins, ...options }: AppOptions): Hono {
   app.route('/v1/profiles', profilesRoutes(dependencies));
 
   app.notFound((c) => c.json({ error: 'not_found' }, 404));
-  app.onError((_error, c) => c.json({ error: 'internal_error' }, 500));
+  app.onError((error, c) => {
+    // One JSON line on stderr, like the engine's logs: the route and the error, never the body.
+    process.stderr.write(
+      `${JSON.stringify({ time: new Date().toISOString(), level: 'error', message: 'Request failed', method: c.req.method, path: c.req.path, error: error.message })}\n`,
+    );
+    return c.json({ error: 'internal_error' }, 500);
+  });
 
   return app;
 }

@@ -25,6 +25,7 @@ x-agent: &agent
   build: { context: ., target: agent }
   restart: unless-stopped
   logging: *logging
+  <<: *hardened
   depends_on: [api]
   volumes:
     - ${NOTCHX_AGENT_KEYS:-/root/notchx-agents}:/keys:ro

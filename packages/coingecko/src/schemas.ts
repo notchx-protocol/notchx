@@ -79,6 +79,8 @@ const IMAGE_HOSTS = new Set([
 ]);
 const HANDLE = /^\w{1,64}$/;
 const DESCRIPTION_MAX_LENGTH = 2000;
+const NAME_MAX_LENGTH = 64;
+const SYMBOL_MAX_LENGTH = 16;
 
 /** An https logo URL on a Coingecko image host, or null. */
 export function safeImageUrl(value: string | null | undefined): string | null {
@@ -100,6 +102,21 @@ export function safeHandle(value: string | null | undefined): string | null {
     .findLast((part) => part !== '')
     ?.replace(/^@/, '');
   return handle !== undefined && HANDLE.test(handle) ? handle : null;
+}
+
+/**
+ * A token's name or ticker as plain, short text: control characters become spaces, invisible
+ * format characters (bidi overrides, zero-width) are dropped, and it is cut to `max` characters.
+ * Anyone can name a token, and the name reaches people and AI agents.
+ */
+export function safeLabel(value: string, max: number): string {
+  const text = value
+    .replaceAll(/\p{Cc}/gu, ' ')
+    .replaceAll(/\p{Cf}/gu, '')
+    .replaceAll(/\s+/g, ' ')
+    .trim();
+  const characters = [...new Intl.Segmenter().segment(text)].map(({ segment }) => segment);
+  return characters.slice(0, max).join('').trim();
 }
 
 function safeDescription(value: string | null | undefined): string | null {
@@ -143,8 +160,8 @@ const tokenAttributes = z.object({
 function toTokenInfo(attributes: z.output<typeof tokenAttributes>): TokenInfo {
   return {
     address: attributes.address,
-    name: attributes.name,
-    symbol: attributes.symbol,
+    name: safeLabel(attributes.name, NAME_MAX_LENGTH),
+    symbol: safeLabel(attributes.symbol, SYMBOL_MAX_LENGTH),
     decimals: attributes.decimals ?? null,
     coingeckoCoinId: attributes.coingecko_coin_id ?? null,
     imageUrl: safeImageUrl(attributes.image?.small ?? attributes.image_url),
@@ -250,7 +267,10 @@ export const screenedPoolsSchema = z
       return {
         ...toTokenPool(item),
         baseTokenCoinId: token?.coingecko_coin_id ?? null,
-        baseTokenSymbol: token?.symbol ?? null,
+        baseTokenSymbol:
+          token?.symbol === undefined || token.symbol === null
+            ? null
+            : safeLabel(token.symbol, SYMBOL_MAX_LENGTH),
       };
     });
   });
