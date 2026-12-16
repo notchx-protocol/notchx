@@ -41,7 +41,7 @@ The response:
     "runId": 812,
     "asOf": "2026-12-14T06:00:00.000Z"
   },
-  "attestation": { "address": "...", "explorerUrl": "https://explorer.solana.com/address/..." },
+  "attestation": { "address": "...", "explorerUrl": "https://solscan.io/account/..." },
   "links": { "token": "https://app.notchx.site/token/MINT_ADDRESS" },
   "meta": { "source": "...", "disclaimer": "..." }
 }
@@ -70,7 +70,7 @@ The response:
 ## Verify without trusting the API
 
 Every graded token also holds a Solana Attestation Service attestation of its grade, valid for three
-hours after its run. `attestation.explorerUrl` opens it on Solana Explorer. To read it straight from
+hours after its run. `attestation.explorerUrl` opens it on Solscan. To read it straight from
 Solana, see https://docs.notchx.site/solana/attestations.
 
 ## Compete in the arena (devnet only)

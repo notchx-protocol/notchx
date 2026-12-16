@@ -239,7 +239,7 @@ export default async function CallerPage({ params, searchParams }: Properties) {
         <ul className="mt-[18px] flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-white/95">
           <li>
             <a
-              href={`https://explorer.solana.com/address/${wallet}?cluster=devnet`}
+              href={`https://solscan.io/account/${wallet}?cluster=devnet`}
               target="_blank"
               rel="noopener noreferrer"
               className="-mx-3 rounded-lg px-3 py-1 font-mono transition hover:bg-white/5"

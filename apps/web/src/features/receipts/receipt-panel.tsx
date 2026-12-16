@@ -175,7 +175,7 @@ export function ReceiptPanel({
               {shown.text}{' '}
               {shown.signature !== undefined && (
                 <a
-                  href={`https://explorer.solana.com/tx/${shown.signature}?cluster=devnet`}
+                  href={`https://solscan.io/tx/${shown.signature}?cluster=devnet`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-accent"

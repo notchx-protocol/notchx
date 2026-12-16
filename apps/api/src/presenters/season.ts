@@ -15,7 +15,7 @@ export function seasonSummary(season: LeagueSeasonRecord) {
   return {
     id: season.id,
     address: season.address,
-    explorerUrl: explorerUrl(`address/${season.address}`, LEAGUE_CLUSTER),
+    explorerUrl: explorerUrl(`account/${season.address}`, LEAGUE_CLUSTER),
     status: season.status,
     startsAt: isoOf(season.startsAt),
     endsAt: isoOf(season.endsAt),

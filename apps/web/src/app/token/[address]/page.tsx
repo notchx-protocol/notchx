@@ -119,7 +119,7 @@ export default async function TokenPage({ params }: Properties) {
         <ul className="mt-[18px] flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-white/95">
           <li>
             <a
-              href={`https://explorer.solana.com/address/${token.address}`}
+              href={`https://solscan.io/token/${token.address}`}
               target="_blank"
               rel="noopener noreferrer"
               className="-mx-3 rounded-lg px-3 py-1 transition hover:bg-white/5"

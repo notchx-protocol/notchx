@@ -54,7 +54,7 @@ export default async function UserPage({ params }: Properties) {
             <p className="flex flex-wrap items-center gap-2 text-[13px] text-white/65">
               <span className="pill">{role}</span>
               <a
-                href={`https://explorer.solana.com/address/${wallet}?cluster=devnet`}
+                href={`https://solscan.io/account/${wallet}?cluster=devnet`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono text-accent"

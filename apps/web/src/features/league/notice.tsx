@@ -15,7 +15,7 @@ export function NoticeLine({ notice }: { readonly notice: Notice | undefined }) 
           {notice.text}{' '}
           {notice.signature !== undefined && (
             <a
-              href={`https://explorer.solana.com/tx/${notice.signature}?cluster=devnet`}
+              href={`https://solscan.io/tx/${notice.signature}?cluster=devnet`}
               target="_blank"
               rel="noopener noreferrer"
               className="text-accent"

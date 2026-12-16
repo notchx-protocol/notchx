@@ -118,7 +118,7 @@ describe('api', () => {
     expect(ratings.response.headers.get('cache-control')).toBe('public, max-age=60');
     expect(ratings.body).toMatchObject({
       meta: { source: expect.stringContaining('GeckoTerminal') as unknown },
-      run: { id, commitment: { explorerUrl: 'https://explorer.solana.com/tx/sig?cluster=devnet' } },
+      run: { id, commitment: { explorerUrl: 'https://solscan.io/tx/sig?cluster=devnet' } },
       ratings: [{ address: MINT, grade: 'D', previousGrade: 'AAA' }],
     });
 
