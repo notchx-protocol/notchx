@@ -45,7 +45,7 @@ export function signInMessage(input: {
     `${new URL(input.appUrl).host} wants you to sign in with your Solana account:`,
     input.address,
     '',
-    'Sign in to NotchX. This request will not trigger a blockchain transaction or cost any fees.',
+    'Sign in to NotchX and accept its terms of use, privacy policy and risk disclosure. This request will not trigger a blockchain transaction or cost any fees.',
     '',
     `URI: ${input.appUrl}`,
     'Version: 1',

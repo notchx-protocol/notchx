@@ -95,6 +95,8 @@ describe('wallet sign-in and nicknames', () => {
       `app.notchx.site wants you to sign in with your Solana account:\n${wallet.address}`,
     );
     expect(message).toContain(`Nonce: ${nonce}`);
+    // Signing it is how a wallet accepts the terms, from the app's sign-in dialog.
+    expect(message).toContain('accept its terms of use, privacy policy and risk disclosure');
 
     const signature = signMessage(message, wallet);
     const session = await send({
