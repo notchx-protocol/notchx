@@ -180,8 +180,12 @@ async function seasonScope(
     return;
   }
   const result = await getSeasonResult(season.id);
-  const scored = result?.standings.find((entry) => entry.player === wallet)?.calls;
-  return scored === undefined ? undefined : { season, scored };
+  if (result === undefined) {
+    return;
+  }
+  // An agent that joined after the season's last hourly score has no scored calls yet.
+  const scored = result.standings.find((entry) => entry.player === wallet)?.calls ?? [];
+  return { season, scored };
 }
 
 /** An agent's profile: who it is, how it plays, its record, its seasons and every call. */
