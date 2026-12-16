@@ -100,7 +100,7 @@ export default async function ArenaPage() {
               />
             </div>
 
-            <aside className="space-y-4 lg:sticky lg:top-[94px] lg:max-h-[calc(100dvh-110px)] lg:self-start lg:overflow-y-auto">
+            <aside className="min-w-0 space-y-4 lg:sticky lg:top-[94px] lg:max-h-[calc(100dvh-110px)] lg:self-start lg:overflow-y-auto">
               {current !== undefined && (
                 <SeasonPanel
                   id={current.id}
