@@ -112,16 +112,13 @@ export function WalletButton() {
         {session.account === undefined && (
           <button
             type="button"
-            disabled={session.isSigningIn}
             onClick={() => {
-              void session.signIn();
+              close();
+              session.promptSignIn();
             }}
             className={MENU_ITEM}
           >
-            {session.isSigningIn ? 'Check your wallet…' : 'Sign in'}
-            {session.error !== undefined && (
-              <span className="block text-[11px] text-white/50">{session.error}</span>
-            )}
+            Sign in
           </button>
         )}
         <a href={FAUCET_URL} target="_blank" rel="noopener noreferrer" className={MENU_ITEM}>

@@ -3,6 +3,8 @@
 import { useWallet } from '@solana/wallet-adapter-react';
 import { createContext, use, useEffect, useRef, useState } from 'react';
 
+import { SignInDialog } from './sign-in-dialog.tsx';
+
 import type { ReactNode } from 'react';
 
 export interface Account {
@@ -13,19 +15,19 @@ export interface Account {
 interface Session {
   /** The connected wallet, once it has signed in; undefined before. */
   readonly account: Account | undefined;
-  readonly isSigningIn: boolean;
-  /** Why the last sign-in failed, until the next attempt. */
-  readonly error: string | undefined;
-  readonly signIn: () => Promise<void>;
+  /** Opens the sign-in dialog, where the wallet signs once the terms are accepted. */
+  readonly promptSignIn: () => void;
   /** Saves the nickname; resolves to why it was refused, or undefined once saved. */
   readonly setNickname: (nickname: string) => Promise<string | undefined>;
 }
 
+function promptNothing() {
+  // Outside a SessionProvider there is no wallet to sign in.
+}
+
 const SessionContext = createContext<Session>({
   account: undefined,
-  isSigningIn: false,
-  error: undefined,
-  signIn: () => Promise.resolve(),
+  promptSignIn: promptNothing,
   setNickname: () => Promise.resolve('Connect a wallet first.'),
 });
 
@@ -44,9 +46,10 @@ const NICKNAME_ERRORS: Record<string, string> = {
 const toBase64 = (bytes: Uint8Array) => btoa(String.fromCodePoint(...bytes));
 
 /**
- * Signs the connected wallet in to apps/api by signing a one-time message: once on connect, again
- * from the wallet menu if that was declined. The session is an HttpOnly cookie on the API; the
- * page only learns which wallet it belongs to. Disconnecting signs out.
+ * Signs the connected wallet in to apps/api by signing a one-time message, from a dialog where its
+ * owner accepts the terms first: once on connect, again from the wallet menu if that was declined.
+ * The session is an HttpOnly cookie on the API; the page only learns which wallet it belongs to.
+ * Disconnecting signs out.
  */
 export function SessionProvider({
   apiUrl,
@@ -61,9 +64,11 @@ export function SessionProvider({
   /** The last account the API confirmed; it counts only while that wallet is connected. */
   const [confirmed, setAccount] = useState<Account>();
   const account = confirmed?.address === owner ? confirmed : undefined;
+  /** The wallet the sign-in dialog is open for; a disconnect or another wallet closes it. */
+  const [promptedFor, setPromptedFor] = useState<string>();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [error, setError] = useState<string>();
-  /** Wallets asked to sign once already, so a declined prompt does not come back by itself. */
+  /** Wallets asked to sign once already, so a declined dialog does not come back by itself. */
   const asked = useRef(new Set<string>());
   const previous = useRef<string>(undefined);
 
@@ -100,6 +105,7 @@ export function SessionProvider({
       });
       if (session?.ok !== true) throw new Error('The signature was not accepted. Try again.');
       setAccount((await session.json()) as Account);
+      setPromptedFor(undefined);
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : 'Sign-in failed.');
     } finally {
@@ -111,8 +117,12 @@ export function SessionProvider({
     const before = previous.current;
     previous.current = owner;
     if (owner === undefined) {
-      // A wallet that was connected and is not any more: end its session too.
-      if (before !== undefined) void call('/v1/auth/session', { method: 'DELETE' });
+      // A wallet that was connected and is not any more: end its session too, and ask it again
+      // when it reconnects.
+      if (before !== undefined) {
+        asked.current.delete(before);
+        void call('/v1/auth/session', { method: 'DELETE' });
+      }
       return;
     }
     const stale = new AbortController();
@@ -126,7 +136,8 @@ export function SessionProvider({
         return;
       }
       asked.current.add(owner);
-      await signIn();
+      setError(undefined);
+      setPromptedFor(owner);
     })();
     return () => {
       stale.abort();
@@ -134,6 +145,11 @@ export function SessionProvider({
     // signIn and call change every render; the session only follows the connected wallet.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owner]);
+
+  function promptSignIn() {
+    setError(undefined);
+    setPromptedFor(owner);
+  }
 
   async function setNickname(nickname: string): Promise<string | undefined> {
     const response = await call('/v1/profiles/me', {
@@ -151,8 +167,20 @@ export function SessionProvider({
   }
 
   return (
-    <SessionContext value={{ account, isSigningIn, error, signIn, setNickname }}>
+    <SessionContext value={{ account, promptSignIn, setNickname }}>
       {children}
+      {promptedFor !== undefined && promptedFor === owner && account === undefined && (
+        <SignInDialog
+          isSigningIn={isSigningIn}
+          error={error}
+          onSignIn={() => {
+            void signIn();
+          }}
+          onClose={() => {
+            setPromptedFor(undefined);
+          }}
+        />
+      )}
     </SessionContext>
   );
 }
