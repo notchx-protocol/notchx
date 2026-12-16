@@ -96,6 +96,28 @@ cd /root/notchx-warm && docker compose -p notchx-warm build --pull
 
 7. Only now, add the repository's Actions secrets `COOLIFY_URL` (the dashboard's base URL, over HTTPS, without `/api`), `COOLIFY_TOKEN` and `COOLIFY_RESOURCE_UUID`. Until all three exist, the Deploy workflow skips with a notice; with them set before the cutover, a merge to `main` would start the new stack beside the old one. From now on, each push to `main` that passes CI redeploys. A deploy recreates every container; the engine then waits for its next due run, so no run is added.
 
+## Zero-downtime deploys
+
+Coolify has no rolling update for a Docker Compose resource: it builds the new images, stops every old container one after another, and only then starts the new ones. Two things keep the sites up meanwhile:
+
+- `init: true` in `compose.yaml` makes each `docker stop` take about a second instead of the whole grace period.
+- `deploy/standby.sh` keeps standby copies of `api`, `web`, `docs` and `landing` on ports 3710–3713, and the host nginx falls back to them (the `backup` upstreams in `deploy/nginx/notchx.site.conf`). Each copy clones its live container. The copies follow a deploy once the new containers have run for two minutes.
+
+Install it once, as root, from a checkout of `main`:
+
+```bash
+install -m 700 deploy/standby.sh /root/notchx-standby.sh
+/root/notchx-standby.sh                                   # starts the four copies
+for port in 3710 3711 3712 3713; do curl -s -o /dev/null -w "$port %{http_code}\n" "http://127.0.0.1:$port/"; done
+line='* * * * * flock -n /root/notchx-standby.lock /root/notchx-standby.sh >> /root/notchx-standby.log 2>&1'
+(crontab -l; printf '%s\n' "$line") | crontab -
+deploy/nginx/install.sh
+```
+
+The script names the Coolify resource's UUID; a new resource needs it changed. A new public service or port needs the same change in the script and in the nginx upstreams. Sign-in challenges live in one API process, so a sign-in that starts before a deploy and ends during it fails once and is asked again; sessions are in SQLite and work on both copies.
+
+To remove it: delete the cron line, then `docker rm -f notchx-standby-api notchx-standby-web notchx-standby-docs notchx-standby-landing` and `docker network rm notchx-standby`. The upstreams can stay; nginx only uses a backup when the live container fails.
+
 ## Rollback
 
 1. In Coolify, **Stop** the resource, then keep it from coming back: `gh workflow disable deploy.yml` (or delete the `COOLIFY_TOKEN` secret).
