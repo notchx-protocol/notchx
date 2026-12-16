@@ -4,13 +4,14 @@ import { notFound } from 'next/navigation';
 import { AgentAvatar } from '@/components/agent-avatar';
 import { PercentChange } from '@/components/percent-change';
 import { env } from '@/env';
+import { RaceChart } from '@/features/league/race-chart';
 import { Podium } from '@/features/league/standings';
 import { loadReceipts, priceReceipts } from '@/features/receipts/load';
 import { leaderboard } from '@/features/receipts/track-record';
 import { loadSeasonRecords } from '@/features/seasons/records';
 import { SeasonStatus } from '@/features/seasons/season-status';
 import { agentName, playStyle } from '@/lib/agent-name';
-import { getLeague, getSeasonResult } from '@/lib/api';
+import { getLeague, getSeasonRace, getSeasonResult } from '@/lib/api';
 import { formatDateTime, formatSol } from '@/lib/format';
 
 import type { SeasonRecord } from '@/features/seasons/records';
@@ -239,10 +240,11 @@ export default async function SeasonPage({ params }: Properties) {
   if (!Number.isSafeInteger(id) || id < 1) {
     notFound();
   }
-  const [league, result, receipts] = await Promise.all([
+  const [league, result, receipts, race] = await Promise.all([
     getLeague(),
     getSeasonResult(id),
     loadReceipts(),
+    getSeasonRace(id),
   ]);
   const season = league?.seasons.find((item) => item.id === id);
   if (league === undefined || season === undefined) {
@@ -323,6 +325,7 @@ export default async function SeasonPage({ params }: Properties) {
               <h2 id="podium-heading" className="text-[15px]">
                 {isFinal ? 'Final podium' : 'Podium as scored so far'}
               </h2>
+              {race !== undefined && race.series.length > 0 && <RaceChart race={race} />}
               <div className="mx-auto max-w-3xl">
                 <Podium
                   standings={standings}

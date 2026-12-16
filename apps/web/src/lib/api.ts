@@ -200,6 +200,30 @@ export async function getSeasonResult(id: number) {
   return get<SeasonResult>(`/v1/league/${String(id)}/result`);
 }
 
+/** How each agent's average moved through a season, run by run; times in Unix seconds. */
+export interface SeasonRace {
+  readonly season: {
+    readonly id: number;
+    readonly startsAt: number;
+    readonly lockAt: number;
+    readonly endsAt: number;
+  };
+  readonly series: readonly {
+    readonly player: string;
+    readonly points: readonly { readonly at: number; readonly average: number }[];
+    readonly calls: readonly number[];
+  }[];
+}
+
+/** Extra to the standings, so undefined when it cannot be read rather than failing the page. */
+export async function getSeasonRace(id: number) {
+  try {
+    return await get<SeasonRace>(`/v1/league/${String(id)}/race`);
+  } catch {
+    return;
+  }
+}
+
 /** A wallet's nickname, read fresh because its owner can change it; null without one or on error. */
 export async function getNickname(address: string): Promise<string | null> {
   try {

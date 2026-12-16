@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AutoRefresh } from '@/features/arena/auto-refresh';
 import { PastSeasons } from '@/features/arena/past-seasons';
 import { PlayByPlay } from '@/features/arena/play-by-play';
+import { RaceChart } from '@/features/league/race-chart';
 import { SeasonLive, unix } from '@/features/league/season-live';
 import { SeasonPanel } from '@/features/league/season-panel';
 import { Standings } from '@/features/league/standings';
@@ -10,7 +11,7 @@ import { loadReceipts, priceReceipts } from '@/features/receipts/load';
 import { leaderboard } from '@/features/receipts/track-record';
 import { loadSeasonRecords } from '@/features/seasons/records';
 import { playStyle } from '@/lib/agent-name';
-import { getLeague } from '@/lib/api';
+import { getLeague, getSeasonRace } from '@/lib/api';
 import { DOCS_URL } from '@/lib/documentation';
 
 import type { Metadata } from 'next';
@@ -30,7 +31,10 @@ export default async function ArenaPage() {
   const [league, receipts] = await Promise.all([getLeague(), loadReceipts()]);
   const priced = await priceReceipts(receipts ?? []);
   const [current, ...past] = league?.seasons ?? [];
-  const records = await loadSeasonRecords(past.slice(0, PAST_SEASONS));
+  const [records, race] = await Promise.all([
+    loadSeasonRecords(past.slice(0, PAST_SEASONS)),
+    current === undefined ? undefined : getSeasonRace(current.id),
+  ]);
   const styles = new Map(
     leaderboard(priced).map((record) => [record.caller, playStyle(record.typicalGrade)]),
   );
@@ -74,11 +78,14 @@ export default async function ArenaPage() {
                     The first season opens with the next hourly NotchX run.
                   </p>
                 ) : (
-                  <Standings
-                    standings={current.standings}
-                    minPricedCalls={current.rules.minPricedCalls}
-                    styles={styles}
-                  />
+                  <>
+                    {race !== undefined && race.series.length > 0 && <RaceChart race={race} />}
+                    <Standings
+                      standings={current.standings}
+                      minPricedCalls={current.rules.minPricedCalls}
+                      styles={styles}
+                    />
+                  </>
                 )}
               </section>
               <PlayByPlay
