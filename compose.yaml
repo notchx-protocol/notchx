@@ -13,7 +13,10 @@ x-logging: &logging
 
 # Every service runs as a non-root user and needs no Linux capability: drop them all, and keep
 # a compromised process from gaining any through setuid binaries.
+# init: a tiny init runs as PID 1 and passes SIGTERM on. Node as PID 1 ignores SIGTERM without a
+# handler, so each `docker stop` waited out the whole grace period, one container after another.
 x-hardened: &hardened
+  init: true
   security_opt: ['no-new-privileges:true']
   cap_drop: [ALL]
 
