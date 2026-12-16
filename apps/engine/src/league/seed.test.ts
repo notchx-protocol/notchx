@@ -107,11 +107,19 @@ describe('topUps', () => {
     const plan = topUps({ season: SEASON, entries: STANDINGS, now: NOW, budget: SOL });
     const after = oddsAfter(plan);
 
-    expect(plan.map(({ player }) => player)).toStrictEqual(['eager', 'jolly']);
+    expect(plan.map(({ player }) => player)).toStrictEqual(['jolly', 'eager']);
     for (let place = 0; place < after.length - 1; place += 1) {
       expect((after[place] ?? 0) * 1.05).toBeLessThanOrEqual(after[place + 1] ?? 0);
     }
     expect(plan.reduce((sum, { stake }) => sum + stake, 0n)).toBeLessThan(SOL / 2n);
+  });
+
+  it('fixes the top places first when only one wallet is free', () => {
+    const [first] = topUps({ season: SEASON, entries: STANDINGS, now: NOW, budget: SOL });
+    const after = oddsAfter(first === undefined ? [] : [first]);
+
+    expect(after[0] ?? 0).toBeLessThan(after[1] ?? 0);
+    expect(after[1] ?? 0).toBeLessThan(after[2] ?? 0);
   });
 
   it('adds nothing when the order holds or the budget is spent', () => {

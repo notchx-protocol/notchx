@@ -156,7 +156,7 @@ async function seedPlace(
 /** Top-ups stop this long before bets close, so none lands after. */
 const LOCK_MARGIN_SECONDS = 300;
 /** Top-up wallets: each bets at most once a season, so this caps a season's top-ups. */
-const TOP_UP_WALLETS = 6;
+const TOP_UP_WALLETS = 24;
 
 /** A wallet derived from the treasury's secret and a label, so there is no key file to keep. */
 async function derivedSigner(secret: string, label: string): Promise<KeyPairSigner> {

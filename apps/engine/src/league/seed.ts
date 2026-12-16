@@ -65,7 +65,8 @@ function withStake(
  * less: from the bottom up, any agent that pays within `trigger` of the one below it gets the
  * least stake that opens a gap of `margin` (the slack keeps small drifts from costing a bet
  * every hour). Bets only add, so this tops up the agents that climbed; it
- * spends at most `budget`. `entries` are in standing order, the leader first.
+ * spends at most `budget`. `entries` are in standing order, the leader first, and so is the plan:
+ * a run with fewer wallets than bets fixes the top places, where an upside-down price shows most.
  */
 export function topUps(input: {
   readonly season: Season;
@@ -105,7 +106,7 @@ export function topUps(input: {
     left -= stake;
     plan.push({ player: entry.player, stake });
   }
-  return plan;
+  return plan.toReversed();
 }
 
 /** A reference agent below this can pay only a couple more entry fees (0.05 SOL each). */
