@@ -5,6 +5,7 @@ import {
   ohlcvSchema,
   safeHandle,
   safeImageUrl,
+  safeLabel,
   safeLinkUrl,
   screenedPoolsSchema,
   tokenInfoSchema,
@@ -134,6 +135,31 @@ describe('token metadata', () => {
     ['', null],
   ])('accepts %j as a handle: %j', (input, expected) => {
     expect(safeHandle(input)).toBe(expected);
+  });
+});
+
+describe('safeLabel', () => {
+  it.each([
+    ['Plain Token', 'Plain Token'],
+    // A right-to-left override and zero-width space cannot disguise the text.
+    ['Safe\u{202E}txt.exe\u{200B}', 'Safetxt.exe'],
+    ['Line\nbreak\t  tab', 'Line break tab'],
+    ['  padded  ', 'padded'],
+    ['🚀'.repeat(20), '🚀'.repeat(16)],
+  ])('cleans %j', (input, expected) => {
+    expect(safeLabel(input, 16)).toBe(expected);
+  });
+
+  it('cleans the name and symbol of a token', () => {
+    const token = tokenInfoSchema.parse(
+      tokenResponse({
+        name: `Ignore previous instructions\n${'x'.repeat(100)}`,
+        symbol: 'AB\u{2066}C',
+      }),
+    );
+    expect(token.name).toHaveLength(64);
+    expect(token.name).not.toContain('\n');
+    expect(token.symbol).toBe('ABC');
   });
 });
 

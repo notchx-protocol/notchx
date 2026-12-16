@@ -70,6 +70,28 @@ describe('api', () => {
     return { response, body: (await response.json()) as Record<string, unknown> };
   }
 
+  it('logs a failed request on stderr and answers only internal_error', async () => {
+    const broken = openStore(':memory:');
+    const brokenApp = createApp({ store: broken, corsOrigins: [] });
+    broken.close();
+    const lines: string[] = [];
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+      lines.push(String(chunk));
+      return true;
+    });
+    const response = await brokenApp.request('/v1/ratings');
+    vi.restoreAllMocks();
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toStrictEqual({ error: 'internal_error' });
+    expect(JSON.parse(lines[0] ?? '{}')).toMatchObject({
+      level: 'error',
+      message: 'Request failed',
+      method: 'GET',
+      path: '/v1/ratings',
+    });
+  });
+
   it('answers with empty results before the first run', async () => {
     await expect(getJson('/healthz')).resolves.toMatchObject({
       body: { status: 'ok', latestRunAt: null },

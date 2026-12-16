@@ -219,4 +219,19 @@ describe('wallet sign-in and nicknames', () => {
     expect(preflight.headers.get('access-control-allow-credentials')).toBe('true');
     expect(methodology.headers.get('cache-control')).toBe('public, max-age=60');
   });
+
+  it('lets the landing page read public data, but never with the session', async () => {
+    const methodology = await app.request('/v1/methodology', { headers: { origin: LANDING } });
+    const preflight = await app.request('/v1/auth/session', {
+      method: 'OPTIONS',
+      headers: { origin: LANDING, 'access-control-request-method': 'POST' },
+    });
+
+    expect(methodology.headers.get('access-control-allow-origin')).toBe(LANDING);
+    expect(methodology.headers.get('access-control-allow-credentials')).toBeNull();
+    // Shared caches keep one answer per origin.
+    expect(methodology.headers.get('vary')).toContain('Origin');
+    expect(preflight.headers.get('access-control-allow-credentials')).toBeNull();
+    expect(preflight.headers.get('access-control-allow-methods')).toBe('GET');
+  });
 });
