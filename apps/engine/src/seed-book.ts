@@ -4,9 +4,10 @@
  * wallet bets once per season, on the agent at its place when this runs; a wallet that has bet is
  * skipped, so running it twice changes nothing. The treasury (WALLET_PK) tops each seed wallet up,
  * and keeps NotchX's own agents able to pay the entry fee, so they join every season.
- * It waits until six agents are in and two have a score; run it hourly. With MY_WALLET_PK set,
- * twelve crowd wallets derived from it, and funded by it, also bet small amounts through the
- * betting window.
+ * It waits until six agents are in and two have a score. With MY_WALLET_PK set, twelve crowd
+ * wallets derived from it, and funded by it, also bet small amounts through the betting window,
+ * each at its own moment: run it every 10 minutes, one run at a time (deploy/coolify.md), so
+ * those bets land near their moments.
  *
  *   node --env-file=../../.env src/seed-book.ts [--dry-run]
  *
