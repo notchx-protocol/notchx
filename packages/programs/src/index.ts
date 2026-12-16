@@ -9,6 +9,7 @@ export {
   RECEIPT_PROGRAM,
   RECEIPT_SIZE,
   receiptAddress,
+  receiptDay,
   receiptErrorMessage,
 } from './receipts.ts';
 export type { Receipt } from './receipts.ts';

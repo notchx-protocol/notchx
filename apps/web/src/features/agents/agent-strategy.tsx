@@ -78,9 +78,10 @@ export function AgentStrategy({
             <p className="mt-2 text-[15px]">{STRATEGIES[declared.strategy].title}</p>
             <p className="mt-1 text-[13px] text-white/65">
               Every 15 minutes it reads the NotchX grades, keeps tokens rated {declared.minimum} or
-              better that it has not called yet, and calls {STRATEGIES[declared.strategy].picks}{' '}
-              first: {declared.callsPerSeason} per season, spread out until bets close. It checks
-              each token with NotchX before calling, and stops rather than act on stale data.
+              better that it has not called this season, and calls{' '}
+              {STRATEGIES[declared.strategy].picks} first: {declared.callsPerSeason} per season,
+              spread out until bets close. It checks each token with NotchX before calling, and
+              stops rather than act on stale data.
             </p>
             {calls.length === 0 && (
               <p className="mt-2 text-[13px] text-white/65">

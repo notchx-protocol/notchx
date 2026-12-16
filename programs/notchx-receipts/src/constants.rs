@@ -9,3 +9,5 @@ pub const NOTCHX_SCHEMA: Pubkey = pubkey!("ACUG6gCp4ZEiroBihrUzXXpbP7fj1V8FNtTNx
 pub const GRADES: [&str; 10] = ["D", "C", "CC", "CCC", "B", "BB", "BBB", "A", "AA", "AAA"];
 
 pub const RECEIPT_SEED: &[u8] = b"receipt";
+/// A receipt's day is its UTC day: the Unix time divided by this.
+pub const SECONDS_PER_DAY: i64 = 86_400;

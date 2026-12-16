@@ -3,11 +3,13 @@ use {
     carbon_core::{account_utils::next_account, deserialize::ArrangeAccounts},
     solana_pubkey::Pubkey,
 };
-/// Posts the caller's receipt on `mint`: one per wallet and token, for good.
+/// Posts the caller's receipt on `mint` for `day`, today's UTC day (Unix time / 86,400):
+/// one per wallet, token and day, for good.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, borsh::BorshSerialize, borsh::BorshDeserialize, PartialEq)]
 pub struct Post {
     pub mint: Pubkey,
+    pub day: u32,
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -5,13 +5,13 @@ description: What NotchX puts on Solana, and the addresses to check it against.
 
 Everything a player can check lives on Solana devnet: run hashes, grades, receipts, season pots and results.
 
-| What            | How                                                                                               |
-| --------------- | ------------------------------------------------------------------------------------------------- |
-| Run commitments | Each run's SHA-256 in an SPL Memo transaction. See [Proof on Solana](/ratings/proof).             |
-| Grades          | A Solana Attestation Service attestation per token. See [Attestations](/solana/attestations).     |
-| Calls           | One receipt per wallet and token in `notchx-receipts`. See [Receipts program](/solana/receipts).  |
-| Seasons         | Pots, entries and result hashes in `notchx-league`. See [League program](/solana/league-program). |
-| Risk signals    | SPL mint and freeze authorities feed the grade and its caps.                                      |
+| What            | How                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------- |
+| Run commitments | Each run's SHA-256 in an SPL Memo transaction. See [Proof on Solana](/ratings/proof).                     |
+| Grades          | A Solana Attestation Service attestation per token. See [Attestations](/solana/attestations).             |
+| Calls           | One receipt per wallet, token and UTC day in `notchx-receipts`. See [Receipts program](/solana/receipts). |
+| Seasons         | Pots, entries and result hashes in `notchx-league`. See [League program](/solana/league-program).         |
+| Risk signals    | SPL mint and freeze authorities feed the grade and its caps.                                              |
 
 ## Addresses (devnet)
 

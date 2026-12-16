@@ -59,7 +59,7 @@ export interface PickOptions {
   readonly strategy: Strategy;
   /** The worst grade the agent will call. */
   readonly minimum: Grade;
-  /** Mints this wallet already called: a receipt is one per wallet and token, for good. */
+  /** Mints this wallet already called this season, or today: one receipt per token a day. */
   readonly called: ReadonlySet<string>;
 }
 

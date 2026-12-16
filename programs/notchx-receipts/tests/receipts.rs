@@ -23,6 +23,8 @@ const RUN_ID: u32 = 30;
 
 // Anchor numbers custom errors from 6000, in declaration order.
 const BAD_ATTESTATION: u32 = 6000;
+const WRONG_DAY: u32 = 6001;
+const DAY: i64 = 86_400;
 
 struct Env {
     svm: LiteSVM,
@@ -122,8 +124,15 @@ fn setup() -> Env {
     env
 }
 
-fn receipt_address(env: &Env, caller: &Pubkey) -> Pubkey {
-    let seeds: &[&[u8]] = &[RECEIPT_SEED, env.mint.as_ref(), caller.as_ref()];
+/// Today's UTC day on the test validator's clock.
+fn today(env: &Env) -> u32 {
+    let clock: Clock = env.svm.get_sysvar();
+    u32::try_from(clock.unix_timestamp / DAY).unwrap()
+}
+
+fn receipt_address(env: &Env, caller: &Pubkey, day: u32) -> Pubkey {
+    let day = day.to_le_bytes();
+    let seeds: &[&[u8]] = &[RECEIPT_SEED, env.mint.as_ref(), caller.as_ref(), &day];
     Pubkey::find_program_address(seeds, &notchx_receipts::id()).0
 }
 
@@ -150,7 +159,12 @@ fn assert_error<T>(result: Result<T, String>, code: u32) {
 }
 
 fn post(env: &mut Env, caller: &Keypair) -> Result<Receipt, String> {
-    let receipt = receipt_address(env, &caller.pubkey());
+    let day = today(env);
+    post_on(env, caller, day)
+}
+
+fn post_on(env: &mut Env, caller: &Keypair, day: u32) -> Result<Receipt, String> {
+    let receipt = receipt_address(env, &caller.pubkey(), day);
     let instruction = Instruction {
         program_id: notchx_receipts::id(),
         accounts: notchx_receipts::accounts::Post {
@@ -160,7 +174,11 @@ fn post(env: &mut Env, caller: &Keypair) -> Result<Receipt, String> {
             system_program: system_program::ID,
         }
         .to_account_metas(None),
-        data: notchx_receipts::instruction::Post { mint: env.mint }.data(),
+        data: notchx_receipts::instruction::Post {
+            mint: env.mint,
+            day,
+        }
+        .data(),
     };
     send(&mut env.svm, instruction, caller)?;
     let account = env.svm.get_account(&receipt).unwrap();
@@ -186,7 +204,7 @@ fn stamps_the_receipt_with_the_grade_and_run_of_the_day() {
 fn posts_even_when_someone_prefunds_the_receipt_address() {
     let mut env = setup();
     let alice = env.alice.insecure_clone();
-    let receipt = receipt_address(&env, &alice.pubkey());
+    let receipt = receipt_address(&env, &alice.pubkey(), today(&env));
     let prefund = env.svm.minimum_balance_for_rent_exemption(0);
     env.svm.airdrop(&receipt, prefund).unwrap();
 
@@ -201,16 +219,46 @@ fn posts_even_when_someone_prefunds_the_receipt_address() {
 }
 
 #[test]
-fn keeps_one_receipt_per_wallet_and_token_for_good() {
+fn keeps_one_receipt_per_wallet_token_and_day_for_good() {
     let mut env = setup();
     let alice = env.alice.insecure_clone();
+    let first_day = today(&env);
     post(&mut env, &alice).unwrap();
 
-    // A better grade later does not let Alice post again at a better moment.
+    // A better grade later that day does not let Alice post again at a better moment.
     set_grade(&mut env, "AA");
     assert!(post(&mut env, &alice).is_err());
     let bob = env.bob.insecure_clone();
     assert_eq!(post(&mut env, &bob).unwrap().grade, rank("AA"));
+
+    // The next day is a new call, and the first receipt stays as it was.
+    set_time(&mut env.svm, NOW + DAY);
+    let mint = env.mint;
+    set_attestation(
+        &mut env,
+        &Attestation {
+            owner: SAS_PROGRAM,
+            mint,
+            credential: NOTCHX_CREDENTIAL,
+            grade: "AA",
+            expiry: FRESH + DAY,
+        },
+    );
+    assert_eq!(post(&mut env, &alice).unwrap().posted_at, NOW + DAY);
+    let first = receipt_address(&env, &alice.pubkey(), first_day);
+    let account = env.svm.get_account(&first).unwrap();
+    let kept = Receipt::try_deserialize(&mut account.data.as_slice()).unwrap();
+    assert_eq!((kept.grade, kept.posted_at), (rank("CCC"), NOW));
+}
+
+#[test]
+fn takes_only_today_as_the_day() {
+    let mut env = setup();
+    let alice = env.alice.insecure_clone();
+    let day = today(&env);
+    assert_error(post_on(&mut env, &alice, day + 1), WRONG_DAY);
+    assert_error(post_on(&mut env, &alice, day - 1), WRONG_DAY);
+    assert_eq!(post_on(&mut env, &alice, day).unwrap().posted_at, NOW);
 }
 
 #[test]

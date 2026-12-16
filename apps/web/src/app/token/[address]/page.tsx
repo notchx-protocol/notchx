@@ -102,7 +102,7 @@ export default async function TokenPage({ params }: Properties) {
           grade={token.grade}
           rpcUrl={env.SOLANA_RPC_URL}
           isAttested={attestation !== null}
-          callers={receipts?.map((receipt) => receipt.caller)}
+          calls={receipts?.map(({ caller, postedAt }) => ({ caller, postedAt }))}
         />
       }
     >

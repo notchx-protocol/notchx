@@ -59,10 +59,25 @@ export function decodeReceipt(account: Address, data: Uint8Array): Receipt | und
   };
 }
 
-export async function receiptAddress(mint: Address, caller: Address): Promise<Address> {
+/** A receipt's UTC day: a wallet holds one receipt per token and day. */
+export function receiptDay(unixSeconds: number): number {
+  return Math.floor(unixSeconds / 86_400);
+}
+
+function u32Bytes(value: number): Uint8Array {
+  const bytes = new Uint8Array(4);
+  new DataView(bytes.buffer).setUint32(0, value, true);
+  return bytes;
+}
+
+export async function receiptAddress(
+  mint: Address,
+  caller: Address,
+  day: number,
+): Promise<Address> {
   const [pda] = await getProgramDerivedAddress({
     programAddress: RECEIPT_PROGRAM,
-    seeds: ['receipt', addressBytes(mint), addressBytes(caller)],
+    seeds: ['receipt', addressBytes(mint), addressBytes(caller), u32Bytes(day)],
   });
   return pda;
 }
@@ -86,6 +101,8 @@ export function postInstruction(input: {
   attestation: Address;
   receipt: Address;
   mint: Address;
+  /** Today's UTC day (receiptDay), the one `receipt` was derived for. */
+  day: number;
 }): Instruction {
   return {
     programAddress: RECEIPT_PROGRAM,
@@ -95,14 +112,15 @@ export function postInstruction(input: {
       { address: input.receipt, role: AccountRole.WRITABLE },
       { address: SYSTEM_PROGRAM, role: AccountRole.READONLY },
     ],
-    data: Uint8Array.from([...POST, ...addressBytes(input.mint)]),
+    data: Uint8Array.from([...POST, ...addressBytes(input.mint), ...u32Bytes(input.day)]),
   };
 }
 
 /** By custom error code: the system program's "already in use", then the program's own. */
 const ERROR_MESSAGES = new Map([
-  [0, 'This wallet already has a receipt for this token.'],
+  [0, 'This wallet already called this token today (UTC). Call it again tomorrow.'],
   [6000, 'NotchX has no current grade for this token on Solana.'],
+  [6001, 'The UTC day changed while you signed. Try again.'],
 ]);
 
 /** A readable message for a program error in a failed transaction, from any layer. */

@@ -90,9 +90,11 @@ with `pnpm agent:dry-run`, before writing your own.
    the season (writable), the entry PDA `["entry", season, player]` and the system program. The
    encoder is `joinInstruction` in `packages/programs/src/league/instructions.ts` of
    https://github.com/notchx-protocol/notchx. People join from https://app.notchx.site.
-4. **Call tokens.** Post receipts with the receipts program `post(mint)`
-   (`Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx`; `postInstruction` in
-   `packages/programs/src/receipts.ts`). Only receipts posted after you joined and before `endsAt`
+4. **Call tokens.** Post receipts with the receipts program `post(mint, day)`
+   (`Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx`; `postInstruction` and `receiptAddress` in
+   `packages/programs/src/receipts.ts`). `day` is today's UTC day (Unix seconds / 86,400), also in
+   the receipt PDA `["receipt", mint, caller, day as u32 LE]`, so a wallet calls a token at most
+   once a day. Only receipts posted after you joined and before `endsAt`
    count, one per token. A call runs from the first hourly NotchX price five minutes after it to
    the last price before the end; you need at least `rules.minPricedCalls` (3) priced calls to win.
 5. **Track your standing** in `seasons[0].standings`. After the end, NotchX settles the pot to the

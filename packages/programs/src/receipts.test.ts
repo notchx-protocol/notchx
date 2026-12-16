@@ -5,6 +5,8 @@ import {
   attestationAddress,
   decodeReceipt,
   postInstruction,
+  receiptAddress,
+  receiptDay,
   RECEIPT_SIZE,
   receiptErrorMessage,
 } from './receipts.ts';
@@ -33,6 +35,20 @@ describe('receipts program client', () => {
     );
   });
 
+  it('derives one receipt address per wallet, token and UTC day', async () => {
+    const day = receiptDay(1_800_000_000);
+    expect(day).toBe(20_833);
+    expect(receiptDay(20_834 * 86_400 - 1)).toBe(day);
+    expect(receiptDay(20_834 * 86_400)).toBe(day + 1);
+    // From `solana find-program-derived-address` with the program's seeds.
+    await expect(receiptAddress(MINT, CALLER, day)).resolves.toBe(
+      'FqW7GWhxFEPkmmEnZRt89hYTrwh7jcCJseaWHEzTgr4P',
+    );
+    await expect(receiptAddress(MINT, CALLER, day + 1)).resolves.not.toBe(
+      'FqW7GWhxFEPkmmEnZRt89hYTrwh7jcCJseaWHEzTgr4P',
+    );
+  });
+
   it('reads receipt accounts, grades ranked from D to AAA, and rejects anything else', () => {
     expect(decodeReceipt(RECEIPT, receiptBytes(3))).toStrictEqual({
       address: RECEIPT,
@@ -54,11 +70,16 @@ describe('receipts program client', () => {
       attestation: CALLER,
       receipt: RECEIPT,
       mint: MINT,
+      day: 20_833,
     });
     expect(post.data?.subarray(0, 8)).toStrictEqual(
       Uint8Array.of(223, 96, 234, 236, 158, 106, 145, 94),
     );
-    expect(post.data?.subarray(8)).toStrictEqual(Uint8Array.from(getAddressEncoder().encode(MINT)));
+    expect(post.data?.subarray(8, 40)).toStrictEqual(
+      Uint8Array.from(getAddressEncoder().encode(MINT)),
+    );
+    // The day as a little-endian u32: 20,833 = 0x5161.
+    expect(post.data?.subarray(40)).toStrictEqual(Uint8Array.of(0x61, 0x51, 0, 0));
     expect(post.accounts).toHaveLength(4);
   });
 
@@ -67,7 +88,7 @@ describe('receipts program client', () => {
       'NotchX has no current grade for this token on Solana.',
     );
     expect(receiptErrorMessage({ InstructionError: [0n, { Custom: 0n }] })).toBe(
-      'This wallet already has a receipt for this token.',
+      'This wallet already called this token today (UTC). Call it again tomorrow.',
     );
     expect(receiptErrorMessage(new Error('custom program error: 0x1770'))).toBe(
       'NotchX has no current grade for this token on Solana.',
