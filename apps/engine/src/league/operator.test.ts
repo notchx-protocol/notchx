@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { address } from '@solana/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { seasonAddress } from '@notchx/programs';
+import { LEAGUE_RULES, seasonAddress } from '@notchx/programs';
 import type { Entry, Receipt, Season } from '@notchx/programs';
 import { openStore } from '@notchx/store';
 import type { PriceObservation, Store } from '@notchx/store';
@@ -13,7 +13,8 @@ import { runLeague } from './operator.ts';
 import type { LeagueChain } from './chain.ts';
 import type { Instruction } from '@solana/kit';
 
-const START = 1_800_000_000;
+// Before LEAGUE_RULES.from: scored from hourly prices.
+const START = 1_797_000_000;
 const END = START + 24 * 3600;
 const HOUR = 3600;
 /** Season 1's real address: the league forgets seasons stored under any other. */
@@ -155,6 +156,28 @@ describe('runLeague', () => {
     expect(view.getUint32(8, true)).toBe(1);
     expect(view.getBigUint64(12, true)).toBe(CONFIG.entryFee);
     expect(view.getBigInt64(28, true) - view.getBigInt64(20, true)).toBe(24n * 3600n);
+  });
+
+  it('scores a season from LEAGUE_RULES.from on the 5-minute candles it recorded', async () => {
+    const start = LEAGUE_RULES.from;
+    for (const mint of ['m1', 'm2', 'm3']) {
+      store.recordCandles(mint, '5m', 'pool', [
+        { timestamp: start + 600, open: 1, high: 3, low: 1, close: 3, volume: 1 },
+      ]);
+    }
+    const receipts = RECEIPTS.map((receipt) => ({ ...receipt, postedAt: start + 60 }));
+
+    await run([season({ startsAt: start, endsAt: start + 24 * HOUR })], start + HOUR, receipts);
+
+    // Three calls from 1 to 3 over ten stakes: +60%. Bob's one call is too few to win.
+    expect(JSON.parse(store.leagueSeason(1)?.result ?? '{}')).toMatchObject({
+      rules: { slots: 10 },
+      winner: ALICE,
+      standings: [
+        { player: ALICE, pricedCalls: 3, average: 60 },
+        { player: BOB, pricedCalls: 1, average: 20, eligible: false },
+      ],
+    });
   });
 
   it('scores a running season without touching Solana', async () => {

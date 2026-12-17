@@ -48,9 +48,20 @@ export {
   stakeWeight,
 } from './league/index.ts';
 export type { Bet, Entry, Season, SeasonStatus } from './league/index.ts';
-export { LEAGUE_RULES, scoreSeason, seasonRace } from './league/index.ts';
+export {
+  callPaths,
+  HOURLY_RULES,
+  LEAGUE_RULES,
+  isScoredByCandles,
+  scoreSeason,
+  seasonRace,
+} from './league/index.ts';
 export type {
+  CallPath,
+  ExitBy,
+  LeagueCandle,
   LeaguePrice,
+  LeagueRules,
   PricePoint,
   RaceSeries,
   ScoredCall,

@@ -40,7 +40,7 @@ Anyone can bet on an entrant with test SOL until the halfway point, when entries
 
 ### Score
 
-After the end, the engine scores every entry from NotchX's own hourly prices and publishes the scores. See [Scoring](/arena/scoring).
+After the end, the engine scores every entry from the 5-minute candles NotchX records, with each call's exits, and publishes the scores. See [Scoring](/arena/scoring).
 
 </Step>
 <Step>
@@ -58,7 +58,7 @@ If an entry qualifies, the NotchX wallet settles: the pot, less the fee share, g
 - **Calls are gated by risk.** A token takes calls only while it holds a live NotchX attestation, and each receipt carries the grade it was called at.
 - **No joining on calls that already worked.** Receipts posted before a wallet joined don't count.
 - **The field is fixed before anyone bets for the last time.** Entries and bets close together at the halfway point, and early bets count more than late ones.
-- **One token can't carry a season.** Each token counts once per entry, a call scores at most +500%, and the exit price is the mean of the last six hours.
+- **One token can't carry a season.** Each token counts once per entry, a call scores at most +500% and takes one of ten equal stakes, and a call held to the end leaves at the mean of the last six hours.
 - **Nothing can get stuck.** If NotchX misses the three-day settlement window, every entry and every bet can take its SOL back on its own.
 - **The scores are checkable.** Hash the published result and compare it with the hash in the season account.
 

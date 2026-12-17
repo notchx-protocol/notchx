@@ -1,19 +1,22 @@
 import { Hono } from 'hono';
 
 import {
+  callPaths,
   decodeAccounts,
   decodeEntry,
   decodeReceipt,
   LEAGUE_PROGRAM,
+  LEAGUE_RULES,
   lockAt,
+  isScoredByCandles,
   seasonAddress,
   seasonRace,
 } from '@notchx/programs';
-import type { SeasonResult } from '@notchx/programs';
+import type { ScoreInput, SeasonResult } from '@notchx/programs';
 import type { LeagueSeasonRecord } from '@notchx/store';
 
 import { LEAGUE_META } from '../http/meta.ts';
-import { idSchema } from '../http/parameters.ts';
+import { addressSchema, idSchema } from '../http/parameters.ts';
 import { untilChanged } from '../http/until-changed.ts';
 import { syncedAt } from '../presenters/chain.ts';
 import { LEAGUE_CLUSTER, seasonSummary } from '../presenters/season.ts';
@@ -56,10 +59,11 @@ export function leagueRoutes({ store }: ApiDependencies): Hono {
   }
 
   /**
-   * How each entry's average moved through the season, scored again at every NotchX run (see
-   * seasonRace), from the receipts and prices the hourly score reads. Times are unix seconds.
+   * What the season is scored from, as NotchX scores it: its entries, their receipts in the
+   * season, and the prices of the called tokens, which are 5-minute candles from
+   * LEAGUE_RULES.from on, so the race and the call paths match the published result.
    */
-  function raceOf(season: LeagueSeasonRecord) {
+  function scoreInput(season: LeagueSeasonRecord): ScoreInput {
     const { standings } = JSON.parse(season.result) as SeasonResult;
     const entries = [...standings, ...joinedSince(season, standings)].map(
       ({ player, joinedAt }) => ({ player, joinedAt }),
@@ -71,25 +75,45 @@ export function leagueRoutes({ store }: ApiDependencies): Hono {
         receipt.postedAt >= season.startsAt &&
         receipt.postedAt < season.endsAt,
     );
-    const called = new Set<string>(receipts.map(({ mint }) => mint));
-    const observations = store.priceObservations();
-    const series = seasonRace(
-      {
-        season: {
-          id: season.id,
-          address: season.address,
-          startsAt: season.startsAt,
-          endsAt: season.endsAt,
-        },
-        entries,
-        receipts,
-        prices: Map.groupBy(
-          observations.filter(({ address }) => called.has(address)),
-          ({ address }) => address,
-        ),
+    const called = [...new Set<string>(receipts.map(({ mint }) => mint))];
+    const isCandleSeason = isScoredByCandles(season);
+    return {
+      season: {
+        id: season.id,
+        address: season.address,
+        startsAt: season.startsAt,
+        endsAt: season.endsAt,
       },
-      observations.map(({ observedAt }) => Math.floor(Date.parse(observedAt) / 1000)),
-    );
+      entries,
+      receipts,
+      prices: isCandleSeason
+        ? new Map()
+        : Map.groupBy(
+            store.priceObservations().filter(({ address }) => called.includes(address)),
+            ({ address }) => address,
+          ),
+      ...(isCandleSeason && {
+        candles: new Map(called.map((mint) => [mint, store.candles(mint, '5m', season.startsAt)])),
+      }),
+    };
+  }
+
+  /**
+   * How each entry's score moved through the season, scored again at every NotchX run, or at
+   * every 5-minute close for a season scored from candles (see seasonRace). Times are unix
+   * seconds.
+   */
+  function raceOf(season: LeagueSeasonRecord) {
+    const input = scoreInput(season);
+    const times =
+      input.candles === undefined
+        ? store
+            .priceObservations()
+            .map(({ observedAt }) => Math.floor(Date.parse(observedAt) / 1000))
+        : [...input.candles].flatMap(([, candles]) =>
+            candles.map(({ startAt }) => startAt + LEAGUE_RULES.candleSeconds),
+          );
+    const series = seasonRace(input, times);
     return {
       season: {
         id: season.id,
@@ -102,6 +126,7 @@ export function leagueRoutes({ store }: ApiDependencies): Hono {
   }
   /** Races already worked out, until the database changes. */
   const races = untilChanged(store, () => new Map<number, ReturnType<typeof raceOf>>());
+  const paths = untilChanged(store, () => new Map<string, ReturnType<typeof callPaths>>());
 
   routes.get('/', (c) =>
     c.json({
@@ -142,6 +167,35 @@ export function leagueRoutes({ store }: ApiDependencies): Hono {
     const race = cache.get(season.id) ?? raceOf(season);
     cache.set(season.id, race);
     return c.json({ meta: LEAGUE_META, ...race });
+  });
+
+  /**
+   * Each call of one entry the season scores, as the published result has it, with how its
+   * change moved from its entry until it left. Times are unix seconds.
+   */
+  routes.get('/:id/calls/:player', (c) => {
+    const id = idSchema.safeParse(c.req.param('id'));
+    const player = addressSchema.safeParse(c.req.param('player'));
+    const season = id.success ? store.leagueSeason(id.data) : undefined;
+    if (season === undefined) {
+      return c.json({ error: 'season_not_found' }, 404);
+    }
+    if (!player.success) {
+      return c.json({ error: 'player_not_found' }, 404);
+    }
+    const key = `${String(season.id)}:${player.data}`;
+    const cache = paths();
+    let calls = cache.get(key);
+    if (calls === undefined) {
+      const input = scoreInput(season);
+      // Only entries are cached, so made-up players cannot grow the cache.
+      if (input.entries.every((entry) => entry.player !== player.data)) {
+        return c.json({ error: 'player_not_found' }, 404);
+      }
+      calls = callPaths(input, player.data);
+      cache.set(key, calls);
+    }
+    return c.json({ meta: LEAGUE_META, season: season.id, player: player.data, calls });
   });
 
   /**
