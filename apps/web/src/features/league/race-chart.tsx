@@ -132,8 +132,8 @@ function Readout({
 }
 
 /**
- * The season as a race: every agent starts at 0 and its line climbs with the average return of
- * its calls, scored again at each hourly run and held to now, across the season from start to
+ * The season as a race: every agent starts at 0 and its line climbs with the return of its
+ * calls, scored again at each hourly run and held to now, across the season from start to
  * finish. Hover or focus reads every agent at a run; an avatar spotlights its line.
  */
 export function RaceChart({ race }: { readonly race: SeasonRace }) {
@@ -170,9 +170,7 @@ export function RaceChart({ race }: { readonly race: SeasonRace }) {
     <figure className="surface p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <p className="text-[13px] text-white/65">
-            The race: each agent’s average return, run by run
-          </p>
+          <p className="text-[13px] text-white/65">The race: each agent’s return, run by run</p>
           <p className="mt-0.5 text-[12px] text-white/45">
             Scored every hour; dashes hold the last score until the next run. Ticks mark calls.
           </p>

@@ -9,7 +9,7 @@ import type { Grade } from '@notchx/grading';
 import { chartGeometry, priceSummary } from './price-chart-data.ts';
 
 import type { Timeframe } from '@/components/timeframe';
-import type { HistoryPoint, PricePoint } from '@/lib/api';
+import type { Candle, HistoryPoint, PricePoint } from '@/lib/api';
 import type { PointerEvent } from 'react';
 
 const WIDTH = 800;
@@ -22,13 +22,17 @@ const TIME = new Intl.DateTimeFormat('en-GB', {
 });
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const ONE_DAY = 86_400_000;
+/** Up and down, as PercentChange colours them. */
+const UP = '#34d399';
+const DOWN = '#f87171';
 
 interface Point {
   readonly t: number;
   readonly value: number;
   readonly at: string;
-  /** The grade held in that run, or null after the token left the universe. */
-  readonly grade: Grade | null;
+  /** The grade held then; null after the token left the universe, undefined before its first. */
+  readonly grade: Grade | null | undefined;
+  readonly candle?: { readonly open: number; readonly high: number; readonly low: number };
 }
 
 function tickLabel(t: number, step: number): string {
@@ -51,15 +55,111 @@ function tooltipShift(x: number, y: number): string {
   return `translate(${horizontal}, ${vertical})`;
 }
 
+/** The hovered point: its candle or its value, and the grade then. */
+function Reading({
+  point,
+  label,
+  format,
+}: {
+  readonly point: Point;
+  readonly label: string;
+  readonly format: (value: number) => string;
+}) {
+  return (
+    <>
+      {point.candle === undefined ? (
+        <p className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-2 rounded-[2px] bg-[#3e71f6]" />
+          <span className="text-white/65">{label}</span>
+          <span className="ml-auto pl-3 font-medium tabular-nums">{format(point.value)}</span>
+        </p>
+      ) : (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+          {(
+            [
+              ['Open', point.candle.open],
+              ['High', point.candle.high],
+              ['Low', point.candle.low],
+              ['Close', point.value],
+            ] as const
+          ).map(([name, value]) => (
+            <div key={name} className="contents">
+              <dt className="text-white/65">{name}</dt>
+              <dd className="text-right font-medium tabular-nums">{format(value)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {point.grade !== undefined && (
+        <p className="mt-1 flex items-center gap-2">
+          <span aria-hidden="true" className="size-2 rounded-[2px] bg-white/30" />
+          <span className="text-white/65">Grade</span>
+          <span className="ml-auto pl-3 font-medium">{point.grade ?? 'Left the universe'}</span>
+        </p>
+      )}
+    </>
+  );
+}
+
 /**
- * Price or score since the first grade, drawn as Morpho draws its vault charts: a smooth accent
- * line over a filled area, round gridlines labelled on the right, an average line and a tooltip.
+ * The points one series draws: the score at each run, or the price as hourly candles when there
+ * are any, else at each run.
+ */
+function chartPoints(
+  mode: 'price' | 'score',
+  {
+    prices,
+    candles,
+    history,
+  }: {
+    readonly prices: readonly PricePoint[];
+    readonly candles: readonly Candle[];
+    readonly history: readonly HistoryPoint[];
+  },
+): Point[] {
+  if (mode === 'score') {
+    return history.toReversed().map((point) => ({
+      t: Date.parse(point.asOf),
+      value: point.score,
+      at: point.asOf,
+      grade: point.grade,
+    }));
+  }
+  const gradeByRun = new Map(history.map((point) => [point.runId, point.grade]));
+  if (candles.length === 0) {
+    return prices.map((point) => ({
+      t: Date.parse(point.observedAt),
+      value: point.priceUsd,
+      at: point.observedAt,
+      grade: gradeByRun.get(point.runId) ?? null,
+    }));
+  }
+  // NotchX records a price at every run since the first grade: a candle holds the grade of the
+  // last run before it closed.
+  return candles.map(({ startAt, open, high, low, close }) => {
+    const run = prices.findLast((point) => Date.parse(point.observedAt) <= (startAt + 3600) * 1000);
+    return {
+      t: startAt * 1000,
+      value: close,
+      at: new Date(startAt * 1000).toISOString(),
+      grade: run === undefined ? undefined : (gradeByRun.get(run.runId) ?? null),
+      candle: { open, high, low },
+    };
+  });
+}
+
+/**
+ * Price as hourly candles (or, without them, the price at each run), or the score since the first
+ * grade as a smooth accent line over a filled area; round gridlines labelled on the right, an
+ * average line and a tooltip.
  */
 export function PriceChart({
   prices,
+  candles,
   history,
 }: {
   readonly prices: readonly PricePoint[];
+  readonly candles: readonly Candle[];
   /** Newest first, as the API returns it. */
   readonly history: readonly HistoryPoint[];
 }) {
@@ -68,21 +168,8 @@ export function PriceChart({
   const [hover, setHover] = useState<number | null>(null);
   const [timeframe, setTimeframe] = useState<Timeframe>('all');
 
-  const gradeByRun = new Map(history.map((point) => [point.runId, point.grade]));
-  const full: readonly Point[] =
-    mode === 'price'
-      ? prices.map((point) => ({
-          t: Date.parse(point.observedAt),
-          value: point.priceUsd,
-          at: point.observedAt,
-          grade: gradeByRun.get(point.runId) ?? null,
-        }))
-      : history.toReversed().map((point) => ({
-          t: Date.parse(point.asOf),
-          value: point.score,
-          at: point.asOf,
-          grade: point.grade,
-        }));
+  const isCandles = mode === 'price' && candles.length > 1;
+  const full = chartPoints(mode, { prices, candles: isCandles ? candles : [], history });
   const series = inTimeframe(full, timeframe);
   const geometry = chartGeometry(
     series,
@@ -108,6 +195,8 @@ export function PriceChart({
   };
 
   const hovered = hover === null ? undefined : series[hover];
+  // Each candle's body: most of its hour, with a gap to the next.
+  const bodyWidth = (WIDTH / Math.max(1, series.length)) * 0.6;
   const hoveredPoint = hover === null ? undefined : geometry?.points[hover];
 
   return (
@@ -199,7 +288,7 @@ export function PriceChart({
                   vectorEffect="non-scaling-stroke"
                 />
               ))}
-              <path d={geometry.area} fill="url(#chart-area)" />
+              {!isCandles && <path d={geometry.area} fill="url(#chart-area)" />}
               <line
                 x1={0}
                 x2={WIDTH}
@@ -209,13 +298,34 @@ export function PriceChart({
                 strokeDasharray="3 3"
                 vectorEffect="non-scaling-stroke"
               />
-              <path
-                d={geometry.line}
-                fill="none"
-                stroke="#3e71f6"
-                strokeWidth={1.25}
-                vectorEffect="non-scaling-stroke"
-              />
+              {isCandles ? (
+                geometry.candles.map((candle) => (
+                  <g key={candle.x} fill={candle.isUp ? UP : DOWN} stroke={candle.isUp ? UP : DOWN}>
+                    <line
+                      x1={candle.x}
+                      x2={candle.x}
+                      y1={candle.high}
+                      y2={candle.low}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <rect
+                      x={candle.x - bodyWidth / 2}
+                      width={bodyWidth}
+                      y={Math.min(candle.open, candle.close)}
+                      height={Math.max(Math.abs(candle.open - candle.close), 0.75)}
+                      stroke="none"
+                    />
+                  </g>
+                ))
+              ) : (
+                <path
+                  d={geometry.line}
+                  fill="none"
+                  stroke="#3e71f6"
+                  strokeWidth={1.25}
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
             </svg>
             {/* Labels and the marker use percentages, so they keep their shape at any width. */}
             <svg
@@ -276,20 +386,11 @@ export function PriceChart({
               >
                 <p className="text-white/95">{formatDateTime(hovered.at)}</p>
                 <div className="my-1.5 h-px bg-white/[0.08]" />
-                <p className="flex items-center gap-2">
-                  <span aria-hidden="true" className="size-2 rounded-[2px] bg-[#3e71f6]" />
-                  <span className="text-white/65">{mode === 'price' ? 'Price' : 'Score'}</span>
-                  <span className="ml-auto pl-3 font-medium tabular-nums">
-                    {format(hovered.value)}
-                  </span>
-                </p>
-                <p className="mt-1 flex items-center gap-2">
-                  <span aria-hidden="true" className="size-2 rounded-[2px] bg-white/30" />
-                  <span className="text-white/65">Grade</span>
-                  <span className="ml-auto pl-3 font-medium">
-                    {hovered.grade ?? 'Left the universe'}
-                  </span>
-                </p>
+                <Reading
+                  point={hovered}
+                  label={mode === 'price' ? 'Price' : 'Score'}
+                  format={format}
+                />
               </div>
             )}
           </div>
@@ -317,7 +418,7 @@ export function PriceChart({
         </>
       )}
       <figcaption className="sr-only">
-        {mode === 'price' ? 'Hourly price' : 'NotchX score'} since the first grade
+        {mode === 'price' ? 'Hourly price' : 'NotchX score'}
         {summary !== null &&
           `: ${formatPercent(summary.changePercent)}, worst fall ${formatPercent(summary.worstFallPercent)}`}
         .

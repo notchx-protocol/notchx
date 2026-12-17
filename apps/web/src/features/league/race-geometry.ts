@@ -26,7 +26,7 @@ export interface RaceLine {
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
 
 interface Group {
-  readonly players: string[];
+  readonly keys: string[];
   readonly ys: number[];
   top: number;
 }
@@ -38,12 +38,12 @@ function mergeOverlaps(groups: Group[]): void {
   while (
     last !== undefined &&
     before !== undefined &&
-    before.top + before.players.length * AVATAR_ROOM > last.top
+    before.top + before.keys.length * AVATAR_ROOM > last.top
   ) {
     groups.pop();
-    before.players.push(...last.players);
+    before.keys.push(...last.keys);
     before.ys.push(...last.ys);
-    const span = (before.players.length - 1) * AVATAR_ROOM;
+    const span = (before.keys.length - 1) * AVATAR_ROOM;
     const mean = before.ys.reduce((sum, value) => sum + value, 0) / before.ys.length;
     before.top = clamp(mean - span / 2, 0, HEIGHT - span);
     last = before;
@@ -52,19 +52,19 @@ function mergeOverlaps(groups: Group[]): void {
 }
 
 /**
- * Avatars at their tips' heights; ones that would overlap form a group centred on their tips'
- * mean, kept inside the box, so each stays as near its own line as it can.
+ * Avatars at their tips' heights, by key; ones that would overlap form a group centred on their
+ * tips' mean, kept inside the box, so each stays as near its own line as it can.
  */
-function spread(tips: readonly { readonly player: string; readonly y: number }[]) {
+export function spread(tips: readonly { readonly key: string; readonly y: number }[]) {
   const groups: Group[] = [];
   const topDown = tips.toSorted((left, right) => left.y - right.y);
-  for (const { player, y } of topDown) {
-    groups.push({ players: [player], ys: [y], top: y });
+  for (const { key, y } of topDown) {
+    groups.push({ keys: [key], ys: [y], top: y });
     mergeOverlaps(groups);
   }
   return new Map(
-    groups.flatMap(({ players, top }) =>
-      players.map((player, index) => [player, top + index * AVATAR_ROOM] as const),
+    groups.flatMap(({ keys, top }) =>
+      keys.map((key, index) => [key, top + index * AVATAR_ROOM] as const),
     ),
   );
 }
@@ -91,7 +91,7 @@ export function raceGeometry(race: SeasonRace, now: number | null) {
   const x = (at: number) => ((at - startsAt) / Math.max(1, endsAt - startsAt)) * WIDTH;
   const y = (value: number) => HEIGHT - ((value - bottom) / (top - bottom || 1)) * HEIGHT;
   const avatars = spread(
-    series.map(({ player, values: own }) => ({ player, y: y(own.at(-1) ?? 0) })),
+    series.map(({ player, values: own }) => ({ key: player, y: y(own.at(-1) ?? 0) })),
   );
   const lines: RaceLine[] = series.map(({ player, values: own, calls }) => ({
     player,

@@ -167,7 +167,7 @@ function AgentsTable({
               Agent
             </th>
             <th scope="col" className="px-4 py-3 text-right font-normal">
-              Average
+              Return
             </th>
             <th scope="col" className="px-4 py-3 text-right font-normal">
               Calls

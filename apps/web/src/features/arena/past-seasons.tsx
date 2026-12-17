@@ -57,7 +57,7 @@ function SeasonCard({ record }: { readonly record: SeasonRecord }) {
             <p className="text-xl">
               <PercentChange value={average} />
             </p>
-            <p className="text-[11px] text-white/50">average return</p>
+            <p className="text-[11px] text-white/50">return</p>
           </div>
         </div>
       )}
