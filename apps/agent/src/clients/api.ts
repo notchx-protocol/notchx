@@ -10,20 +10,46 @@ import type { Cited, Trace } from '../run/trace.ts';
 const seasonSchema = z.object({ id: z.number(), address: z.string() });
 const seasonsSchema = z.object({ seasons: z.array(seasonSchema) });
 
-const ratedSchema = z.object({
-  address: z.string(),
-  symbol: z.string(),
-  grade: z.enum(GRADES),
-  score: z.number(),
-  runId: z.number(),
-  market: z.object({
-    priceUsd: z.number().nullable(),
-    priceChangePercent24h: z.number().nullable(),
-    fdvUsd: z.number().nullable(),
-    reserveUsd: z.number().nullable(),
-    volumeUsd24h: z.number().nullable(),
-  }),
-});
+const metricSchema = z.union([z.number(), z.string(), z.null()]);
+const factorSchema = z.object({ id: z.string(), metrics: z.record(z.string(), metricSchema) });
+
+const ratedSchema = z
+  .object({
+    address: z.string(),
+    symbol: z.string(),
+    grade: z.enum(GRADES),
+    score: z.number(),
+    runId: z.number(),
+    market: z.object({
+      priceUsd: z.number().nullable(),
+      priceChangePercent24h: z.number().nullable(),
+      fdvUsd: z.number().nullable(),
+      reserveUsd: z.number().nullable(),
+      volumeUsd24h: z.number().nullable(),
+    }),
+    rating: z.object({ factors: z.array(factorSchema) }),
+  })
+  .transform(({ rating, ...token }) => {
+    const metrics = new Map(rating.factors.map((factor) => [factor.id, factor.metrics]));
+    const number = (id: string, key: string) => {
+      const value = metrics.get(id)?.[key];
+      return typeof value === 'number' ? value : null;
+    };
+    const authority = (key: string) => {
+      const value = metrics.get('controls')?.[key];
+      return typeof value === 'string' ? value : null;
+    };
+    // The rating's own figures the agent screens and sizes its exits by.
+    const risk = {
+      mintAuthority: authority('mintAuthority'),
+      freezeAuthority: authority('freezeAuthority'),
+      top10HolderPercent: number('holders', 'top10HolderPercent'),
+      poolAgeDays: number('age', 'ageDays'),
+      turnover: number('activity', 'turnover'),
+      dailyVolatility: number('stability', 'dailyVolatility'),
+    };
+    return { ...token, risk };
+  });
 export type RatedToken = z.output<typeof ratedSchema>;
 
 const ratingsSchema = z.object({

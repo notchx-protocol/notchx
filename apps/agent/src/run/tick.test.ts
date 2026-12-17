@@ -30,7 +30,15 @@ function rated(address: string, grade: RatedToken['grade'], change: number): Rat
     reserveUsd: 5e5,
     volumeUsd24h: 1e5,
   };
-  return { address, symbol: address.slice(0, 4), grade, score: 75, runId: 9, market };
+  const risk = {
+    mintAuthority: 'revoked',
+    freezeAuthority: 'revoked',
+    top10HolderPercent: 40,
+    poolAgeDays: 30,
+    turnover: 0.2,
+    dailyVolatility: 0.1,
+  };
+  return { address, symbol: address.slice(0, 4), grade, score: 75, runId: 9, market, risk };
 }
 
 const RATINGS = [
@@ -76,6 +84,7 @@ interface World {
 function setup(world: World = {}) {
   const trace = new Trace();
   const sent: string[] = [];
+  const calls: { takeProfitBps: number; stopLossBps: number }[] = [];
   const api: NotchxApi = {
     seasons: () =>
       world.failApi === true
@@ -139,19 +148,20 @@ function setup(world: World = {}) {
       sent.push(`join ${at}`);
       return Promise.resolve('sig-join');
     },
-    call: (mint) => {
+    call: (mint, exits) => {
       sent.push(`call ${mint}`);
+      calls.push(exits);
       return Promise.resolve(`sig-${mint.slice(0, 4)}`);
     },
   };
   const play = (isDryRun = false, strategy: Strategy = 'momentum') =>
     tick({ api, chain, trace, strategy, minimum: 'BBB', calls: 3, isDryRun, now: () => NOW });
-  return { play, sent };
+  return { play, sent, calls };
 }
 
 describe('tick', () => {
   it('joins, then calls the strongest movers that pass the check, citing every figure', async () => {
-    const { play, sent } = setup();
+    const { play, sent, calls } = setup();
 
     const record = await play();
 
@@ -159,6 +169,14 @@ describe('tick', () => {
       record.decisions.map(({ action, mint = '' }) => `${action} ${mint}`.trim()),
     ).toStrictEqual(['join', `call ${UP}`, `skip ${FAILS}`, `call ${STEADY}`, `call ${LATE}`]);
     expect(sent).toStrictEqual([`join ${SEASON}`, `call ${UP}`, `call ${STEADY}`, `call ${LATE}`]);
+    // Momentum on 10% daily volatility: +30% and -15%, fixed in every receipt.
+    expect(calls).toStrictEqual(
+      Array.from({ length: 3 }, () => ({ takeProfitBps: 3000, stopLossBps: 1500 })),
+    );
+    expect(record.decisions[1]).toMatchObject({
+      reason: expect.stringContaining('Takes profit at +30% and stops at -15%.') as unknown,
+      figures: { takeProfitPercent: 30, stopLossPercent: 15, dailyVolatility: 0.1 },
+    });
     expect(record).toMatchObject({
       mode: 'live',
       player: PLAYER,
@@ -179,7 +197,7 @@ describe('tick', () => {
 
     expect(sent).toStrictEqual([`join ${SEASON}`, `call ${LATE}`, `call ${STEADY}`, `call ${UP}`]);
     expect(record.decisions.find(({ action }) => action === 'call')?.reason).toBe(
-      'Passes the BBB check, with the calmest 24 hours among the rest.',
+      'Passes the BBB check, with the calmest 24 hours among the rest. Takes profit at +20% and stops at -10%.',
     );
   });
 
