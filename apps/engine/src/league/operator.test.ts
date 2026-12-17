@@ -69,6 +69,8 @@ const RECEIPTS: Receipt[] = [
     grade: 'BBB' as const,
     runId: 1,
     postedAt: START + 600,
+    takeProfitBps: null,
+    stopLossBps: null,
   })),
   {
     address: address('Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx'),
@@ -77,6 +79,8 @@ const RECEIPTS: Receipt[] = [
     grade: 'BBB',
     runId: 1,
     postedAt: START + 600,
+    takeProfitBps: null,
+    stopLossBps: null,
   },
 ];
 
