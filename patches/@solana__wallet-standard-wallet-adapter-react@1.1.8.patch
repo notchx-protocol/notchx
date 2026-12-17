@@ -1,0 +1,57 @@
+diff --git a/lib/cjs/useStandardWalletAdapters.js b/lib/cjs/useStandardWalletAdapters.js
+index 3b872b56fa64fdea9299ed204f7a750cd2782379..8bf8c8c069b499c3fe2d889b703b62d7e4567a78 100644
+--- a/lib/cjs/useStandardWalletAdapters.js
++++ b/lib/cjs/useStandardWalletAdapters.js
+@@ -13,6 +13,14 @@ function useStandardWalletAdapters(adapters) {
+             on('register', (...wallets) => setStandardAdapters((standardAdapters) => [...standardAdapters, ...wrapWalletsWithAdapters(wallets)])),
+             on('unregister', (...wallets) => setStandardAdapters((standardAdapters) => standardAdapters.filter((standardAdapter) => !wallets.includes(standardAdapter.wallet)))),
+         ];
++        // A wallet that registered between the first render and this effect announced itself before
++        // anyone listened: take it from the registry now. get() is read here, not in the updater, so a
++        // wallet that registers after this point arrives once, through the listener above.
++        const registered = get();
++        setStandardAdapters((standardAdapters) => {
++            const added = wrapWalletsWithAdapters(registered.filter((wallet) => !standardAdapters.some((standardAdapter) => standardAdapter.wallet === wallet)));
++            return added.length ? [...standardAdapters, ...added] : standardAdapters;
++        });
+         return () => listeners.forEach((off) => off());
+     }, [on]);
+     const prevStandardAdapters = usePrevious(standardAdapters);
+diff --git a/lib/esm/useStandardWalletAdapters.js b/lib/esm/useStandardWalletAdapters.js
+index 49476fb92aac2989209765f6b7dd621479155416..f695605fccc839b3ce886986b4b1b0b750f65c06 100644
+--- a/lib/esm/useStandardWalletAdapters.js
++++ b/lib/esm/useStandardWalletAdapters.js
+@@ -10,6 +10,14 @@ export function useStandardWalletAdapters(adapters) {
+             on('register', (...wallets) => setStandardAdapters((standardAdapters) => [...standardAdapters, ...wrapWalletsWithAdapters(wallets)])),
+             on('unregister', (...wallets) => setStandardAdapters((standardAdapters) => standardAdapters.filter((standardAdapter) => !wallets.includes(standardAdapter.wallet)))),
+         ];
++        // A wallet that registered between the first render and this effect announced itself before
++        // anyone listened: take it from the registry now. get() is read here, not in the updater, so a
++        // wallet that registers after this point arrives once, through the listener above.
++        const registered = get();
++        setStandardAdapters((standardAdapters) => {
++            const added = wrapWalletsWithAdapters(registered.filter((wallet) => !standardAdapters.some((standardAdapter) => standardAdapter.wallet === wallet)));
++            return added.length ? [...standardAdapters, ...added] : standardAdapters;
++        });
+         return () => listeners.forEach((off) => off());
+     }, [on]);
+     const prevStandardAdapters = usePrevious(standardAdapters);
+diff --git a/src/useStandardWalletAdapters.ts b/src/useStandardWalletAdapters.ts
+index e65fe9bcc2e626a7468c7d63009631a5b809e898..bed8850bdd66d62f995d71cac110449240739b59 100644
+--- a/src/useStandardWalletAdapters.ts
++++ b/src/useStandardWalletAdapters.ts
+@@ -22,6 +22,14 @@ export function useStandardWalletAdapters(adapters: Adapter[]): Adapter[] {
+                 )
+             ),
+         ];
++        // A wallet that registered between the first render and this effect announced itself before
++        // anyone listened: take it from the registry now. get() is read here, not in the updater, so a
++        // wallet that registers after this point arrives once, through the listener above.
++        const registered = get();
++        setStandardAdapters((standardAdapters) => {
++            const added = wrapWalletsWithAdapters(registered.filter((wallet) => !standardAdapters.some((standardAdapter) => standardAdapter.wallet === wallet)));
++            return added.length ? [...standardAdapters, ...added] : standardAdapters;
++        });
+         return () => listeners.forEach((off) => off());
+     }, [on]);
+ 
