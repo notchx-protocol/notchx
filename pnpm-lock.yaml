@@ -7,6 +7,11 @@ settings:
 overrides:
   '@solana/web3.js>jayson': ^5.1.0
 
+patchedDependencies:
+  '@solana/wallet-standard-wallet-adapter-react@1.1.8':
+    hash: 7e32673195ad98d1cae290db0a5f19805be91cbee97be02a88610333dc155ef5
+    path: patches/@solana__wallet-standard-wallet-adapter-react@1.1.8.patch
+
 importers:
 
   .:
@@ -8167,7 +8172,7 @@ snapshots:
     dependencies:
       '@solana-mobile/wallet-adapter-mobile': 2.3.0(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0))(bufferutil@4.2.0)(react-native@0.89.0(@babel/core@7.29.19)(@types/react@19.3.3)(bufferutil@4.2.0)(react@19.3.1)(utf-8-validate@6.1.0))(typescript@6.0.3)(utf-8-validate@6.1.0)
       '@solana/wallet-adapter-base': 0.9.28(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0))
-      '@solana/wallet-standard-wallet-adapter-react': 1.1.8(@solana/wallet-adapter-base@0.9.28(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0)))(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0))(bs58@4.0.1)(react@19.3.1)(typescript@6.0.3)
+      '@solana/wallet-standard-wallet-adapter-react': 1.1.8(patch_hash=7e32673195ad98d1cae290db0a5f19805be91cbee97be02a88610333dc155ef5)(@solana/wallet-adapter-base@0.9.28(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0)))(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0))(bs58@4.0.1)(react@19.3.1)(typescript@6.0.3)
       '@solana/web3.js': 1.99.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0)
       react: 19.3.1
     transitivePeerDependencies:
@@ -8213,7 +8218,7 @@ snapshots:
       - fastestsmallesttextencoderdecoder
       - typescript
 
-  '@solana/wallet-standard-wallet-adapter-react@1.1.8(@solana/wallet-adapter-base@0.9.28(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0)))(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0))(bs58@4.0.1)(react@19.3.1)(typescript@6.0.3)':
+  '@solana/wallet-standard-wallet-adapter-react@1.1.8(patch_hash=7e32673195ad98d1cae290db0a5f19805be91cbee97be02a88610333dc155ef5)(@solana/wallet-adapter-base@0.9.28(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0)))(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0))(bs58@4.0.1)(react@19.3.1)(typescript@6.0.3)':
     dependencies:
       '@solana/wallet-adapter-base': 0.9.28(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0))
       '@solana/wallet-standard-wallet-adapter-base': 1.1.7(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@6.0.3)(utf-8-validate@6.1.0))(bs58@4.0.1)(typescript@6.0.3)

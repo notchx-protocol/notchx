@@ -2,31 +2,37 @@ packages:
   - apps/*
   - packages/*
 
-# Resolve only versions published at least 3 days ago (in minutes), as Dependabot's cooldown does,
-# so `pnpm add` and `pnpm deps:update` cannot pick a release minutes after it ships.
-minimumReleaseAge: 4320
-
-# eslint-plugin-jsx-a11y 6.10.2 runs on ESLint 10 (@notchx/eslint-config's policy test runs its rules)
-# but its peer range stops at 9. Remove once a release lists 10.
-peerDependencyRules:
-  allowedVersions:
-    eslint-plugin-jsx-a11y>eslint: '10'
-    # @solana/web3.js's codecs declare TypeScript 5 for their types; they type-check under 6.
-    '@solana/codecs-core>typescript': '6'
-    '@solana/codecs-numbers>typescript': '6'
-    '@solana/errors>typescript': '6'
-    # bs58 4 (from web3.js) has the same encode/decode as the 6 the adapter asks for.
-    '@solana/wallet-standard-wallet-adapter-base>bs58': '4'
-    # ws 7 loads utf-8-validate only as an optional speed-up, and falls back when it is absent.
-    ws>utf-8-validate: '6'
-
 # Native speed-ups for ws; their install scripts stay off and ws runs without them.
 ignoredBuiltDependencies:
   - bufferutil
   - utf-8-validate
+
+# Resolve only versions published at least 3 days ago (in minutes), as Dependabot's cooldown does,
+# so `pnpm add` and `pnpm deps:update` cannot pick a release minutes after it ships.
+minimumReleaseAge: 4320
 
 # @solana/web3.js (the wallet adapter's peer) still asks for jayson 4, whose uuid and stream-json
 # have open advisories; jayson 5 drops both and keeps the browser client web3.js imports.
 # Remove once web3.js depends on jayson 5.
 overrides:
   '@solana/web3.js>jayson': ^5.1.0
+
+# The wallet list read the registered wallets on render but listened for new ones only after
+# hydration: a wallet that registered in between (OKX, often) was missing from the modal and was not
+# reconnected. The patch picks those up when the listener starts. Remove once a release does this.
+patchedDependencies:
+  '@solana/wallet-standard-wallet-adapter-react@1.1.8': patches/@solana__wallet-standard-wallet-adapter-react@1.1.8.patch
+
+# eslint-plugin-jsx-a11y 6.10.2 runs on ESLint 10 (@notchx/eslint-config's policy test runs its rules)
+# but its peer range stops at 9. Remove once a release lists 10.
+peerDependencyRules:
+  allowedVersions:
+    # @solana/web3.js's codecs declare TypeScript 5 for their types; they type-check under 6.
+    '@solana/codecs-core>typescript': '6'
+    '@solana/codecs-numbers>typescript': '6'
+    '@solana/errors>typescript': '6'
+    # bs58 4 (from web3.js) has the same encode/decode as the 6 the adapter asks for.
+    '@solana/wallet-standard-wallet-adapter-base>bs58': '4'
+    eslint-plugin-jsx-a11y>eslint: '10'
+    # ws 7 loads utf-8-validate only as an optional speed-up, and falls back when it is absent.
+    ws>utf-8-validate: '6'
