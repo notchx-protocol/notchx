@@ -4,6 +4,8 @@ import { gradeRank } from '@notchx/grading';
 import type { Grade, Rating } from '@notchx/grading';
 
 import type {
+  CandleQuote,
+  CandleTimeframe,
   ChainAccount,
   ChainAccountKind,
   Commitment,
@@ -19,6 +21,7 @@ import type {
   RatedToken,
   RatingAction,
   RunRecord,
+  StoredCandle,
 } from './types.ts';
 import type { SQLOutputValue } from 'node:sqlite';
 
@@ -62,6 +65,20 @@ const SCHEMA = `
     price_usd REAL NOT NULL,
     PRIMARY KEY (token_address, run_id)
   );
+  -- Closed OHLC candles of each token's main pool, as NotchX recorded them. The first write of
+  -- a candle stays, so a later change of main pool never rewrites what was recorded.
+  CREATE TABLE IF NOT EXISTS candles (
+    token_address TEXT NOT NULL,
+    timeframe TEXT NOT NULL CHECK (timeframe IN ('5m', '1h')),
+    start_at INTEGER NOT NULL,
+    pool_address TEXT NOT NULL,
+    open REAL NOT NULL,
+    high REAL NOT NULL,
+    low REAL NOT NULL,
+    close REAL NOT NULL,
+    volume_usd REAL NOT NULL,
+    PRIMARY KEY (token_address, timeframe, start_at)
+  ) WITHOUT ROWID;
   -- Each token's live Solana Attestation Service attestation, as of the last run that wrote them.
   CREATE TABLE IF NOT EXISTS attestations (
     token_address TEXT PRIMARY KEY REFERENCES tokens (address),
@@ -270,6 +287,18 @@ export interface Store {
   recordPrices(runId: number, observedAt: string, quotes: readonly PriceQuote[]): void;
   /** Every price observation, by token and then oldest first. */
   priceObservations(): PriceObservation[];
+  /**
+   * Saves closed candles of a token's main pool. A candle already recorded is kept, and one with a
+   * price that is not finite or below zero is dropped.
+   */
+  recordCandles(
+    address: string,
+    timeframe: CandleTimeframe,
+    pool: string,
+    candles: readonly CandleQuote[],
+  ): void;
+  /** A token's candles of one length that open at `from` (Unix seconds) or later, oldest first. */
+  candles(address: string, timeframe: CandleTimeframe, from?: number): StoredCandle[];
   /** One token's price observations from run `fromRunId` on, oldest first. */
   tokenPrices(address: string, fromRunId?: number): PriceObservation[];
   /** Grade counts of the last `runs` runs, never before run `fromRunId`, oldest first. */
@@ -462,6 +491,49 @@ export function openStore(path: string): Store {
         database.exec('ROLLBACK');
         throw error;
       }
+    },
+
+    recordCandles(address, timeframe, pool, candles) {
+      dataWrites += 1;
+      const insert = database.prepare(
+        `INSERT OR IGNORE INTO candles
+           (token_address, timeframe, start_at, pool_address, open, high, low, close, volume_usd)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      );
+      database.exec('BEGIN');
+      try {
+        for (const { timestamp, open, high, low, close, volume } of candles) {
+          const prices = [open, high, low, close];
+          if (
+            Number.isSafeInteger(timestamp) &&
+            prices.every((price) => Number.isFinite(price) && price >= 0) &&
+            Number.isFinite(volume)
+          ) {
+            insert.run(address, timeframe, timestamp, pool, open, high, low, close, volume);
+          }
+        }
+        database.exec('COMMIT');
+      } catch (error) {
+        database.exec('ROLLBACK');
+        throw error;
+      }
+    },
+
+    candles(address, timeframe, from = 0) {
+      return database
+        .prepare(
+          'SELECT * FROM candles WHERE token_address = ? AND timeframe = ? AND start_at >= ? ORDER BY start_at',
+        )
+        .all(address, timeframe, from)
+        .map((row) => ({
+          startAt: Number(row.start_at),
+          open: Number(row.open),
+          high: Number(row.high),
+          low: Number(row.low),
+          close: Number(row.close),
+          volumeUsd: Number(row.volume_usd),
+          pool: text(row, 'pool_address'),
+        }));
     },
 
     recordLogos(logos) {

@@ -5,6 +5,7 @@ import type { PriceQuote, RatingEntry, Store } from '@notchx/store';
 
 import { errorFields, log } from '../lib/log.ts';
 
+import { recordCandles } from './candles.ts';
 import { discoverTokens } from './discover.ts';
 import { gradeToken, NETWORK } from './grade.ts';
 import { buildPayload, memoText } from './payload.ts';
@@ -22,6 +23,8 @@ export interface RunOptions {
   /** Without an attester, grades are not published as attestations. */
   readonly attest: Attester | undefined;
   readonly now?: () => Date;
+  /** Tokens open league calls hold, whose 5-minute candles are recorded too. */
+  readonly called?: (() => readonly string[]) | undefined;
 }
 
 export interface RunSummary {
@@ -30,6 +33,8 @@ export interface RunSummary {
   readonly skipped: number;
   /** Tokens rated in earlier runs but not this one, whose price was still recorded. */
   readonly observed: number;
+  /** Candle requests recorded: one per token and candle length. */
+  readonly candles: number;
   readonly sha256: string;
   readonly signature: string | null;
   /** Grades published as attestations, or null when attestations are off or failed. */
@@ -137,6 +142,11 @@ export async function runRating(options: RunOptions): Promise<RunSummary> {
     asOf,
     new Set(entries.map(({ token }) => token.address)),
   );
+  const candles = await recordCandles(
+    { client: options.client, store: options.store, now: startedAt },
+    entries,
+    options.called?.() ?? [],
+  );
 
   let signature: string | null = null;
   if (options.commit !== undefined) {
@@ -163,6 +173,7 @@ export async function runRating(options: RunOptions): Promise<RunSummary> {
     rated: entries.length,
     skipped: addresses.length - entries.length,
     observed,
+    candles,
     sha256,
     signature,
   };

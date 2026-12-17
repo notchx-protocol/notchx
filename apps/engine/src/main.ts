@@ -7,7 +7,7 @@ import { createSender, onCluster, signerFromSecret, websocketUrl } from '@notchx
 import { openStore } from '@notchx/store';
 
 import { loadEnv } from './config/env.ts';
-import { storedLeagueChain } from './league/chain.ts';
+import { openCallMints, storedLeagueChain } from './league/chain.ts';
 import { runLeague } from './league/operator.ts';
 import { errorFields, log } from './lib/log.ts';
 import { firstDelayMs } from './lib/schedule.ts';
@@ -27,6 +27,7 @@ const client = createCoingeckoClient({ apiKey: env.COINGECKO_PRO_API_KEY });
 let commit: Committer | undefined;
 let attest: Attester | undefined;
 let league: (() => ReturnType<typeof runLeague>) | undefined;
+let called: (() => string[]) | undefined;
 if (env.WALLET_PK === undefined) {
   log('warn', 'WALLET_PK is not set; runs will be saved but not committed on Solana');
 } else {
@@ -56,6 +57,14 @@ if (env.WALLET_PK === undefined) {
       backerShareBps: env.LEAGUE_BACKER_SHARE_BPS,
     };
     league = () => runLeague({ store, chain, send, config });
+    called = () => {
+      try {
+        return openCallMints(chain);
+      } catch (error) {
+        log('warn', 'Could not read the open calls', errorFields(error));
+        return [];
+      }
+    };
     log('info', 'League seasons will be run on Solana', { seasonHours });
   }
 }
@@ -82,6 +91,7 @@ async function runOnce(): Promise<void> {
       attest,
       cluster: env.SOLANA_CLUSTER,
       tokenLimit: env.ENGINE_TOKEN_LIMIT,
+      called,
     });
     log('info', 'Run complete', { ...summary });
     if (commit !== undefined && summary.signature === null) {

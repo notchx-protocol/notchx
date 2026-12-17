@@ -245,6 +245,30 @@ describe('store', () => {
     ]);
   });
 
+  it('keeps the first record of a candle and drops unusable ones', () => {
+    const candle = { timestamp: 3600, open: 1, high: 2, low: 0.5, close: 1.5, volume: 900 };
+    store.recordCandles('BEE-mint', '1h', 'Pool1', [
+      candle,
+      { ...candle, timestamp: 7200, low: -1 },
+      { ...candle, timestamp: 10_800, close: NaN },
+      { ...candle, timestamp: 0, close: 0 },
+    ]);
+    // A later pool reporting the same hour does not rewrite it.
+    store.recordCandles('BEE-mint', '1h', 'Pool2', [{ ...candle, close: 9 }]);
+    store.recordCandles('BEE-mint', '5m', 'Pool1', [{ ...candle, timestamp: 3900 }]);
+
+    expect(
+      store.candles('BEE-mint', '1h').map(({ startAt, close, pool }) => [startAt, close, pool]),
+    ).toStrictEqual([
+      [0, 0, 'Pool1'],
+      [3600, 1.5, 'Pool1'],
+    ]);
+    expect(store.candles('BEE-mint', '1h', 3600)).toHaveLength(1);
+    expect(store.candles('BEE-mint', '5m')).toStrictEqual([
+      { startAt: 3900, open: 1, high: 2, low: 0.5, close: 1.5, volumeUsd: 900, pool: 'Pool1' },
+    ]);
+  });
+
   it('keeps league seasons, and never replaces a final result', () => {
     const season = {
       id: 1,

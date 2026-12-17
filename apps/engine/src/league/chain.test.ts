@@ -7,10 +7,11 @@ import { address, getAddressEncoder } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
 import { seasonAddress } from '@notchx/programs';
+import type { Receipt, Season } from '@notchx/programs';
 import { openStore } from '@notchx/store';
 import type { Store } from '@notchx/store';
 
-import { storedLeagueChain } from './chain.ts';
+import { openCallMints, storedLeagueChain } from './chain.ts';
 
 const SEASON = await seasonAddress(1);
 const ALICE = address('2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM');
@@ -74,5 +75,24 @@ describe('storedLeagueChain', () => {
       expect(() => storedLeagueChain(store, () => NOW).hasConfig()).toThrow(/stale/);
       done();
     }
+  });
+});
+
+const season = (status: Season['status'], startsAt: number) =>
+  ({ status, startsAt }) as unknown as Season;
+const receipt = (mint: string, postedAt: number) => ({ mint, postedAt }) as unknown as Receipt;
+
+describe('openCallMints', () => {
+  it('lists each token called since the earliest open season started, once', () => {
+    const chain = {
+      seasons: () => [season('settled', 0), season('open', 200), season('open', 100)],
+      receipts: () => [receipt('old', 99), receipt('a', 100), receipt('b', 150), receipt('a', 250)],
+    };
+    expect(openCallMints(chain)).toStrictEqual(['a', 'b']);
+  });
+
+  it('lists nothing without an open season', () => {
+    const chain = { seasons: () => [season('settled', 0)], receipts: () => [receipt('a', 1)] };
+    expect(openCallMints(chain)).toStrictEqual([]);
   });
 });

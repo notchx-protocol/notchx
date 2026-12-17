@@ -122,11 +122,19 @@ describe('api', () => {
       ratings: [{ address: MINT, grade: 'D', previousGrade: 'AAA' }],
     });
 
+    const hour = Math.floor(Date.now() / 3_600_000) * 3600;
+    const candle = { open: 1, high: 2, low: 0.5, close: 1.5, volume: 10 };
+    store.recordCandles(MINT, '1h', 'Pool', [
+      { timestamp: hour - 22 * 86_400, ...candle },
+      { timestamp: hour - 3600, ...candle },
+    ]);
     const detail = await getJson(`/v1/ratings/${MINT}`);
     expect(detail.body).toMatchObject({
       rating: { grade: 'D' },
       history: [{ grade: 'D' }, { grade: 'AAA' }],
+      candles: [{ startAt: hour - 3600, open: 1, high: 2, low: 0.5, close: 1.5, volumeUsd: 10 }],
     });
+    expect((detail.body as { candles: unknown[] }).candles).toHaveLength(1);
 
     const actions = await getJson('/v1/actions?limit=1');
     expect(actions.body).toMatchObject({ actions: [{ kind: 'downgrade', grade: 'D' }] });
