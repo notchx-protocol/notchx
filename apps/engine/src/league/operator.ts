@@ -8,12 +8,13 @@ import {
   initConfigInstruction,
   LEAGUE_TREASURY,
   lockAt,
+  isScoredByCandles,
   scoreSeason,
   seasonAddress,
   SETTLE_WINDOW_SECONDS,
   settleInstruction,
 } from '@notchx/programs';
-import type { LeaguePrice, Receipt, Season } from '@notchx/programs';
+import type { LeagueCandle, LeaguePrice, Receipt, Season } from '@notchx/programs';
 import type { Sender } from '@notchx/programs/send';
 import type { LeagueSeasonRecord, Store } from '@notchx/store';
 
@@ -52,6 +53,26 @@ export interface LeagueSummary {
 
 function pricesByMint(store: Store): Map<string, LeaguePrice[]> {
   return Map.groupBy(store.priceObservations(), (observation) => observation.address);
+}
+
+/**
+ * The 5-minute candles of every token called since the oldest season to score from candles
+ * started, from then on.
+ */
+function candlesByMint(
+  store: Store,
+  seasons: readonly Season[],
+  receipts: readonly Receipt[],
+): Map<string, LeagueCandle[]> {
+  const starts = seasons.filter(isScoredByCandles).map((season) => season.startsAt);
+  if (starts.length === 0) {
+    return new Map();
+  }
+  const from = Math.min(...starts);
+  const mints = new Set(
+    receipts.filter((receipt) => receipt.postedAt >= from).map((receipt) => receipt.mint),
+  );
+  return new Map([...mints].map((mint) => [mint, store.candles(mint, '5m', from)]));
 }
 
 /** The published scores and their hash, which goes on Solana when the season is settled. */
@@ -104,6 +125,7 @@ async function updateSeason(
     completeFrom: number;
     receipts: readonly Receipt[];
     prices: Map<string, LeaguePrice[]>;
+    candles: Map<string, LeagueCandle[]>;
   },
 ): Promise<'settled' | 'cancelled' | 'scored'> {
   const entries = options.chain.entries(season.address);
@@ -117,6 +139,7 @@ async function updateSeason(
     entries,
     receipts: context.receipts,
     prices: context.prices,
+    candles: context.candles,
   });
   const { text, sha256 } = resultDocument(result);
   let record: LeagueSeasonRecord = {
@@ -283,7 +306,16 @@ export async function runLeague(options: LeagueOptions): Promise<LeagueSummary> 
   const completeFrom = options.chain.completeFrom();
   const seasons = options.chain.seasons();
   const receipts = options.chain.receipts();
-  const context = { now, completeFrom, receipts, prices: pricesByMint(options.store) };
+  const unsettled = seasons.filter(
+    (season) => options.store.leagueSeason(season.id)?.final !== true,
+  );
+  const context = {
+    now,
+    completeFrom,
+    receipts,
+    prices: pricesByMint(options.store),
+    candles: candlesByMint(options.store, unsettled, receipts),
+  };
   const settled: number[] = [];
   const cancelled: number[] = [];
   const oldestFirst = seasons.toSorted((left, right) => left.id - right.id);

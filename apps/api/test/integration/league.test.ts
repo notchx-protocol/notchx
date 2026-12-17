@@ -8,7 +8,8 @@ import type { Store } from '@notchx/store';
 
 import { createApp } from '../../src/app.ts';
 
-const START = 1_800_000_000;
+// Before LEAGUE_RULES.from: scored from hourly prices.
+const START = 1_797_000_000;
 const END = START + 24 * 3600;
 
 /** A settled season Alice won with three calls; Bob made one. */

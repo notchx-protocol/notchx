@@ -24,7 +24,7 @@ The same post, with the call's exits fixed in the receipt for good:
 - `take_profit_bps`: where the caller takes profit, in basis points above the entry price, from 100 (1%) to 50,000 (500%, the most a call can score in the Arena).
 - `stop_loss_bps`: where the caller stops a loss, in basis points below the entry price, from 100 (1%) to 9,900 (99%).
 
-Either can be 0 for none. Anything else fails with `BadExit` (6002). `post` writes a receipt without exits.
+Either can be 0 for none. Anything else fails with `BadExit` (6002). `post` writes a receipt without exits. From seasons that start on 18 December 2026, the Arena scores a call out at the first exit a 5-minute candle reaches: see [Scoring](/arena/scoring).
 
 ## What it can't do
 

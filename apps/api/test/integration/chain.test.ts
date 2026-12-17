@@ -237,5 +237,49 @@ describe('chain api', () => {
     });
     const missing = await app.request('/v1/league/9/race');
     expect(missing.status).toBe(404);
+
+    // The season starts after LEAGUE_RULES.from: it is scored from 5-minute candles, the first
+    // one opening five minutes after the call.
+    store.recordCandles(MINT, '5m', 'pool', [
+      { timestamp: 1_800_000_900, open: 1, high: 1.5, low: 1, close: 1.5, volume: 1 },
+      { timestamp: 1_800_001_200, open: 1.5, high: 2, low: 1.5, close: 2, volume: 1 },
+    ]);
+    const raced = await app.request('/v1/league/1/race');
+    await expect(raced.json()).resolves.toMatchObject({
+      series: [
+        {
+          player: ALICE,
+          // +50% then +100% on one of ten stakes.
+          points: [
+            { at: 1_800_000_000, average: 0 },
+            { at: 1_800_001_200, average: 5 },
+            { at: 1_800_001_500, average: 10 },
+          ],
+        },
+        { player: BOB },
+      ],
+    });
+    const calls = await app.request(`/v1/league/1/calls/${ALICE}`);
+    await expect(calls.json()).resolves.toMatchObject({
+      season: 1,
+      player: ALICE,
+      calls: [
+        {
+          mint: MINT,
+          entry: { at: 1_800_000_900, priceUsd: 1 },
+          exitBy: 'end',
+          points: [
+            { at: 1_800_000_900, change: 0 },
+            { at: 1_800_001_200, change: 50 },
+            { at: 1_800_001_500, change: 100 },
+          ],
+        },
+      ],
+    });
+    for (const path of [`/v1/league/1/calls/${MINT}`, '/v1/league/1/calls/nobody']) {
+      // eslint-disable-next-line no-await-in-loop -- two requests, one after the other.
+      const unknown = await app.request(path);
+      expect(unknown.status).toBe(404);
+    }
   });
 });
