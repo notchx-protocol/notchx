@@ -5,13 +5,12 @@ import { env } from '@/env';
 import type { NextRequest } from 'next/server';
 
 const API_ORIGIN = new URL(env.NOTCHX_PUBLIC_API_URL).origin;
-/** Token logos (Coingecko's image hosts) and the GeckoTerminal and CoinGecko link icons. */
+/** Token logos (Coingecko's image hosts) and the GeckoTerminal link icon. */
 const IMAGE_SOURCES = [
   'https://coin-images.coingecko.com',
   'https://assets.coingecko.com',
   'https://assets.geckoterminal.com',
   'https://www.geckoterminal.com',
-  'https://www.coingecko.com',
 ].join(' ');
 /**
  * Origins the browser may call: the API (run payloads), Solana RPC (commitments), and the wallet
