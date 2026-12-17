@@ -13,7 +13,15 @@ pub struct Receipt {
     pub run_id: u32,
     pub posted_at: i64,
     pub bump: u8,
+    /// Where the caller takes profit: basis points above the entry price, 0 for none.
+    pub take_profit_bps: u16,
+    /// Where the caller stops a loss: basis points below the entry price, 0 for none.
+    pub stop_loss_bps: u16,
 }
+
+/// Receipts posted before exits existed end at the bump: 4 bytes short, read as no exits.
+/// Edited by hand: keep this when the decoder is generated again.
+const LEGACY_LEN: usize = 8 + 78;
 
 impl Receipt {
     pub fn decode(data: &[u8]) -> Option<Self> {
@@ -25,10 +33,46 @@ impl Receipt {
             return None;
         }
 
+        if data.len() == LEGACY_LEN {
+            let mut padded = data[8..].to_vec();
+            padded.extend([0; 4]);
+            return borsh::BorshDeserialize::deserialize(&mut padded.as_slice()).ok();
+        }
+
         let mut data_slice = data;
 
         data_slice = &data_slice[8..];
 
         borsh::BorshDeserialize::deserialize(&mut data_slice).ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DISCRIMINATOR: [u8; 8] = [39, 154, 73, 106, 80, 102, 145, 153];
+
+    fn bytes(exits: &[u8]) -> Vec<u8> {
+        let mut data = DISCRIMINATOR.to_vec();
+        data.extend([1; 64]);
+        data.extend([3, 30, 0, 0, 0]);
+        data.extend(1_800_000_000i64.to_le_bytes());
+        data.push(254);
+        data.extend(exits);
+        data
+    }
+
+    #[test]
+    fn reads_receipts_with_and_without_exits() {
+        let current = Receipt::decode(&bytes(&[136, 19, 196, 9])).unwrap();
+        assert_eq!(
+            (current.take_profit_bps, current.stop_loss_bps),
+            (5_000, 2_500)
+        );
+        let legacy = Receipt::decode(&bytes(&[])).unwrap();
+        assert_eq!((legacy.grade, legacy.run_id, legacy.bump), (3, 30, 254));
+        assert_eq!((legacy.take_profit_bps, legacy.stop_loss_bps), (0, 0));
+        assert!(Receipt::decode(&bytes(&[1])).is_none());
     }
 }

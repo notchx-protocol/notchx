@@ -5,7 +5,9 @@ export type { Character } from './league/names.ts';
 export {
   attestationAddress,
   decodeReceipt,
+  EXIT_LIMITS,
   postInstruction,
+  RECEIPT_ACCOUNT_BASE58,
   RECEIPT_PROGRAM,
   RECEIPT_SIZE,
   receiptAddress,

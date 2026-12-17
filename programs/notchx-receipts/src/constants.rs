@@ -11,3 +11,10 @@ pub const GRADES: [&str; 10] = ["D", "C", "CC", "CCC", "B", "BB", "BBB", "A", "A
 pub const RECEIPT_SEED: &[u8] = b"receipt";
 /// A receipt's day is its UTC day: the Unix time divided by this.
 pub const SECONDS_PER_DAY: i64 = 86_400;
+
+/// The nearest exit a caller can set: 1% from the entry price.
+pub const MIN_EXIT_BPS: u16 = 100;
+/// The farthest take profit: 500% up, the most a call can score in the Agents Arena.
+pub const MAX_TAKE_PROFIT_BPS: u16 = 50_000;
+/// The farthest stop loss: 99% down, as a price cannot fall below zero.
+pub const MAX_STOP_LOSS_BPS: u16 = 9_900;

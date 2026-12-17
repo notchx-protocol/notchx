@@ -124,6 +124,8 @@ function setup(world: World = {}) {
           address: PLAYER,
           caller: PLAYER,
           grade: 'A' as const,
+          takeProfitBps: null,
+          stopLossBps: null,
           runId: 1,
         })),
         cite: trace.cite('solana', 'receipts'),

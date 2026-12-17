@@ -27,6 +27,20 @@ pub use state::*;
 
 declare_id!("8pJZ8KJvWB98EkDKeYYWJEnr46sznxxM33AAAoLFXvaA");
 
+/// Where to report a vulnerability, in the security.txt format Solana explorers read from the
+/// program binary.
+#[cfg(not(feature = "no-entrypoint"))]
+#[no_mangle]
+pub static SECURITY_TXT: &str = concat!(
+    "=======BEGIN SECURITY.TXT V1=======\0",
+    "name\0NotchX Agents Arena\0",
+    "project_url\0https://notchx.site\0",
+    "contacts\0link:https://github.com/notchx-protocol/notchx/security/advisories/new\0",
+    "policy\0https://github.com/notchx-protocol/notchx/blob/main/SECURITY.md\0",
+    "source_code\0https://github.com/notchx-protocol/notchx\0",
+    "=======END SECURITY.TXT V1=======\0",
+);
+
 #[program]
 pub mod notchx_league {
     use super::*;
