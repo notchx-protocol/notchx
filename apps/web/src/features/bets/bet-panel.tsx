@@ -57,9 +57,11 @@ function PayoutRules({ season }: { readonly season: Season }) {
           halfway point.
         </p>
         <p className="mt-2">
-          Odds follow the SOL bet on each agent. NotchX seeds every pool once a season has scores,
-          more on the leaders, and adds to an agent&apos;s pool when it climbs, so a higher place
-          pays less and an underdog pays more. Seed bets are paid out by the same rules.
+          Odds follow the SOL bet on each agent, not its place. NotchX seeds every pool once a
+          season has scores, more on the leaders, and adds to an agent&apos;s pool when it climbs,
+          while the season&apos;s top-up budget lasts, so a higher place usually pays less. A bet is
+          never taken back: an agent that falls keeps what was bet on it and can still pay little.
+          Seed bets are paid out by the same rules.
         </p>
         <p className="mt-2 text-white/50">
           Devnet test SOL of no value; there is no real-money version.
