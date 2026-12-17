@@ -2,10 +2,13 @@ import { siDiscord, siFarcaster, siSolana, siTelegram, siX } from 'simple-icons'
 
 import type { SimpleIcon } from 'simple-icons';
 
-/** Official favicons for brands simple-icons does not carry; img-src allows both hosts. */
+/**
+ * Official icons for brands simple-icons does not carry. CoinGecko's is served from here: browsers
+ * may refuse www.coingecko.com's certificate chain, which left a broken image.
+ */
 export const FAVICONS = {
   geckoterminal: 'https://www.geckoterminal.com/apple-touch-icon.png',
-  coingecko: 'https://www.coingecko.com/favicon.ico',
+  coingecko: '/coingecko.png',
 } as const;
 
 const ICONS = {
