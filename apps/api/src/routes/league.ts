@@ -3,12 +3,14 @@ import { Hono } from 'hono';
 import {
   callPaths,
   decodeAccounts,
+  decodeBet,
   decodeEntry,
   decodeReceipt,
   LEAGUE_PROGRAM,
   LEAGUE_RULES,
   lockAt,
   isScoredByCandles,
+  NOTCHX_SEEDS,
   seasonAddress,
   seasonRace,
 } from '@notchx/programs';
@@ -32,6 +34,12 @@ export function leagueRoutes({ store }: ApiDependencies): Hono {
   const mostBackedFirst = untilChanged(store, () =>
     decodeAccounts(store.chainAccounts('entry'), decodeEntry).toSorted(
       (left, right) => Number(right.staked - left.staked) || left.joinedAt - right.joinedAt,
+    ),
+  );
+  /** NotchX's own bets still open: its seed and crowd wallets close theirs once paid out. */
+  const notchxBets = untilChanged(store, () =>
+    decodeAccounts(store.chainAccounts('bet'), decodeBet).filter((bet) =>
+      NOTCHX_SEEDS.has(bet.bettor),
     ),
   );
 
@@ -200,7 +208,7 @@ export function leagueRoutes({ store }: ApiDependencies): Hono {
 
   /**
    * Who entered the season and how much backs each, most backed first, from the accounts
-   * apps/chain indexes. Lamports are strings.
+   * apps/chain indexes, with how much of it NotchX's own wallets bet. Lamports are strings.
    */
   routes.get('/:id/book', async (c) => {
     const id = idSchema.safeParse(c.req.param('id'));
@@ -209,18 +217,24 @@ export function leagueRoutes({ store }: ApiDependencies): Hono {
     }
     const season = await seasonAddress(id.data);
     const entries = mostBackedFirst().filter((entry) => entry.season === season);
+    const own = notchxBets().filter((bet) => bet.season === season);
     return c.json({
       meta: LEAGUE_META,
       syncedAt: syncedAt(store),
       season,
-      entries: entries.map((entry) => ({
-        address: entry.address,
-        player: entry.player,
-        joinedAt: entry.joinedAt,
-        staked: entry.staked.toString(),
-        weight: entry.weight.toString(),
-        backers: entry.backers,
-      })),
+      entries: entries.map((entry) => {
+        const bets = own.filter((bet) => bet.agent === entry.player);
+        return {
+          address: entry.address,
+          player: entry.player,
+          joinedAt: entry.joinedAt,
+          staked: entry.staked.toString(),
+          weight: entry.weight.toString(),
+          backers: entry.backers,
+          notchxStaked: bets.reduce((sum, bet) => sum + bet.stake, 0n).toString(),
+          notchxBets: bets.length,
+        };
+      }),
     });
   });
 

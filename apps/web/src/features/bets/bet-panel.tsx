@@ -58,10 +58,11 @@ function PayoutRules({ season }: { readonly season: Season }) {
         </p>
         <p className="mt-2">
           Odds follow the SOL bet on each agent, not its place. NotchX seeds every pool once a
-          season has scores, more on the leaders, and adds to an agent&apos;s pool when it climbs,
-          while the season&apos;s top-up budget lasts, so a higher place usually pays less. A bet is
-          never taken back: an agent that falls keeps what was bet on it and can still pay little.
-          Seed bets are paid out by the same rules.
+          season has scores, more on the leaders, and its crowd wallets bet small amounts through
+          the window, more often on a higher place. NotchX adds nothing to hold the odds in order:
+          they move only with the bets. A bet is never taken back: an agent that falls keeps what
+          was bet on it and can still pay little. NotchX&apos;s bets are paid out by the same rules,
+          and the slip shows how much of a pool they are.
         </p>
         <p className="mt-2 text-white/50">
           Devnet test SOL of no value; there is no real-money version.

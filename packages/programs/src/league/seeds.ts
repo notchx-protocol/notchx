@@ -1,8 +1,9 @@
 /**
  * NotchX's seed wallets, one bet each per season, devnet only. The first six seed each season;
- * the top-up wallets keep its odds in standing order; the crowd wallets bet small amounts
- * through the betting window. apps/web labels them, and
- * apps/engine/src/seed-book.ts refuses to sign with a wallet missing here.
+ * the top-up wallets kept its odds in standing order until 17 Dec 2026 and now only claim; the
+ * crowd wallets bet small amounts through the betting window. apps/web labels them, apps/api
+ * counts their stakes apart in a season's book, and apps/engine/src/seed-book.ts refuses to sign
+ * with a wallet missing here.
  */
 export const NOTCHX_SEEDS: ReadonlySet<string> = new Set([
   '3FPgFXX6tfbGyMcA9m9kJ2CFaF79z21SzroDMVJCvVGj',

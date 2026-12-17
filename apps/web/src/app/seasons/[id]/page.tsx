@@ -13,6 +13,7 @@ import { SeasonStatus } from '@/features/seasons/season-status';
 import { agentName, playStyle } from '@/lib/agent-name';
 import { getLeague, getSeasonRace, getSeasonResult } from '@/lib/api';
 import { formatDateTime, formatSol } from '@/lib/format';
+import { REFERENCE_AGENTS } from '@/lib/reference-agents';
 
 import type { SeasonRecord } from '@/features/seasons/records';
 import type { LeagueSeason, SeasonResult } from '@/lib/api';
@@ -205,6 +206,14 @@ function AgentsTable({
                     <AgentAvatar address={row.player} />
                     {agentName(row.player)}
                   </Link>
+                  {REFERENCE_AGENTS.has(row.player) && (
+                    <span
+                      className="chip ml-1.5 align-middle"
+                      title="One of NotchX's six reference agents"
+                    >
+                      NotchX
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <PercentChange value={row.average} />

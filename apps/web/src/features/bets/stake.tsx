@@ -5,6 +5,8 @@ import { formatSol } from '@/lib/format';
 import { lockAt, MIN_STAKE, projectedReturn, stakeWeight } from '@notchx/programs';
 import type { Entry, Season } from '@notchx/programs';
 
+import type { BookEntry } from './use-book.ts';
+
 const SOL = 1_000_000_000n;
 /** Left in the wallet for the bet account's rent and the fee. */
 const RESERVE = SOL / 100n;
@@ -160,7 +162,7 @@ export function BetDetails({
   now,
 }: {
   readonly season: Season;
-  readonly picked: Entry;
+  readonly picked: BookEntry;
   readonly stake: bigint;
   readonly now: number;
 }) {
@@ -178,6 +180,9 @@ export function BetDetails({
           {formatSol(picked.staked)} from {String(picked.backers)}{' '}
           {picked.backers === 1 ? 'bet' : 'bets'}
         </Row>
+        {picked.notchxStaked > 0n && (
+          <Row label="Of it, bet by NotchX">{formatSol(picked.notchxStaked)}</Row>
+        )}
         <Row label="Bets close in">{timeLeft(lockAt(season) - now)}</Row>
       </dl>
       <p className="text-[11px] text-white/40">

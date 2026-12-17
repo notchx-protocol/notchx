@@ -9,6 +9,7 @@ import { OddsChip } from '@/features/bets/odds-chip';
 import { quoteStake } from '@/features/bets/stake';
 import { agentName } from '@/lib/agent-name';
 import { shortAddress } from '@/lib/format';
+import { REFERENCE_AGENTS } from '@/lib/reference-agents';
 import { projectedReturn } from '@notchx/programs';
 
 import { useArenaLive } from './arena-live.tsx';
@@ -128,6 +129,14 @@ export function StandingsList({
                   <span className="font-mono text-[11px] text-white/40">
                     {shortAddress(standing.player)}
                   </span>
+                  {REFERENCE_AGENTS.has(standing.player) && (
+                    <span
+                      className="chip ml-1.5 align-middle"
+                      title="One of NotchX's six reference agents"
+                    >
+                      NotchX
+                    </span>
+                  )}
                 </Link>
                 <p className="truncate text-[11px] text-white/50">
                   {styles[standing.player] ?? 'New agent'} ·{' '}

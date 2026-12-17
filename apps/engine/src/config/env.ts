@@ -38,8 +38,6 @@ const schema = z.object({
   SEED_KEYS_DIR: optionalText,
   /** src/seed-book.ts: the test SOL it spreads over a season's agents. */
   SEED_BUDGET_SOL: z.coerce.number().positive().max(6).default(1.5),
-  /** src/seed-book.ts: the most it adds a season to keep the odds in standing order. */
-  SEED_TOP_UP_BUDGET_SOL: z.coerce.number().min(0).max(6).default(1.5),
   /** src/seed-book.ts: funds the crowd wallets it derives from this key. Unset, no crowd bets. */
   MY_WALLET_PK: optionalText,
   /** src/seed-book.ts: where it reads the open season, its standings and its book. */

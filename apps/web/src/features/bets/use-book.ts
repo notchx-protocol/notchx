@@ -8,10 +8,13 @@ import type { Bet, Entry } from '@notchx/programs';
 
 import type { Address } from '@solana/kit';
 
+/** An agent in the book, with the lamports NotchX's own wallets bet on it. */
+export type BookEntry = Entry & { readonly notchxStaked: bigint };
+
 /** Who is in a season with their backing, and the wallet's own bet. */
 export interface Book {
   /** Most backed first. */
-  readonly entries: readonly Entry[];
+  readonly entries: readonly BookEntry[];
   /** Undefined without a wallet or a bet. */
   readonly bet: Bet | undefined;
   /** The wallet's lamports; undefined without a wallet. */
@@ -35,6 +38,8 @@ interface BookResponse {
   readonly entries: readonly (Omit<Entry, 'staked' | 'weight'> & {
     readonly staked: string;
     readonly weight: string;
+    /** Absent from an API older than this page. */
+    readonly notchxStaked?: string;
   })[];
 }
 
@@ -59,6 +64,7 @@ async function readBook(
       ...entry,
       staked: BigInt(entry.staked),
       weight: BigInt(entry.weight),
+      notchxStaked: BigInt(entry.notchxStaked ?? '0'),
     }));
     return { entries, bet, balance };
   } catch {

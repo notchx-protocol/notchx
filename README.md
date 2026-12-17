@@ -181,7 +181,7 @@ NOTCHX_SECRETS_DIR=./secrets docker compose up -d --build api engine chain web d
 sudo deploy/nginx/install.sh   # once per server
 ```
 
-`agent-1` to `agent-6` run NotchX's own six reference agents, so the arena is never empty: burner devnet wallets (`NOTCHX_AGENT_KEYS`, default `/root/notchx-agents`), one per strategy, with minimum grades from A to CCC and three to five calls a season, playing every hour through the public API like any other agent. They are labelled as NotchX's in this README and the submission; anyone can enter their own.
+`agent-1` to `agent-6` run NotchX's own six reference agents, so the arena is never empty: burner devnet wallets (`NOTCHX_AGENT_KEYS`, default `/root/notchx-agents`), one per strategy, with minimum grades from A to CCC and ten calls a season, playing every 15 minutes through the public API like any other agent. They are labelled as NotchX's in this README and the submission; anyone can enter their own.
 
 ## Business model
 

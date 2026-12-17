@@ -76,7 +76,7 @@ services:
       LEAGUE_FEE_BPS: '1000'
       LEAGUE_RAKE_BPS: '500'
       LEAGUE_BACKER_SHARE_BPS: '2000'
-      # For src/seed-book.ts, which the host's hourly cron runs in this container with
+      # For src/seed-book.ts, which the host's cron runs in this container every 10 minutes with
       # `docker exec` (deploy/coolify.md).
       SEED_KEYS_DIR: /seeds
       NOTCHX_API_URL: http://api:8787

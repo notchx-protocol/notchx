@@ -1,13 +1,14 @@
 /**
- * Seeds the open season's book with NotchX's own bets, more on the leader and less on the
+ * Seeds the open season's book with NotchX's own bets, once: more on the leader and less on the
  * underdogs, so the odds differ by standing from the first bet (see league/seed.ts). Each seed
  * wallet bets once per season, on the agent at its place when this runs; a wallet that has bet is
- * skipped, so running it twice changes nothing. The treasury (WALLET_PK) tops each seed wallet up,
- * and keeps NotchX's own agents able to pay the entry fee, so they join every season.
+ * skipped, so running it twice changes nothing. NotchX adds nothing after that: the odds move
+ * with the bets that follow. The treasury (WALLET_PK) tops each seed wallet up, and keeps
+ * NotchX's own agents able to pay the entry fee, so they join every season.
  * It waits until six agents are in and two have a score. With MY_WALLET_PK set, twelve crowd
  * wallets derived from it, and funded by it, also bet small amounts through the betting window,
- * each at its own moment: run it every 10 minutes, one run at a time (deploy/coolify.md), so
- * those bets land near their moments.
+ * each at its own moment and more often on a higher place: run it every 10 minutes, one run at a
+ * time (deploy/coolify.md), so those bets land near their moments.
  *
  *   node --env-file=../../.env src/seed-book.ts [--dry-run]
  *
@@ -34,17 +35,16 @@ import {
   decodeBet,
   decodeSeason,
   lockAt,
-  MIN_STAKE,
   NOTCHX_AGENTS,
   NOTCHX_SEEDS,
   placeBetInstruction,
 } from '@notchx/programs';
-import type { Bet, Entry, Season } from '@notchx/programs';
+import type { Bet, Season } from '@notchx/programs';
 import { createSender, GENESIS, signerFromSecret, websocketUrl } from '@notchx/programs/send';
 import type { Sender } from '@notchx/programs/send';
 
 import { loadEnv } from './config/env.ts';
-import { agentTopUp, crowdPick, seedStakes, topUps } from './league/seed.ts';
+import { agentTopUp, crowdPick, seedStakes } from './league/seed.ts';
 import { log } from './lib/log.ts';
 
 import type { Address, Instruction, KeyPairSigner } from '@solana/kit';
@@ -154,9 +154,9 @@ async function seedPlace(
   return 'placed';
 }
 
-/** Top-ups stop this long before bets close, so none lands after. */
+/** Crowd bets stop this long before bets close, so none lands after. */
 const LOCK_MARGIN_SECONDS = 300;
-/** Top-up wallets: each bets at most once a season, so this caps a season's top-ups. */
+/** The top-up wallets, which kept the odds in standing order until 17 Dec 2026. */
 const TOP_UP_WALLETS = 24;
 
 /** A wallet derived from the treasury's secret and a label, so there is no key file to keep. */
@@ -166,8 +166,8 @@ async function derivedSigner(secret: string, label: string): Promise<KeyPairSign
 }
 
 /**
- * The top-up wallets. The same wallets serve every season (a bet is per season and wallet);
- * apps/web labels them NotchX seeds.
+ * The top-up wallets. They no longer bet, but their past bets are still claimed; apps/web labels
+ * them NotchX seeds.
  */
 const topUpSigners = (secret: string) =>
   Promise.all(
@@ -266,66 +266,6 @@ async function claimFinished(
   }
 }
 
-/**
- * Keeps the odds rising down the standings while bets are open: seed bets on the agents that
- * climbed past their seed (see topUps), from fresh top-up wallets, within SEED_TOP_UP_BUDGET_SOL a
- * season.
- */
-async function rebalance(
-  signers: readonly KeyPairSigner[],
-  season: { readonly id: number; readonly address: Address },
-  ranked: readonly string[],
-  book: readonly BookEntry[],
-  treasury: KeyPairSigner,
-  sendTreasury: Sender,
-): Promise<void> {
-  const now = Math.floor(Date.now() / 1000);
-  const state = await takingBets(season.address, now);
-  if (state === undefined) {
-    log('info', 'Bets are closed: no top-ups', { season: season.id });
-    return;
-  }
-  const entries: Entry[] = ranked
-    .map((player) => book.find((candidate) => candidate.player === player))
-    .filter((item) => item !== undefined)
-    .map((item) => ({
-      address: item.address,
-      season: season.address,
-      player: item.player,
-      joinedAt: item.joinedAt,
-      staked: BigInt(item.staked),
-      weight: BigInt(item.weight),
-      backers: item.backers,
-    }));
-  const wallets = await walletBets(signers, season.address);
-  const spent = wallets.reduce((sum, { stake = 0n }) => sum + stake, 0n);
-  const free = wallets.filter(({ stake }) => stake === undefined).map(({ signer }) => signer);
-  const left = BigInt(Math.round(env.SEED_TOP_UP_BUDGET_SOL * SOL)) - spent;
-  const budget = left > 0n ? left : 0n;
-  const plan = topUps({ season: state, entries, now, budget });
-  let status = 'Topping up';
-  if (plan.length === 0) {
-    // With less than a bet left, an empty plan says nothing about the odds: the bets placed hold them.
-    status =
-      budget < MIN_STAKE
-        ? 'Top-up budget spent: the odds stay where the bets put them'
-        : 'Odds follow the standings';
-  }
-  log('info', status, {
-    season: season.id,
-    spentSol: Number(spent) / SOL,
-    freeWallets: free.length,
-  });
-  for (const [index, { player, stake }] of plan.slice(0, free.length).entries()) {
-    const signer = free[index];
-    const entry = entries.find((item) => item.player === player);
-    if (signer === undefined || entry === undefined) continue;
-    const place = ranked.indexOf(player) + 1;
-    // eslint-disable-next-line no-await-in-loop -- one wallet at a time keeps the treasury's transfers in order.
-    await seedPlace({ season, place, seed: signer, entry, stake }, treasury, sendTreasury);
-  }
-}
-
 /** The season while it takes bets, short of the lock margin; undefined once they are closed. */
 async function takingBets(season: Address, now: number): Promise<Season | undefined> {
   const { value } = await rpc.getAccountInfo(season, { encoding: 'base64' }).send();
@@ -356,8 +296,9 @@ interface Crowd {
 }
 
 /**
- * Small bets from the crowd wallets, each at its own moment in the betting window (see
- * crowdPick): a run places those whose moment has passed, oldest first, a random pause apart.
+ * Small bets from the crowd wallets, each at its own moment in the betting window and on an
+ * agent drawn by its place in `ranked` (see crowdPick): a run places those whose moment has
+ * passed, oldest first, a random pause apart.
  */
 async function crowdBets(
   crowd: Crowd,
@@ -374,7 +315,7 @@ async function crowdBets(
     from: state.startsAt + CROWD_DELAY_SECONDS,
     until: lockAt(state) - LOCK_MARGIN_SECONDS,
   };
-  const players = book.map((entry) => entry.player).toSorted((a, b) => a.localeCompare(b));
+  const players = ranked.filter((player) => book.some((entry) => entry.player === player));
   const wallets = await walletBets(crowd.signers, season.address);
   const due = wallets
     .map(({ signer, stake }, index) => ({
@@ -480,32 +421,22 @@ async function main(): Promise<void> {
     getJson<{ entries: BookEntry[] }>(`/v1/league/${String(season.id)}/book`),
   ]);
   const ranked = detail.standings.toSorted((a, b) => a.rank - b.rank).map((row) => row.player);
-  if (crowd !== undefined) {
-    await crowdBets(crowd, season, ranked, entries);
-  }
   const scored = detail.standings.filter((row) => row.average !== null).length;
-  // A new season ranks its agents by when they joined: wait for scores, so the seed follows form.
+  // A new season ranks its agents by when they joined: wait for scores, so the bets follow form.
   if (ranked.length < SEEDS || scored < MIN_SCORED) {
     log('info', 'Too early to seed', { season: season.id, entrants: ranked.length, scored });
     return;
   }
+  if (crowd !== undefined) {
+    await crowdBets(crowd, season, ranked, entries);
+  }
   const budget = BigInt(Math.round(env.SEED_BUDGET_SOL * SOL));
-  let isSeeded = true;
   for (const [index, { player, stake }] of seedStakes(ranked, budget).entries()) {
     const seed = seeds[index];
     const entry = entries.find((item) => item.player === player);
     if (seed === undefined || entry === undefined) continue;
     // eslint-disable-next-line no-await-in-loop -- one wallet at a time keeps the treasury's transfers in order.
-    const outcome = await seedPlace(
-      { season, place: index + 1, seed, entry, stake },
-      treasury,
-      sendTreasury,
-    );
-    isSeeded &&= outcome === 'already placed';
-  }
-  // The book lags a seed just placed by a few seconds: top up from the next run on.
-  if (isSeeded) {
-    await rebalance(topUpKeys, season, ranked, entries, treasury, sendTreasury);
+    await seedPlace({ season, place: index + 1, seed, entry, stake }, treasury, sendTreasury);
   }
 }
 
