@@ -24,6 +24,7 @@ const RUN_ID: u32 = 30;
 // Anchor numbers custom errors from 6000, in declaration order.
 const BAD_ATTESTATION: u32 = 6000;
 const WRONG_DAY: u32 = 6001;
+const BAD_EXIT: u32 = 6002;
 const DAY: i64 = 86_400;
 
 struct Env {
@@ -180,10 +181,51 @@ fn post_on(env: &mut Env, caller: &Keypair, day: u32) -> Result<Receipt, String>
         }
         .data(),
     };
+    send_post(env, instruction, caller, receipt)
+}
+
+fn post_with_exits(
+    env: &mut Env,
+    caller: &Keypair,
+    take_profit_bps: u16,
+    stop_loss_bps: u16,
+) -> Result<Receipt, String> {
+    let day = today(env);
+    let receipt = receipt_address(env, &caller.pubkey(), day);
+    let instruction = Instruction {
+        program_id: notchx_receipts::id(),
+        accounts: notchx_receipts::accounts::Post {
+            caller: caller.pubkey(),
+            attestation: env.attestation,
+            receipt,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+        data: notchx_receipts::instruction::PostWithExits {
+            mint: env.mint,
+            day,
+            take_profit_bps,
+            stop_loss_bps,
+        }
+        .data(),
+    };
+    send_post(env, instruction, caller, receipt)
+}
+
+fn send_post(
+    env: &mut Env,
+    instruction: Instruction,
+    caller: &Keypair,
+    receipt: Pubkey,
+) -> Result<Receipt, String> {
     send(&mut env.svm, instruction, caller)?;
     let account = env.svm.get_account(&receipt).unwrap();
+    assert_eq!(account.data.len(), RECEIPT_SIZE);
     Ok(Receipt::try_deserialize(&mut account.data.as_slice()).unwrap())
 }
+
+/// Discriminator, mint, caller, grade, run id, posting time, bump and the two exits.
+const RECEIPT_SIZE: usize = 8 + 32 + 32 + 1 + 4 + 8 + 1 + 2 + 2;
 
 #[test]
 fn stamps_the_receipt_with_the_grade_and_run_of_the_day() {
@@ -195,6 +237,38 @@ fn stamps_the_receipt_with_the_grade_and_run_of_the_day() {
     assert_eq!(receipt.grade, rank("CCC"));
     assert_eq!(receipt.run_id, RUN_ID);
     assert_eq!(receipt.posted_at, NOW);
+    assert_eq!((receipt.take_profit_bps, receipt.stop_loss_bps), (0, 0));
+}
+
+#[test]
+fn fixes_the_exits_with_the_receipt() {
+    let mut env = setup();
+    let alice = env.alice.insecure_clone();
+    let receipt = post_with_exits(&mut env, &alice, 5_000, 2_500).unwrap();
+    assert_eq!(
+        (receipt.take_profit_bps, receipt.stop_loss_bps),
+        (5_000, 2_500)
+    );
+    assert_eq!(receipt.grade, rank("CCC"));
+    // The exits are part of the call: a second post that day, with other exits, fails.
+    assert!(post_with_exits(&mut env, &alice, 10_000, 1_000).is_err());
+}
+
+#[test]
+fn takes_exits_from_one_percent_up_to_their_limits_or_none() {
+    let mut env = setup();
+    for (take_profit, stop_loss) in [(50, 0), (0, 99), (50_001, 0), (0, 9_901), (0, 10_000)] {
+        let alice = env.alice.insecure_clone();
+        assert_error(
+            post_with_exits(&mut env, &alice, take_profit, stop_loss),
+            BAD_EXIT,
+        );
+    }
+    let alice = env.alice.insecure_clone();
+    assert!(post_with_exits(&mut env, &alice, 50_000, 9_900).is_ok());
+    let bob = env.bob.insecure_clone();
+    let receipt = post_with_exits(&mut env, &bob, 100, 0).unwrap();
+    assert_eq!((receipt.take_profit_bps, receipt.stop_loss_bps), (100, 0));
 }
 
 /// The receipt address is public, so anyone can send it lamports first. Anchor's init then takes

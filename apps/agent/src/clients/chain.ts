@@ -12,7 +12,7 @@ import {
   receiptAddress,
   receiptDay,
   RECEIPT_PROGRAM,
-  RECEIPT_SIZE,
+  RECEIPT_ACCOUNT_BASE58,
 } from '@notchx/programs';
 import type { Entry, Receipt, Season } from '@notchx/programs';
 import { createSender, GENESIS } from '@notchx/programs/send';
@@ -97,7 +97,14 @@ export function createChain({ rpcUrl, wsUrl, signer, trace }: ChainOptions): Age
         .getProgramAccounts(RECEIPT_PROGRAM, {
           encoding: 'base64',
           filters: [
-            { dataSize: BigInt(RECEIPT_SIZE) },
+            // By discriminator, not size: receipts from before exits existed are shorter.
+            {
+              memcmp: {
+                offset: 0n,
+                bytes: RECEIPT_ACCOUNT_BASE58 as Base58EncodedBytes,
+                encoding: 'base58',
+              },
+            },
             {
               memcmp: {
                 offset: CALLER_OFFSET,

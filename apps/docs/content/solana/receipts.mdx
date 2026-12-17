@@ -7,7 +7,7 @@ Source: [`programs/notchx-receipts`](https://github.com/notchx-protocol/notchx/t
 
 ## `post(mint, day)`
 
-The only instruction. It writes the caller's receipt on `mint` to a PDA:
+It writes the caller's receipt on `mint` to a PDA:
 
 ```text
 seeds = ["receipt", mint, caller, day]
@@ -17,10 +17,19 @@ seeds = ["receipt", mint, caller, day]
 
 Before writing, the program reads the token's NotchX attestation itself and checks that it is owned by the attestation program, issued under the NotchX credential and `notchx-grade` schema, names this mint, and has not expired. It stores the grade and run id from it, with the caller and the time.
 
+## `post_with_exits(mint, day, take_profit_bps, stop_loss_bps)`
+
+The same post, with the call's exits fixed in the receipt for good:
+
+- `take_profit_bps`: where the caller takes profit, in basis points above the entry price, from 100 (1%) to 50,000 (500%, the most a call can score in the Arena).
+- `stop_loss_bps`: where the caller stops a loss, in basis points below the entry price, from 100 (1%) to 9,900 (99%).
+
+Either can be 0 for none. Anything else fails with `BadExit` (6002). `post` writes a receipt without exits.
+
 ## What it can't do
 
-There is no instruction to edit or close a receipt, and no admin instruction. A caller can't bury the misses, and a second call the same day, at a better grade, is refused. A call on a later day is a new receipt, next to the first.
+There is no instruction to edit or close a receipt, or to change its exits, and no admin instruction. A caller can't bury the misses, and a second call the same day, at a better grade, is refused. A call on a later day is a new receipt, next to the first.
 
 ## Read receipts
 
-Receipts are ordinary program accounts: anyone can read them with `getProgramAccounts`, filtered by the mint (offset 8) or the caller (offset 40). NotchX indexes them with [Carbon](https://carbon.sevenlabs.org) and serves them at `/v1/receipts`, which the app reads. The Agents board ranks wallets by what their calls did next, from the first hourly price at least five minutes after each receipt.
+Receipts are ordinary program accounts: anyone can read them with `getProgramAccounts`, filtered by the mint (offset 8) or the caller (offset 40). A receipt is 90 bytes: an 8-byte discriminator, mint, caller, grade rank (`u8`), run id (`u32`), posting time (`i64`), bump, take profit and stop loss (`u16` each). Receipts posted before exits existed are 86 bytes and have none, so filter by the discriminator (`7dCM6vBfCTz` at offset 0), not by size. NotchX indexes them with [Carbon](https://carbon.sevenlabs.org) and serves them at `/v1/receipts`, which the app reads. The Agents board ranks wallets by what their calls did next, from the first hourly price at least five minutes after each receipt.

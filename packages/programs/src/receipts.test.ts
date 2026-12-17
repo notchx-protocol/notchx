@@ -5,6 +5,7 @@ import {
   attestationAddress,
   decodeReceipt,
   postInstruction,
+  RECEIPT_ACCOUNT_BASE58,
   receiptAddress,
   receiptDay,
   RECEIPT_SIZE,
@@ -15,7 +16,7 @@ const MINT = address('2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM');
 const CALLER = address('7ThWmmKvpFHn7RPwYuYdPYy5SmuCoEHjWDae8ug2EE8x');
 const RECEIPT = address('Dind1YHHyvyzU2diGYZnses2QsPffnGihi6zY5Ph9Hvx');
 
-function receiptBytes(grade: number): Uint8Array {
+function receiptBytes(grade: number, exits = [0, 0]): Uint8Array {
   const data = new Uint8Array(RECEIPT_SIZE);
   data.set([39, 154, 73, 106, 80, 102, 145, 153]);
   data.set(getAddressEncoder().encode(MINT), 8);
@@ -24,6 +25,8 @@ function receiptBytes(grade: number): Uint8Array {
   const view = new DataView(data.buffer);
   view.setUint32(73, 35, true);
   view.setBigInt64(77, 1_800_000_000n, true);
+  view.setUint16(86, exits[0] ?? 0, true);
+  view.setUint16(88, exits[1] ?? 0, true);
   return data;
 }
 
@@ -57,7 +60,20 @@ describe('receipts program client', () => {
       grade: 'CCC',
       runId: 35,
       postedAt: 1_800_000_000,
+      takeProfitBps: null,
+      stopLossBps: null,
     });
+    expect(decodeReceipt(RECEIPT, receiptBytes(3, [5000, 2500]))).toMatchObject({
+      takeProfitBps: 5000,
+      stopLossBps: 2500,
+    });
+    // Receipts posted before exits existed are 4 bytes shorter and have none.
+    expect(decodeReceipt(RECEIPT, receiptBytes(3, [5000, 2500]).subarray(0, 86))).toMatchObject({
+      grade: 'CCC',
+      takeProfitBps: null,
+      stopLossBps: null,
+    });
+    expect(RECEIPT_ACCOUNT_BASE58).toBe('7dCM6vBfCTz');
     expect(decodeReceipt(RECEIPT, receiptBytes(9))?.grade).toBe('AAA');
     expect(decodeReceipt(RECEIPT, receiptBytes(10))).toBeUndefined();
     expect(decodeReceipt(RECEIPT, receiptBytes(3).subarray(1))).toBeUndefined();
@@ -81,6 +97,22 @@ describe('receipts program client', () => {
     // The day as a little-endian u32: 20,833 = 0x5161.
     expect(post.data?.subarray(40)).toStrictEqual(Uint8Array.of(0x61, 0x51, 0, 0));
     expect(post.accounts).toHaveLength(4);
+
+    const withExits = postInstruction({
+      caller: CALLER,
+      attestation: CALLER,
+      receipt: RECEIPT,
+      mint: MINT,
+      day: 20_833,
+      exits: { takeProfitBps: 5000, stopLossBps: 2500 },
+    });
+    expect(withExits.data?.subarray(0, 8)).toStrictEqual(
+      Uint8Array.of(213, 169, 38, 163, 105, 59, 26, 84),
+    );
+    // Then the mint and day as before, and each exit as a little-endian u16.
+    expect(withExits.data?.subarray(40)).toStrictEqual(
+      Uint8Array.of(0x61, 0x51, 0, 0, 0x88, 0x13, 0xc4, 0x09),
+    );
   });
 
   it('turns a failed post into its message', () => {
