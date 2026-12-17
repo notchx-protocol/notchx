@@ -79,7 +79,7 @@ cd /root/notchx-warm && docker compose -p notchx-warm build --pull
 
    The engine no longer runs at start when its last run is under an hour old: "Running on an interval" shows `firstRunAt`, and "Run complete" follows at that time (`docker logs -f "$(c engine)" 2>&1 | grep -m1 'Run complete'`).
 
-6. Add the new seed cron, which runs the seed script in the engine container every 10 minutes, so each crowd bet lands near its own random moment. `flock -n` skips a run while the last one still places bets:
+6. Add the new seed cron, which runs the seed script in the engine container every 10 minutes, so each crowd bet lands near its own moment. `flock -n` skips a run while the last one still places bets:
 
    ```bash
    cat > /root/notchx-seed.sh <<EOF

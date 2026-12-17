@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { seasonAddress } from '@notchx/programs';
+import { BET_SIZE, NOTCHX_SEEDS, seasonAddress } from '@notchx/programs';
 import { openStore } from '@notchx/store';
 import type { Store } from '@notchx/store';
 
@@ -52,6 +52,20 @@ function entryBytes(season: string, player: string, staked: bigint): Uint8Array 
   view.setBigUint64(80, staked, true);
   view.setBigUint64(88, staked * 2n, true);
   view.setUint32(96, staked > 0n ? 1 : 0, true);
+  return data;
+}
+
+/** A bet on Bob. */
+function betBytes(season: string, bettor: string, stake: bigint): Uint8Array {
+  const data = new Uint8Array(BET_SIZE);
+  data.set([147, 23, 35, 59, 15, 75, 155, 32]);
+  data.set(encode(season), 8);
+  data.set(encode(bettor), 40);
+  data.set(encode(BOB), 72);
+  const view = new DataView(data.buffer);
+  view.setBigUint64(104, stake, true);
+  view.setBigUint64(112, stake, true);
+  view.setBigInt64(120, 1_800_000_000n, true);
   return data;
 }
 
@@ -147,10 +161,15 @@ describe('chain api', () => {
 
   it("serves a season's entries, most backed first, before the first snapshot too", async () => {
     const season = await seasonAddress(1);
+    const [notchx = ''] = NOTCHX_SEEDS;
     index([
       ['e1', 'entry', entryBytes(season, ALICE, 0n)],
       ['e2', 'entry', entryBytes(season, BOB, 300_000_000n)],
       ['e3', 'entry', entryBytes(await seasonAddress(2), BOB, 1n)],
+      // NotchX's bet on Bob counts apart; another wallet's, or one in another season, does not.
+      ['b1', 'bet', betBytes(season, notchx, 200_000_000n)],
+      ['b2', 'bet', betBytes(season, ALICE, 100_000_000n)],
+      ['b3', 'bet', betBytes(await seasonAddress(2), notchx, 1n)],
     ]);
     const bookResponse = await app.request('/v1/league/1/book');
     const book = (await bookResponse.json()) as {
@@ -166,8 +185,10 @@ describe('chain api', () => {
         staked: '300000000',
         weight: '600000000',
         backers: 1,
+        notchxStaked: '200000000',
+        notchxBets: 1,
       }),
-      expect.objectContaining({ address: 'e1', staked: '0', backers: 0 }),
+      expect.objectContaining({ address: 'e1', staked: '0', backers: 0, notchxStaked: '0' }),
     ]);
     const missing = await app.request('/v1/league/0/book');
     expect(missing.status).toBe(404);

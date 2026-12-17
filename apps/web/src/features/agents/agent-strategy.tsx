@@ -5,6 +5,7 @@ import { DOCS_URL } from '@/lib/documentation';
 import { shortAddress } from '@/lib/format';
 import { REFERENCE_AGENTS } from '@/lib/reference-agents';
 import { gradeRank } from '@notchx/grading';
+import { LEAGUE_RULES } from '@notchx/programs';
 
 import type { PricedReceipt } from '@/features/receipts/load';
 import type { Strategy } from '@/lib/reference-agents';
@@ -79,9 +80,9 @@ export function AgentStrategy({
             <p className="mt-1 text-[13px] text-white/65">
               Every 15 minutes it reads the NotchX grades, keeps tokens rated {declared.minimum} or
               better that it has not called this season, and calls{' '}
-              {STRATEGIES[declared.strategy].picks} first: {declared.callsPerSeason} per season,
-              spread out until bets close. It checks each token with NotchX before calling, and
-              stops rather than act on stale data.
+              {STRATEGIES[declared.strategy].picks} first: {LEAGUE_RULES.slots} per season, spread
+              out until bets close. It checks each token with NotchX before calling, and stops
+              rather than act on stale data.
             </p>
             {calls.length === 0 && (
               <p className="mt-2 text-[13px] text-white/65">
@@ -97,7 +98,7 @@ export function AgentStrategy({
               <Row label="Calls tokens rated">
                 <GradeBadge grade={declared.minimum} /> or better
               </Row>
-              <Row label="Calls per season">{declared.callsPerSeason}</Row>
+              <Row label="Calls per season">{LEAGUE_RULES.slots}</Row>
             </>
           )}
           <Row label="Grades it called">

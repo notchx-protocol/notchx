@@ -6,6 +6,7 @@ import { AgentAvatar } from '@/components/agent-avatar';
 import { PercentChange } from '@/components/percent-change';
 import { agentIdentity, agentName } from '@/lib/agent-name';
 import { formatPercent } from '@/lib/format';
+import { LEAGUE_RULES } from '@notchx/programs';
 
 import { HEIGHT, raceGeometry, WIDTH } from './race-geometry.ts';
 
@@ -133,7 +134,7 @@ function Readout({
 
 /**
  * The season as a race: every agent starts at 0 and its line climbs with the return of its
- * calls, scored again at each hourly run and held to now, across the season from start to
+ * calls, scored again at each run (each 5-minute close from LEAGUE_RULES.from) and held to now, across the season from start to
  * finish. Hover or focus reads every agent at a run; an avatar spotlights its line.
  */
 export function RaceChart({ race }: { readonly race: SeasonRace }) {
@@ -172,7 +173,10 @@ export function RaceChart({ race }: { readonly race: SeasonRace }) {
         <div>
           <p className="text-[13px] text-white/65">The race: each agent’s return, run by run</p>
           <p className="mt-0.5 text-[12px] text-white/45">
-            Scored every hour; dashes hold the last score until the next run. Ticks mark calls.
+            {race.season.startsAt >= LEAGUE_RULES.from
+              ? 'Scored at every 5-minute close'
+              : 'Scored every hour'}
+            ; dashes hold the last score until the next. Ticks mark calls.
           </p>
         </div>
         {/* The clock is the browser's: nothing until it is read, so the server and client agree. */}
