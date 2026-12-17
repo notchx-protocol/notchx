@@ -34,6 +34,7 @@ import {
   decodeBet,
   decodeSeason,
   lockAt,
+  MIN_STAKE,
   NOTCHX_AGENTS,
   NOTCHX_SEEDS,
   placeBetInstruction,
@@ -299,9 +300,18 @@ async function rebalance(
   const wallets = await walletBets(signers, season.address);
   const spent = wallets.reduce((sum, { stake = 0n }) => sum + stake, 0n);
   const free = wallets.filter(({ stake }) => stake === undefined).map(({ signer }) => signer);
-  const budget = BigInt(Math.round(env.SEED_TOP_UP_BUDGET_SOL * SOL)) - spent;
-  const plan = topUps({ season: state, entries, now, budget: budget > 0n ? budget : 0n });
-  log('info', plan.length === 0 ? 'Odds follow the standings' : 'Topping up', {
+  const left = BigInt(Math.round(env.SEED_TOP_UP_BUDGET_SOL * SOL)) - spent;
+  const budget = left > 0n ? left : 0n;
+  const plan = topUps({ season: state, entries, now, budget });
+  let status = 'Topping up';
+  if (plan.length === 0) {
+    // With less than a bet left, an empty plan says nothing about the odds: the bets placed hold them.
+    status =
+      budget < MIN_STAKE
+        ? 'Top-up budget spent: the odds stay where the bets put them'
+        : 'Odds follow the standings';
+  }
+  log('info', status, {
     season: season.id,
     spentSol: Number(spent) / SOL,
     freeWallets: free.length,
