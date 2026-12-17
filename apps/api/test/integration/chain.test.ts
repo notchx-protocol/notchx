@@ -112,6 +112,39 @@ describe('chain api', () => {
     expect(invalid.status).toBe(400);
   });
 
+  it('pages receipts with a cursor that new receipts do not move', async () => {
+    const [first, second, third, fourth] = ['A', 'B', 'C', 'D'].map((key) => key.padEnd(32, '1'));
+    index([
+      [first ?? '', 'receipt', receiptBytes(ALICE, 1_800_000_000n)],
+      [second ?? '', 'receipt', receiptBytes(BOB, 1_800_000_000n)],
+      [third ?? '', 'receipt', receiptBytes(ALICE, 1_800_000_600n)],
+    ]);
+    const read = async (query: string) => {
+      const response = await app.request(`/v1/receipts?${query}`);
+      const body = (await response.json()) as {
+        receipts: { address: string }[];
+        next: string | null;
+      };
+      return { addresses: body.receipts.map((receipt) => receipt.address), next: body.next };
+    };
+
+    expect(await read('limit=2')).toStrictEqual({ addresses: [third, first], next: first });
+    index([[fourth ?? '', 'receipt', receiptBytes(BOB, 1_800_001_200n)]]);
+    expect(await read(`limit=2&before=${first ?? ''}`)).toStrictEqual({
+      addresses: [second],
+      next: null,
+    });
+    expect(await read('limit=4')).toStrictEqual({
+      addresses: [fourth, third, first, second],
+      next: null,
+    });
+
+    const unknownCursor = await app.request(`/v1/receipts?before=${MINT}`);
+    expect(unknownCursor.status).toBe(400);
+    const tooMany = await app.request('/v1/receipts?limit=201');
+    expect(tooMany.status).toBe(400);
+  });
+
   it("serves a season's entries, most backed first, before the first snapshot too", async () => {
     const season = await seasonAddress(1);
     index([
