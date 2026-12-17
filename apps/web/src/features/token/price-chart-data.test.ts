@@ -49,6 +49,30 @@ describe('chartGeometry', () => {
   it('needs two points', () => {
     expect(chartGeometry(series.slice(0, 1), 100, 50)).toBeNull();
   });
+
+  it('covers candle wicks and marks each candle up or down', () => {
+    const geometry = chartGeometry(
+      [
+        { t: start, value: 1.5, candle: { open: 1, high: 2, low: 0.5 } },
+        { t: start + HOUR, value: 1, candle: { open: 1.5, high: 1.5, low: 1 } },
+      ],
+      100,
+      50,
+    );
+
+    expect(geometry?.yTicks.map((tick) => tick.value)).toStrictEqual([0.5, 1, 1.5, 2]);
+    // Rounded to tenths of a unit: the scale divides by thirds.
+    expect(
+      geometry?.candles.map(({ x, open, close, high, low, isUp }) => [
+        ...[x, open, close, high, low].map((value) => Math.round(value * 10) / 10),
+        isUp,
+      ]),
+    ).toStrictEqual([
+      [25, 33.3, 16.7, 0, 50, true],
+      [75, 16.7, 33.3, 16.7, 33.3, false],
+    ]);
+    expect(chartGeometry(series, 100, 50)?.candles).toStrictEqual([]);
+  });
 });
 
 describe('priceSummary', () => {

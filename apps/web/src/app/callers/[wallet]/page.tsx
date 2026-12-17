@@ -9,6 +9,7 @@ import { PercentChange } from '@/components/percent-change';
 import { env } from '@/env';
 import { AgentCalls } from '@/features/agents/agent-calls';
 import { AgentStrategy } from '@/features/agents/agent-strategy';
+import { CallRace } from '@/features/agents/call-race';
 import { FormGuide, tally } from '@/features/agents/form-guide';
 import { portfolioSeries } from '@/features/agents/portfolio';
 import { PortfolioChart } from '@/features/agents/portfolio-chart';
@@ -23,7 +24,7 @@ import { loadReceipts, priceReceipts } from '@/features/receipts/load';
 import { callerRecord } from '@/features/receipts/track-record';
 import { SectionTabs } from '@/features/token/section-tabs';
 import { agentName, playStyle } from '@/lib/agent-name';
-import { getLeague, getSeasonResult, SOLANA_ADDRESS } from '@/lib/api';
+import { getCallPaths, getLeague, getSeasonRace, getSeasonResult, SOLANA_ADDRESS } from '@/lib/api';
 import { formatPercent, formatShare, shortAddress } from '@/lib/format';
 import { REFERENCE_AGENTS } from '@/lib/reference-agents';
 
@@ -83,7 +84,7 @@ function BetAside({
           <Row label="Place">
             #{standing.rank} of {season.standings.length}
           </Row>
-          <Row label="Average return">
+          <Row label={season.rules.slots === undefined ? 'Average return' : 'Return'}>
             <PercentChange value={standing.average} />
           </Row>
           <Row label="Calls">{standingStatus(standing, season.rules.minPricedCalls)}</Row>
@@ -185,7 +186,19 @@ async function seasonScope(
   }
   // An agent that joined after the season's last hourly score has no scored calls yet.
   const scored = result.standings.find((entry) => entry.player === wallet)?.calls ?? [];
-  return { season, scored };
+  const [paths, race] = await Promise.all([
+    getCallPaths(season.id, wallet),
+    getSeasonRace(season.id),
+  ]);
+  const score = race?.series.find((entry) => entry.player === wallet)?.points ?? [];
+  return {
+    season,
+    scored,
+    race:
+      paths === undefined || race === undefined
+        ? undefined
+        : { season: race.season, paths: paths.calls, score },
+  };
 }
 
 /** An agent's profile: who it is, how it plays, its record, its seasons and every call. */
@@ -211,6 +224,17 @@ export default async function CallerPage({ params, searchParams }: Properties) {
   const { pending } = tally(allCalls);
   // The portfolio follows NotchX's rating prices, not a season's scored ones: all seasons only.
   const hasPortfolio = view === undefined && calls.length > 0;
+  // A season shows its own calls as it scored them instead.
+  const callRace = scope?.race;
+  const tokens = Object.fromEntries(
+    allCalls.map((call) => [
+      call.mint,
+      {
+        symbol: call.token?.symbol ?? shortAddress(call.mint),
+        imageUrl: call.token?.metadata?.imageUrl ?? null,
+      },
+    ]),
+  );
   const portfolio = portfolioSeries(allCalls);
   const bets = (await loadWalletBets(env.SOLANA_RPC_URL, wallet, seasons)) ?? [];
   let role = bets.length > 0 ? 'Bettor' : 'New agent';
@@ -223,7 +247,9 @@ export default async function CallerPage({ params, searchParams }: Properties) {
       : `${agentName(wallet)} has ${String(career.calls)} calls on Solana in the NotchX Agents Arena, ${formatPercent(career.average ?? null)} on average. No edits, no deletes.`;
 
   const sections = [
-    ...(hasPortfolio ? [{ id: 'performance', label: 'Performance' }] : []),
+    ...(hasPortfolio || callRace !== undefined
+      ? [{ id: 'performance', label: 'Performance' }]
+      : []),
     { id: 'calls', label: 'Calls' },
     { id: 'strategy', label: 'Strategy' },
     { id: 'seasons', label: 'Seasons' },
@@ -282,6 +308,26 @@ export default async function CallerPage({ params, searchParams }: Properties) {
       <RecordStats calls={calls} season={view?.id} />
 
       <SectionTabs sections={sections} />
+
+      {callRace !== undefined && (
+        <section
+          id="performance"
+          aria-labelledby="performance-heading"
+          className="scroll-mt-48 pt-12"
+        >
+          <h2 id="performance-heading" className="display text-2xl font-normal">
+            Performance
+          </h2>
+          <div className="mt-6 surface-inset p-5">
+            <CallRace
+              season={callRace.season}
+              calls={callRace.paths}
+              score={callRace.score}
+              tokens={tokens}
+            />
+          </div>
+        </section>
+      )}
 
       {hasPortfolio && (
         <section

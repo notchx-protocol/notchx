@@ -74,7 +74,7 @@ export default async function TokenPage({ params }: Properties) {
   if (data === undefined) {
     notFound();
   }
-  const { current: isCurrent, rating: token, run, history, prices, attestation } = data;
+  const { current: isCurrent, rating: token, run, history, prices, candles, attestation } = data;
   const twins = sameTicker(latest?.ratings ?? [], token);
   const { metadata, market } = token;
   const description = metadata?.description ?? null;
@@ -301,11 +301,12 @@ export default async function TokenPage({ params }: Properties) {
           )}
         </dl>
         <div className="mt-10 surface-inset p-8">
-          <PriceChart prices={prices} history={history} />
+          <PriceChart prices={prices} candles={candles} history={history} />
         </div>
         <p className="mt-3 text-[11px] text-white/45">
-          Hourly prices from the token’s most liquid pool via GeckoTerminal, recorded with every run
-          since the first grade, including after a token leaves the universe.
+          Hourly candles from the token’s most liquid pool via GeckoTerminal, as NotchX records
+          them. The grade and the change since it come from the price recorded with every run since
+          the first grade, including after a token leaves the universe.
         </p>
         <TokenReceipts receipts={receipts} prices={prices} />
         <div className="mt-12 grid gap-3 sm:grid-cols-2 sm:items-start">

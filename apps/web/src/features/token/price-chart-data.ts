@@ -4,6 +4,8 @@ export interface SeriesPoint {
   /** Epoch milliseconds. */
   readonly t: number;
   readonly value: number;
+  /** When the point is a candle, `value` is its close and the y range covers its wicks. */
+  readonly candle?: { readonly open: number; readonly high: number; readonly low: number };
 }
 
 export interface ChartGeometry {
@@ -18,6 +20,15 @@ export interface ChartGeometry {
   /** Milliseconds between x ticks: under a day labels show the time, else the date. */
   readonly xStep: number;
   readonly average: { readonly y: number; readonly value: number };
+  /** One per candle point, in the box's units; empty for a plain series. */
+  readonly candles: readonly {
+    readonly x: number;
+    readonly open: number;
+    readonly close: number;
+    readonly high: number;
+    readonly low: number;
+    readonly isUp: boolean;
+  }[];
 }
 
 const HOUR = 3_600_000;
@@ -105,11 +116,15 @@ export function chartGeometry(
     return null;
   }
   const values = series.map((point) => point.value);
-  const ticks = domain === undefined ? niceTicks(Math.min(...values), Math.max(...values)) : [];
+  const lows = series.map(({ value, candle }) => candle?.low ?? value);
+  const highs = series.map(({ value, candle }) => candle?.high ?? value);
+  const ticks = domain === undefined ? niceTicks(Math.min(...lows), Math.max(...highs)) : [];
   const [bottom, top] = domain ?? [ticks[0] ?? 0, ticks.at(-1) ?? 1];
   const yTickValues = domain === undefined ? ticks : niceTicks(bottom, top);
   const span = Math.max(1, last.t - first.t);
-  const x = (t: number) => ((t - first.t) / span) * width;
+  // Candles keep half a candle clear of each edge, so the first and last are whole.
+  const inset = series.some((point) => point.candle !== undefined) ? width / series.length / 2 : 0;
+  const x = (t: number) => inset + ((t - first.t) / span) * (width - 2 * inset);
   const y = (value: number) => height - ((value - bottom) / (top - bottom || 1)) * height;
 
   const points = series.map((point) => ({ x: x(point.t), y: y(point.value) }));
@@ -129,6 +144,16 @@ export function chartGeometry(
     xTicks,
     xStep,
     average: { y: y(mean), value: mean },
+    candles: series
+      .filter((point) => point.candle !== undefined)
+      .map(({ t, value, candle = { open: value, high: value, low: value } }) => ({
+        x: x(t),
+        open: y(candle.open),
+        close: y(value),
+        high: y(candle.high),
+        low: y(candle.low),
+        isUp: value >= candle.open,
+      })),
   };
 }
 

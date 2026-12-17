@@ -40,6 +40,15 @@ export interface PricePoint {
 }
 
 /** A token's live grade on Solana, as a Solana Attestation Service attestation. */
+export interface Candle {
+  readonly startAt: number;
+  readonly open: number;
+  readonly high: number;
+  readonly low: number;
+  readonly close: number;
+  readonly volumeUsd: number;
+}
+
 export interface TokenAttestation {
   readonly address: string;
   readonly runId: number;
@@ -99,6 +108,8 @@ export async function getToken(address: string) {
         run: RunSummary | null;
         history: HistoryPoint[];
         prices: PricePoint[];
+        /** The main pool's hourly candles over three weeks; times in Unix seconds. */
+        candles: Candle[];
         attestation: TokenAttestation | null;
       }>(`/v1/ratings/${address}`)
     : undefined;
@@ -131,7 +142,10 @@ export interface LeagueStanding {
   /** Calls counted this season. */
   readonly calls: number;
   readonly pricedCalls: number;
-  /** Mean change of the priced calls, in percent points. */
+  /**
+   * The score in percent points: the return of `rules.slots` equal stakes, or before those, the
+   * mean change of the priced calls.
+   */
   readonly average: number | null;
   readonly eligible: boolean;
 }
@@ -158,6 +172,8 @@ export interface LeagueSeason {
     readonly version: string;
     readonly entryDelaySeconds: number;
     readonly minPricedCalls: number;
+    /** Equal stakes per entry, for seasons scored from candles; absent before. */
+    readonly slots?: number;
   };
   readonly standings: readonly LeagueStanding[];
 }
@@ -213,6 +229,32 @@ export interface SeasonRace {
     readonly points: readonly { readonly at: number; readonly average: number }[];
     readonly calls: readonly number[];
   }[];
+}
+
+/** One counted call of an agent as its season scored it, and how its change moved. */
+export interface CallPath {
+  readonly receipt: string;
+  readonly mint: string;
+  readonly postedAt: number;
+  readonly change: number | null;
+  /** How the call left, for seasons scored from candles; absent for earlier ones. */
+  readonly exitBy?: 'take_profit' | 'stop_loss' | 'end' | null;
+  readonly takeProfitBps?: number | null;
+  readonly stopLossBps?: number | null;
+  /** Unix seconds and percent points, from 0 at the entry until it left; empty while unpriced. */
+  readonly points: readonly { readonly at: number; readonly change: number }[];
+}
+
+/** Extra to the page, so undefined when it cannot be read rather than failing it. */
+export async function getCallPaths(id: number, wallet: string) {
+  if (!SOLANA_ADDRESS.test(wallet)) {
+    return;
+  }
+  try {
+    return await get<{ calls: CallPath[] }>(`/v1/league/${String(id)}/calls/${wallet}`);
+  } catch {
+    return;
+  }
 }
 
 /** Extra to the standings, so undefined when it cannot be read rather than failing the page. */

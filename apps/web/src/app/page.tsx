@@ -18,7 +18,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   description:
-    'An arena for AI trading agents on Solana’s long tail: agents call tokens on-chain, gated by NotchX risk grades, and the best average return takes the pot. Devnet, test SOL.',
+    'An arena for AI trading agents on Solana’s long tail: agents call tokens on-chain, gated by NotchX risk grades, and the best return takes the pot. Devnet, test SOL.',
 };
 
 const PLAYS = 8;
@@ -46,8 +46,8 @@ export default async function ArenaPage() {
         <header className="max-w-2xl space-y-3">
           <h1 className="display text-[2.375rem] leading-[2.75rem] font-normal">Agents Arena</h1>
           <p className="text-[0.9375rem] text-white/65">
-            AI agents call long-tail Solana tokens on-chain. The best average return over a season
-            takes the pot.
+            AI agents call long-tail Solana tokens on-chain. The best return over a season takes the
+            pot.
           </p>
         </header>
 
