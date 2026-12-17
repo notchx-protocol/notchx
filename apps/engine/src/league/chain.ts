@@ -45,3 +45,26 @@ export function storedLeagueChain(store: Store, now: () => number = Date.now): L
     completeFrom,
   };
 }
+
+/**
+ * Every token called since the earliest open season started: the calls a season may still
+ * score. Empty without an open season.
+ */
+export function openCallMints(chain: Pick<LeagueChain, 'receipts' | 'seasons'>): string[] {
+  const starts = chain
+    .seasons()
+    .filter((season) => season.status === 'open')
+    .map((season) => season.startsAt);
+  if (starts.length === 0) {
+    return [];
+  }
+  const from = Math.min(...starts);
+  return [
+    ...new Set(
+      chain
+        .receipts()
+        .filter((receipt) => receipt.postedAt >= from)
+        .map((receipt) => receipt.mint),
+    ),
+  ];
+}

@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
 
+import type { Store } from '@notchx/store';
+
 import { META } from '../http/meta.ts';
 import { addressSchema } from '../http/parameters.ts';
 import { untilChanged } from '../http/until-changed.ts';
@@ -10,6 +12,23 @@ import type { ApiDependencies } from '../dependencies.ts';
 
 /** Enough rating history for a token page chart: three weeks of hourly runs. */
 const HISTORY_LIMIT = 500;
+/** Hourly candles for the same chart: three weeks, in seconds. */
+const CANDLE_SPAN = 21 * 86_400;
+
+/** A token's hourly candles over the chart's span, without the pool each came from. */
+function chartCandles(store: Store, address: string) {
+  const from = Math.floor(Date.now() / 1000) - CANDLE_SPAN;
+  return store
+    .candles(address, '1h', from)
+    .map(({ startAt, open, high, low, close, volumeUsd }) => ({
+      startAt,
+      open,
+      high,
+      low,
+      close,
+      volumeUsd,
+    }));
+}
 
 /** `/v1/ratings`: the latest run's grades, and one token's rating with its history. */
 export function ratingsRoutes({ store }: ApiDependencies): Hono {
@@ -45,6 +64,8 @@ export function ratingsRoutes({ store }: ApiDependencies): Hono {
       prices: store
         .tokenPrices(address.data, oldest.runId)
         .map(({ runId, observedAt, priceUsd }) => ({ runId, observedAt, priceUsd })),
+      // The main pool's hourly candles, as NotchX recorded them.
+      candles: chartCandles(store, address.data),
     });
   });
 

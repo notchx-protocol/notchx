@@ -99,6 +99,32 @@ export interface PriceQuote {
   readonly priceUsd: number;
 }
 
+/** The candle lengths NotchX records: 5 minutes for open calls, an hour for rated tokens. */
+export type CandleTimeframe = '5m' | '1h';
+
+/** An OHLC candle as Coingecko reports it: open time in Unix seconds, prices and volume in USD. */
+export interface CandleQuote {
+  readonly timestamp: number;
+  readonly open: number;
+  readonly high: number;
+  readonly low: number;
+  readonly close: number;
+  readonly volume: number;
+}
+
+/** A recorded candle of a token's main pool, in USD. */
+export interface StoredCandle {
+  /** Open time, Unix seconds. */
+  readonly startAt: number;
+  readonly open: number;
+  readonly high: number;
+  readonly low: number;
+  readonly close: number;
+  readonly volumeUsd: number;
+  /** The pool it came from: the token's main pool when it was recorded. */
+  readonly pool: string;
+}
+
 export interface PriceObservation extends PriceQuote {
   readonly runId: number;
   /** ISO timestamp of the run that observed the price. */

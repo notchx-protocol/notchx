@@ -121,6 +121,46 @@ describe('runRating', () => {
     expect(store.latestRun()).toBeUndefined();
   });
 
+  it('records closed candles: hourly for rated tokens, 5-minute ones too for open calls', async () => {
+    const at = Math.floor(AS_OF.getTime() / 1000);
+    const original = client;
+    client = {
+      ...client,
+      getPoolOhlcv: vi.fn<CoingeckoClient['getPoolOhlcv']>((network, pool, query) => {
+        if (query.timeframe === 'day') {
+          return original.getPoolOhlcv(network, pool, query);
+        }
+        const step = query.timeframe === 'hour' ? 3600 : 300;
+        const candle = { open: 1, high: 2, low: 0.5, close: 1.5, volume: 10 };
+        // The second candle is still open.
+        return Promise.resolve([
+          { timestamp: at - 2 * step, ...candle },
+          { timestamp: at - step / 2, ...candle },
+        ]);
+      }),
+    };
+
+    const summary = await runRating({
+      client,
+      store,
+      commit: undefined,
+      attest: undefined,
+      cluster: 'devnet',
+      tokenLimit: 10,
+      now: () => AS_OF,
+      called: () => ['CalledMint'],
+    });
+
+    expect(summary.candles).toBe(3);
+    expect(store.candles('GoodMint', '1h').map(({ startAt }) => startAt)).toStrictEqual([
+      at - 7200,
+    ]);
+    expect(store.candles('GoodMint', '5m')).toStrictEqual([]);
+    expect(
+      store.candles('CalledMint', '5m').map(({ startAt, pool }) => [startAt, pool]),
+    ).toStrictEqual([[at - 600, 'CalledMint-pool']]);
+  });
+
   it('keeps pricing tokens that left the universe', async () => {
     await run();
     const getTokenPrices = vi.fn<CoingeckoClient['getTokenPrices']>(() =>
