@@ -4,7 +4,7 @@ import type { Season } from '@notchx/programs';
 
 import { parseAddress } from '../clients/chain.ts';
 
-import { PLAYS, rankCandidates } from './strategy.ts';
+import { exitPlan, PLAYS, rankCandidates } from './strategy.ts';
 
 import type { NotchxApi, RatedToken } from '../clients/api.ts';
 import type { AgentChain } from '../clients/chain.ts';
@@ -96,6 +96,10 @@ function tokenFigures(token: RatedToken) {
     liquidityUsd: token.market.reserveUsd,
     volume24hUsd: token.market.volumeUsd24h,
     fdvUsd: token.market.fdvUsd,
+    dailyVolatility: token.risk.dailyVolatility,
+    poolAgeDays: token.risk.poolAgeDays,
+    top10HolderPercent: token.risk.top10HolderPercent,
+    turnover: token.risk.turnover,
   };
 }
 
@@ -202,12 +206,16 @@ export async function tick(options: TickOptions): Promise<RunRecord> {
       decide({ action: 'skip', reason: `Check failed: ${reasons.join(', ')}.`, ...base, cites });
       return false;
     }
+    const exits = exitPlan(token, strategy);
+    const takeProfitPercent = exits.takeProfitBps / 100;
+    const stopLossPercent = exits.stopLossBps / 100;
     try {
-      const signature = isDryRun ? undefined : await chain.call(mint);
+      const signature = isDryRun ? undefined : await chain.call(mint, exits);
       decide({
         action: 'call',
-        reason: `Passes the ${minimum} check, with ${PLAYS[strategy].reason}.`,
+        reason: `Passes the ${minimum} check, with ${PLAYS[strategy].reason}. Takes profit at +${String(takeProfitPercent)}% and stops at -${String(stopLossPercent)}%.`,
         ...base,
+        figures: { ...base.figures, takeProfitPercent, stopLossPercent },
         cites,
         ...(signature !== undefined && { signature }),
       });
@@ -261,7 +269,7 @@ export async function tick(options: TickOptions): Promise<RunRecord> {
       called: new Set(called.map((receipt) => receipt.mint)),
     });
     if (slots <= 0 || ranked.length === 0) {
-      let reason = `No token at or above ${minimum} that this wallet has not called this season.`;
+      let reason = `No token at or above ${minimum} that passes the rug screens and this wallet has not called this season.`;
       if (madeThisSeason >= options.calls) {
         reason = 'This season already has all its calls.';
       } else if (nowSeconds() >= lock) {

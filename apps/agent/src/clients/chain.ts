@@ -37,7 +37,11 @@ export interface AgentChain {
   /** Lamports. */
   balance(): Promise<Cited<bigint>>;
   join(season: Address): Promise<string>;
-  call(mint: Address): Promise<string>;
+  /** Posts a receipt with the exits fixed in it, in basis points. */
+  call(
+    mint: Address,
+    exits: { readonly takeProfitBps: number; readonly stopLossBps: number },
+  ): Promise<string>;
 }
 
 /** Throws unless the RPC is devnet or a local validator: test SOL only, never real funds. */
@@ -132,7 +136,7 @@ export function createChain({ rpcUrl, wsUrl, signer, trace }: ChainOptions): Age
       const entry = await entryAddress(season, player);
       return sendTransaction([joinInstruction({ player, season, entry })]);
     },
-    async call(mint) {
+    async call(mint, exits) {
       const { player, send: sendTransaction } = signing();
       const day = receiptDay(Math.floor(Date.now() / 1000));
       const [attestation, receipt] = await Promise.all([
@@ -140,7 +144,7 @@ export function createChain({ rpcUrl, wsUrl, signer, trace }: ChainOptions): Age
         receiptAddress(mint, player, day),
       ]);
       return sendTransaction([
-        postInstruction({ caller: player, attestation, receipt, mint, day }),
+        postInstruction({ caller: player, attestation, receipt, mint, day, exits }),
       ]);
     },
   };

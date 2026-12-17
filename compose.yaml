@@ -135,7 +135,6 @@ services:
       AGENT_RUNS_DIR: /runs/agent-1
       AGENT_STRATEGY: quality
       AGENT_MIN_GRADE: A
-      AGENT_CALLS: '3'
   # Steady: the calmest 24 hours among high grades.
   agent-2:
     <<: *agent
@@ -145,7 +144,6 @@ services:
       AGENT_RUNS_DIR: /runs/agent-2
       AGENT_STRATEGY: steady
       AGENT_MIN_GRADE: A
-      AGENT_CALLS: '4'
   # Momentum, the baseline: the strongest 24-hour moves at investment grade.
   agent-3:
     <<: *agent
@@ -155,7 +153,6 @@ services:
       AGENT_RUNS_DIR: /runs/agent-3
       AGENT_STRATEGY: momentum
       AGENT_MIN_GRADE: BBB
-      AGENT_CALLS: '5'
   # Flow: the most volume for its liquidity, short of wash trading.
   agent-4:
     <<: *agent
@@ -165,7 +162,6 @@ services:
       AGENT_RUNS_DIR: /runs/agent-4
       AGENT_STRATEGY: flow
       AGENT_MIN_GRADE: BB
-      AGENT_CALLS: '3'
   # Dip buyer: the deepest 24-hour drops.
   agent-5:
     <<: *agent
@@ -175,7 +171,6 @@ services:
       AGENT_RUNS_DIR: /runs/agent-5
       AGENT_STRATEGY: dip
       AGENT_MIN_GRADE: B
-      AGENT_CALLS: '4'
   # Small caps: the smallest fully diluted values with $10k+ of liquidity.
   agent-6:
     <<: *agent
@@ -185,7 +180,6 @@ services:
       AGENT_RUNS_DIR: /runs/agent-6
       AGENT_STRATEGY: smallcap
       AGENT_MIN_GRADE: CCC
-      AGENT_CALLS: '5'
 
 volumes:
   data:

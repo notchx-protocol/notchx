@@ -27,8 +27,16 @@ const schema = z.object({
   AGENT_STRATEGY: z.enum(STRATEGIES).default('momentum'),
   /** The worst grade the agent will call; investment grade by default, like /v1/check. */
   AGENT_MIN_GRADE: z.enum(GRADES).default('BBB'),
-  /** Calls per season: at least the priced calls a season needs to win. */
-  AGENT_CALLS: z.coerce.number().int().min(LEAGUE_RULES.minPricedCalls).max(10).default(3),
+  /**
+   * Calls per season: at least the priced calls a season needs to win, at most its equal stakes.
+   * A stake left unused stays in cash.
+   */
+  AGENT_CALLS: z.coerce
+    .number()
+    .int()
+    .min(LEAGUE_RULES.minPricedCalls)
+    .max(LEAGUE_RULES.slots)
+    .default(LEAGUE_RULES.slots),
   /** Play on this interval instead of once. */
   AGENT_INTERVAL_MINUTES: optionalText
     .transform((value) => (value === undefined ? undefined : Number(value)))
