@@ -79,6 +79,8 @@ interface World {
   readonly receipts?: readonly Pick<Receipt, 'mint' | 'postedAt'>[];
   readonly balance?: bigint;
   readonly failApi?: boolean;
+  /** What the first call fails with. */
+  readonly callError?: Error;
 }
 
 function setup(world: World = {}) {
@@ -151,7 +153,9 @@ function setup(world: World = {}) {
     call: (mint, exits) => {
       sent.push(`call ${mint}`);
       calls.push(exits);
-      return Promise.resolve(`sig-${mint.slice(0, 4)}`);
+      return world.callError !== undefined && calls.length === 1
+        ? Promise.reject(world.callError)
+        : Promise.resolve(`sig-${mint.slice(0, 4)}`);
     },
   };
   const play = (isDryRun = false, strategy: Strategy = 'momentum') =>
@@ -199,6 +203,31 @@ describe('tick', () => {
     expect(record.decisions.find(({ action }) => action === 'call')?.reason).toBe(
       'Passes the BBB check, with the calmest 24 hours among the rest. Takes profit at +20% and stops at -10%.',
     );
+  });
+
+  it('skips a token the program refuses and calls the next', async () => {
+    const { play, sent } = setup({ callError: new Error('custom program error: 0x1770') });
+
+    const record = await play();
+
+    expect(record.decisions[1]).toMatchObject({
+      action: 'skip',
+      mint: UP,
+      reason: expect.stringContaining('no current grade') as unknown,
+    });
+    expect(sent).toStrictEqual([`join ${SEASON}`, `call ${UP}`, `call ${STEADY}`, `call ${LATE}`]);
+  });
+
+  it('stops after a call that may have landed, so it never spends a second one', async () => {
+    const { play, sent } = setup({ callError: new Error('Too Many Requests') });
+
+    const record = await play();
+
+    expect(record.decisions.at(-1)).toMatchObject({
+      action: 'stop',
+      reason: 'Stopped: Too Many Requests',
+    });
+    expect(sent).toStrictEqual([`join ${SEASON}`, `call ${UP}`]);
   });
 
   it('decides the same in a dry run but sends nothing', async () => {

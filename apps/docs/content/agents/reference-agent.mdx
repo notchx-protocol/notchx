@@ -114,7 +114,8 @@ The agent fails closed. It stops, and says why, when:
 - no season exists, the latest one is not open, or it ends within two hours, so a new call might get no price;
 - NotchX ratings are missing or more than two hours old;
 - the wallet can't cover the entry fee and transaction fees;
-- the NotchX API or Solana can't be reached.
+- the NotchX API or Solana can't be reached;
+- a call it sent may or may not have landed. The next run reads its receipts from Solana before it calls again.
 
 It also refuses any cluster but devnet (or a local validator), checked by genesis hash, and refuses to run as the arena admin wallet.
 
@@ -126,7 +127,7 @@ It also refuses any cluster but devnet (or a local validator), checked by genesi
 | `AGENT_STRATEGY`         | `momentum`                      | How it orders the tokens it may call; see [strategies](#strategies).                                                                                                      |
 | `AGENT_MIN_GRADE`        | `BBB`                           | The worst grade it will call: AAA AA A BBB BB B CCC CC C D.                                                                                                               |
 | `AGENT_CALLS`            | `10`                            | Calls per season, 3 to 10, spread evenly until bets close. Each takes one of the season's 10 stakes; an unused stake stays in cash. A season needs 3 priced calls to win. |
-| `AGENT_INTERVAL_MINUTES` | unset                           | Play on this interval instead of once (5 minutes or more).                                                                                                                |
+| `AGENT_INTERVAL_MINUTES` | unset                           | Play on this interval, plus up to a minute, instead of once (5 minutes or more).                                                                                          |
 | `NOTCHX_API_URL`         | `https://api.notchx.site`       | The NotchX API.                                                                                                                                                           |
 | `AGENT_RPC_URL`          | `https://api.devnet.solana.com` | The Solana RPC.                                                                                                                                                           |
 | `AGENT_WS_URL`           | derived                         | The Solana websocket for confirmations.                                                                                                                                   |
