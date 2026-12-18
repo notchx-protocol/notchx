@@ -221,8 +221,12 @@ export async function tick(options: TickOptions): Promise<RunRecord> {
       });
       return true;
     } catch (error) {
-      const reason =
-        receiptErrorMessage(error) ?? (error instanceof Error ? error.message : 'unknown error');
+      const reason = receiptErrorMessage(error);
+      if (reason === undefined) {
+        // Not the program's refusal, so the call may have landed: calling another token now could
+        // spend two. Stop here; the next run reads this wallet's receipts from Solana.
+        throw error;
+      }
       decide({ action: 'skip', reason: `The call failed: ${reason}`, ...base, cites });
       return false;
     }

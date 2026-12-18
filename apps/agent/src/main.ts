@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
 import { LEAGUE_ADMIN } from '@notchx/programs';
@@ -61,13 +62,22 @@ async function playOnce(): Promise<void> {
   log('info', 'Run saved', { file: await saveRecord(env.AGENT_RUNS_DIR, record) });
 }
 
+/**
+ * The most a run waits past its interval, so agents started together drift apart: the public devnet
+ * RPC takes 100 requests per 10 seconds from an IP, 40 of one method.
+ */
+const MAX_JITTER_MS = 60_000;
+
 /** Schedules the next run when the current one ends, so runs never overlap. */
 function playEvery(intervalMs: number): void {
-  setTimeout(() => {
-    void playOnce().finally(() => {
-      playEvery(intervalMs);
-    });
-  }, intervalMs);
+  setTimeout(
+    () => {
+      void playOnce().finally(() => {
+        playEvery(intervalMs);
+      });
+    },
+    intervalMs + randomInt(MAX_JITTER_MS),
+  );
 }
 
 await playOnce();

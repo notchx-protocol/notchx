@@ -73,8 +73,11 @@ export interface SolanaConnection {
 /** Sends instructions in one transaction paid by the signer; resolves once confirmed. */
 export type Sender = (instructions: readonly Instruction[]) => Promise<string>;
 
-/** Public RPC nodes rate-limit by IP; these waits ride out a burst. */
-const RETRY_DELAYS_MS = [2000, 5000, 10_000];
+/**
+ * Public RPC nodes rate-limit by IP; these waits ride out a burst. They end well inside the
+ * minute or so a blockhash lives, so the last attempt can still send.
+ */
+const RETRY_DELAYS_MS = [2000, 5000, 10_000, 20_000];
 
 function isRateLimited(error: unknown): boolean {
   return (
