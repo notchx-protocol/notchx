@@ -33,7 +33,8 @@ export const SEGMENTS = [
   { id: 'new', filters: { ...POOL_FILTERS, poolAgeHoursMax: MONTH_HOURS } },
 ] as const;
 
-const PAGES = [1, 2, 3, 4, 5];
+/** 20 pools a page: one token has several, so half the universe needs about ten pages. */
+const PAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 /** All pages of one segment, fetched concurrently, in volume order. */
 async function screenSegment(

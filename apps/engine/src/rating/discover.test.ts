@@ -28,8 +28,22 @@ describe('discoverTokens', () => {
     ).resolves.toStrictEqual(['AAA', 'BBB']);
     expect(getCategoryCoinIds).toHaveBeenCalledTimes(EXCLUDED_CATEGORIES.length);
     for (const segment of SEGMENTS) {
-      expect(screenPools).toHaveBeenCalledWith({ ...segment.filters, page: 5 });
+      expect(screenPools).toHaveBeenCalledWith({ ...segment.filters, page: 10 });
     }
+  });
+
+  it('fills the limit when every token has several pools', async () => {
+    // Ten pages of 20 pools, four pools a token: 50 tokens a segment.
+    const screenPools = vi.fn<CoingeckoClient['screenPools']>((query) => {
+      const segment = query.poolAgeHoursMin === undefined ? 'new' : 'old';
+      return Promise.resolve(
+        poolsFor(Array.from({ length: 20 }, (_, index) => `${segment}-${query.page}-${index % 5}`)),
+      );
+    });
+
+    const found = await discoverTokens(fakeClient({ screenPools }), 100);
+
+    expect(found).toHaveLength(100);
   });
 
   it('drops unlisted mints that share a ticker, keeping the listed one', async () => {

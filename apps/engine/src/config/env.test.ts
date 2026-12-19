@@ -14,7 +14,7 @@ describe('loadEnv', () => {
     expect(env).toMatchObject({
       SOLANA_CLUSTER: 'devnet',
       SOLANA_RPC_URL: 'https://api.devnet.solana.com',
-      ENGINE_TOKEN_LIMIT: 40,
+      ENGINE_TOKEN_LIMIT: 100,
       LEAGUE_ENTRY_FEE_SOL: 0.05,
       LEAGUE_FEE_BPS: 1000,
       LEAGUE_RAKE_BPS: 500,
