@@ -20,8 +20,11 @@ const schema = z.object({
   SOLANA_RPC_URL: z.url().default('https://api.devnet.solana.com'),
   /** Defaults to SOLANA_RPC_URL with a ws(s) scheme. */
   SOLANA_WS_URL: optionalText.pipe(z.url().optional()),
-  /** At most 100: a run makes about 3 calls per token, under the Analyst plan's 500 calls/min. */
-  ENGINE_TOKEN_LIMIT: z.coerce.number().int().min(1).max(100).default(40),
+  /**
+   * At most 100: a run makes about 4 calls per token, under the Analyst plan's 500 calls/min.
+   * Far fewer leaves the agents too few safe tokens, and they all call the same ones.
+   */
+  ENGINE_TOKEN_LIMIT: z.coerce.number().int().min(1).max(100).default(100),
   /** Opens devnet league seasons this many hours long. Unset, the league is off. */
   LEAGUE_SEASON_HOURS: optionalText
     .transform((value) => (value === undefined ? undefined : Number(value)))

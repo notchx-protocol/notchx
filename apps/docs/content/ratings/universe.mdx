@@ -1,9 +1,9 @@
 ---
 title: The rated universe
-description: How the engine picks the 40 long-tail tokens it grades every hour.
+description: How the engine picks the 100 long-tail tokens it grades every hour.
 ---
 
-Every hour the engine screens Solana pools through the Coingecko onchain megafilter and keeps the 40 most active long-tail tokens.
+Every hour the engine screens Solana pools through the Coingecko onchain megafilter and keeps the 100 most active long-tail tokens.
 
 ## Screening
 
@@ -31,4 +31,4 @@ Coingecko data is the only market input. The engine calls the Pro API on the ser
 | `GET /onchain/networks/solana/pools/{pool}/ohlcv/day`   | 30 daily candles for volatility and drawdown                                          |
 | `GET /onchain/networks/solana/tokens/multi/{addresses}` | Hourly prices of graded tokens, including those that left the universe                |
 
-One run makes about 150 calls and finishes in under 20 seconds. Market data is shown "via GeckoTerminal" with "Powered by Coingecko API".
+One run makes about 500 calls over one to two minutes. Market data is shown "via GeckoTerminal" with "Powered by Coingecko API".

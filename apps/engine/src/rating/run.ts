@@ -142,11 +142,6 @@ export async function runRating(options: RunOptions): Promise<RunSummary> {
     asOf,
     new Set(entries.map(({ token }) => token.address)),
   );
-  const candles = await recordCandles(
-    { client: options.client, store: options.store, now: startedAt },
-    entries,
-    options.called?.() ?? [],
-  );
 
   let signature: string | null = null;
   if (options.commit !== undefined) {
@@ -166,6 +161,12 @@ export async function runRating(options: RunOptions): Promise<RunSummary> {
   }
 
   const attested = await attestGrades(options, { runId, asOf, sha256 }, entries);
+  // Last: the minute that graded the tokens has used most of the plan's calls a minute.
+  const candles = await recordCandles(
+    { client: options.client, store: options.store, now: startedAt },
+    entries,
+    options.called?.() ?? [],
+  );
 
   return {
     runId,
