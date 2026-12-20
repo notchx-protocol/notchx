@@ -4,6 +4,7 @@ import { CoingeckoError } from './errors.ts';
 import {
   coinIdsSchema,
   errorBodySchema,
+  listedCoinsSchema,
   ohlcvSchema,
   screenedPoolsSchema,
   tokenInfoSchema,
@@ -13,6 +14,7 @@ import {
 
 import type {
   Candle,
+  ListedCoin,
   OhlcvQuery,
   PoolScreenQuery,
   ScreenedPool,
@@ -51,6 +53,8 @@ export interface CoingeckoClient {
   screenPools(query: PoolScreenQuery): Promise<ScreenedPool[]>;
   /** IDs of every coin in a Coingecko category, e.g. `stablecoins`. */
   getCategoryCoinIds(category: string): Promise<string[]>;
+  /** The 250 largest coins by market cap, largest first. */
+  getLargestCoins(): Promise<ListedCoin[]>;
   /** USD candles for a pool, oldest first. */
   getPoolOhlcv(network: string, poolAddress: string, query: OhlcvQuery): Promise<Candle[]>;
 }
@@ -207,6 +211,13 @@ export function createCoingeckoClient(options: CoingeckoClientOptions): Coingeck
     },
     async getCategoryCoinIds(category) {
       return categoryCoinIds(segment(category), 1);
+    },
+    async getLargestCoins() {
+      return request('/coins/markets', listedCoinsSchema, {
+        vs_currency: 'usd',
+        order: 'market_cap_desc',
+        per_page: MARKETS_PAGE_SIZE,
+      });
     },
     async getPoolOhlcv(network, poolAddress, query) {
       return request(

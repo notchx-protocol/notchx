@@ -7,11 +7,15 @@ import { tickerKey } from '@notchx/grading';
  */
 export const EXCLUDED_CATEGORIES = [
   'stablecoins',
+  'yield-bearing-stablecoins',
   'wrapped-tokens',
   'bridged-tokens',
   'tokenized-products',
   'liquid-staking-tokens',
 ] as const;
+
+/** Names of wrapped and tokenized assets: their unlisted mints have no category to go by. */
+const ISSUED_ASSET = /\b(?:wrapped|tokenized|securities)\b/iu;
 
 const POOL_FILTERS = {
   network: 'solana',
@@ -95,20 +99,39 @@ function tickerCopies(pools: readonly ScreenedPool[]): Set<string> {
   return copies;
 }
 
-async function excludedCoinIds(client: CoingeckoClient): Promise<Set<string>> {
-  const lists = await Promise.all(
-    EXCLUDED_CATEGORIES.map((category) => client.getCategoryCoinIds(category)),
+const coinKey = (first: string, second: string) => `${tickerKey(first)}|${tickerKey(second)}`;
+
+/**
+ * Whether a pool's base token is outside the long tail. A coin above the FDV cap is out even when
+ * its mint on Solana is small: a bridged mint's FDV counts only the supply that crossed. Such
+ * mints are often unlisted, so they are known by the coin's ticker and name; a copy of a large
+ * coin goes the same way.
+ */
+async function notLongTail(client: CoingeckoClient): Promise<(pool: ScreenedPool) => boolean> {
+  const [coins, ...categories] = await Promise.all([
+    client.getLargestCoins(),
+    ...EXCLUDED_CATEGORIES.map((category) => client.getCategoryCoinIds(category)),
+  ]);
+  const large = coins.filter((coin) => (coin.marketCapUsd ?? 0) > POOL_FILTERS.fdvUsdMax);
+  const ids = new Set([...categories.flat(), ...large.map((coin) => coin.id)]);
+  // In either order: some mints swap the ticker and the name.
+  const keys = new Set(
+    large.flatMap(({ symbol, name }) => [coinKey(symbol, name), coinKey(name, symbol)]),
   );
-  return new Set(lists.flat());
+  return ({ baseTokenCoinId, baseTokenName, baseTokenSymbol }) =>
+    baseTokenCoinId === null
+      ? ISSUED_ASSET.test(baseTokenName ?? '') ||
+        keys.has(coinKey(baseTokenSymbol ?? '', baseTokenName ?? ''))
+      : ids.has(baseTokenCoinId);
 }
 
 /**
  * Base tokens of the most traded long-tail pools, segment by segment, most traded first,
- * without excluded categories or ticker copies.
+ * without assets outside the long tail or ticker copies.
  */
 export async function discoverTokens(client: CoingeckoClient, limit: number): Promise<string[]> {
-  const [excluded, segments] = await Promise.all([
-    excludedCoinIds(client),
+  const [isOutside, segments] = await Promise.all([
+    notLongTail(client),
     Promise.all(SEGMENTS.map((segment) => screenSegment(client, segment))),
   ]);
   const copies = tickerCopies(segments.flat());
@@ -117,10 +140,7 @@ export async function discoverTokens(client: CoingeckoClient, limit: number): Pr
   for (const pools of segments) {
     const target = Math.min(limit, found.size + perSegment);
     for (const pool of pools) {
-      const isExcluded =
-        copies.has(pool.baseTokenAddress) ||
-        (pool.baseTokenCoinId !== null && excluded.has(pool.baseTokenCoinId));
-      if (!isExcluded && found.size < target) {
+      if (found.size < target && !copies.has(pool.baseTokenAddress) && !isOutside(pool)) {
         found.add(pool.baseTokenAddress);
       }
     }

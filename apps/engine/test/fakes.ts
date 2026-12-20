@@ -8,6 +8,7 @@ export function fakeClient(overrides: Partial<CoingeckoClient> = {}): CoingeckoC
   return {
     screenPools: vi.fn<CoingeckoClient['screenPools']>(() => Promise.resolve([])),
     getCategoryCoinIds: vi.fn<CoingeckoClient['getCategoryCoinIds']>(() => Promise.resolve([])),
+    getLargestCoins: vi.fn<CoingeckoClient['getLargestCoins']>(() => Promise.resolve([])),
     getTokenInfo: vi.fn<CoingeckoClient['getTokenInfo']>((_network, address) =>
       Promise.resolve(token({ address, symbol: address.slice(0, 4).toUpperCase() })),
     ),
@@ -27,10 +28,12 @@ export function poolsFor(
   baseTokenAddresses: readonly string[],
   {
     coinIds = {},
+    names = {},
     symbols = {},
     openedAt = {},
   }: {
     readonly coinIds?: Readonly<Record<string, string>>;
+    readonly names?: Readonly<Record<string, string>>;
     readonly symbols?: Readonly<Record<string, string>>;
     /** Pool creation times; the builder's default otherwise. */
     readonly openedAt?: Readonly<Record<string, string>>;
@@ -43,6 +46,7 @@ export function poolsFor(
       ...(openedAt[address] !== undefined && { createdAt: openedAt[address] }),
     }),
     baseTokenCoinId: coinIds[address] ?? null,
+    baseTokenName: names[address] ?? address,
     baseTokenSymbol: symbols[address] ?? address,
   }));
 }

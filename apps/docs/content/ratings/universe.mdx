@@ -15,7 +15,8 @@ Two segments: established pools (older than 30 days) and new ones. Both require:
 
 ## What is removed
 
-- **Not long tail.** Stablecoins, wrapped, bridged, tokenized and liquid-staking assets, using Coingecko categories.
+- **Not long tail.** Stablecoins, wrapped, bridged, tokenized and liquid-staking assets, using Coingecko categories. A mint without a Coingecko listing has no category, so it is removed when its name says wrapped, tokenized or securities.
+- **Large caps.** Coins above $500M in market cap. A bridged mint reports only the supply on Solana, so an unlisted mint that carries such a coin's ticker and name is removed too.
 - **Copycats.** When several screened mints share a ticker, counting look-alikes (Cyrillic or Greek letters, invisible characters, fullwidth forms) as the same ticker, those without a Coingecko listing are dropped. If none is listed, the mint whose pool opened first keeps its place, so a newcomer can't push the original out.
 
 ## Coingecko endpoints
@@ -26,6 +27,7 @@ Coingecko data is the only market input. The engine calls the Pro API on the ser
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `GET /onchain/pools/megafilter` (`include=base_token`)  | Discovering candidate Solana pools by liquidity, volume, FDV and pool age             |
 | `GET /coins/markets?category=…`                         | Coin IDs in the categories to exclude                                                 |
+| `GET /coins/markets?order=market_cap_desc`              | The 250 largest coins, to exclude those above $500M                                   |
 | `GET /onchain/networks/solana/tokens/{address}/info`    | Holders, top-10 share, mint and freeze authorities, developer holdings, honeypot flag |
 | `GET /onchain/networks/solana/tokens/{address}/pools`   | Liquidity, 24h traders and volume, pool ages, price, FDV                              |
 | `GET /onchain/networks/solana/pools/{pool}/ohlcv/day`   | 30 daily candles for volatility and drawdown                                          |

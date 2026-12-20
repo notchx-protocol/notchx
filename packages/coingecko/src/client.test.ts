@@ -67,6 +67,24 @@ describe('createCoingeckoClient', () => {
     );
   });
 
+  it('reads the largest coins from one page', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      Response.json([
+        { id: 'big', symbol: 'big', name: 'Big Chain', market_cap: 9e11 },
+        { id: 'unknown', symbol: 'unk', name: 'Unknown', market_cap: null },
+      ]),
+    );
+
+    await expect(clientWith(fetchMock).getLargestCoins()).resolves.toStrictEqual([
+      { id: 'big', symbol: 'big', name: 'Big Chain', marketCapUsd: 9e11 },
+      { id: 'unknown', symbol: 'unk', name: 'Unknown', marketCapUsd: null },
+    ]);
+    expect(fetchMock.mock.calls[0]?.[0]).toHaveProperty(
+      'href',
+      `${BASE_URL}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250`,
+    );
+  });
+
   it('fetches token prices 50 addresses at a time', async () => {
     const addresses = Array.from({ length: 51 }, (_, index) => `Mint${String(index)}`);
     const fetchMock = vi
