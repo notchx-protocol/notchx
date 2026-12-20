@@ -427,9 +427,6 @@ async function main(): Promise<void> {
     log('info', 'Too early to seed', { season: season.id, entrants: ranked.length, scored });
     return;
   }
-  if (crowd !== undefined) {
-    await crowdBets(crowd, season, ranked, entries);
-  }
   const budget = BigInt(Math.round(env.SEED_BUDGET_SOL * SOL));
   for (const [index, { player, stake }] of seedStakes(ranked, budget).entries()) {
     const seed = seeds[index];
@@ -437,6 +434,10 @@ async function main(): Promise<void> {
     if (seed === undefined || entry === undefined) continue;
     // eslint-disable-next-line no-await-in-loop -- one wallet at a time keeps the treasury's transfers in order.
     await seedPlace({ season, place: index + 1, seed, entry, stake }, treasury, sendTreasury);
+  }
+  // Last: a crowd bet that fails, or waits its turn, must not hold the seeds back.
+  if (crowd !== undefined) {
+    await crowdBets(crowd, season, ranked, entries);
   }
 }
 
