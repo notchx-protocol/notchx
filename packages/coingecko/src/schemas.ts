@@ -4,6 +4,7 @@ import type {
   AuthorityStatus,
   Candle,
   HoneypotStatus,
+  ListedCoin,
   ScreenedPool,
   TokenInfo,
   TokenPool,
@@ -252,10 +253,14 @@ export const tokenPoolsSchema = z
   .object({ data: z.array(pool) })
   .transform(({ data }) => data.map((item) => toTokenPool(item)));
 
-/** `include=base_token` adds each base token, with its coin ID and ticker, under `included`. */
+/** `include=base_token` adds each base token, with its coin ID, name and ticker, under `included`. */
 const includedResource = z.object({
   id: z.string(),
-  attributes: z.object({ coingecko_coin_id: z.string().nullish(), symbol: z.string().nullish() }),
+  attributes: z.object({
+    coingecko_coin_id: z.string().nullish(),
+    name: z.string().nullish(),
+    symbol: z.string().nullish(),
+  }),
 });
 
 export const screenedPoolsSchema = z
@@ -267,6 +272,10 @@ export const screenedPoolsSchema = z
       return {
         ...toTokenPool(item),
         baseTokenCoinId: token?.coingecko_coin_id ?? null,
+        baseTokenName:
+          token?.name === undefined || token.name === null
+            ? null
+            : safeLabel(token.name, NAME_MAX_LENGTH),
         baseTokenSymbol:
           token?.symbol === undefined || token.symbol === null
             ? null
@@ -300,6 +309,24 @@ export const tokenPricesSchema = z
 export const coinIdsSchema = z
   .array(z.object({ id: z.string() }))
   .transform((coins) => coins.map((coin) => coin.id));
+
+export const listedCoinsSchema = z
+  .array(
+    z.object({
+      id: z.string(),
+      symbol: z.string(),
+      name: z.string(),
+      market_cap: z.number().nullish(),
+    }),
+  )
+  .transform((coins) =>
+    coins.map(({ id, symbol, name, market_cap = null }): ListedCoin => ({
+      id,
+      symbol,
+      name,
+      marketCapUsd: market_cap,
+    })),
+  );
 
 // Pool OHLCV
 

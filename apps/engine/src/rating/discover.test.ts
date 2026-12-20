@@ -46,6 +46,40 @@ describe('discoverTokens', () => {
     expect(found).toHaveLength(100);
   });
 
+  it('drops large caps, wrapped and tokenized assets, listed or not', async () => {
+    const screenPools = vi.fn<CoingeckoClient['screenPools']>((query) =>
+      Promise.resolve(
+        query.page === 1 && query.poolAgeHoursMin === undefined
+          ? poolsFor(['BRIDGED', 'SWAPPED', 'LISTED', 'WXMR', 'STOCK', 'SMALL', 'TICKER'], {
+              coinIds: { LISTED: 'big-chain' },
+              symbols: { BRIDGED: 'DOGE', SWAPPED: 'Stellar', SMALL: 'CATE', TICKER: 'XLM' },
+              names: {
+                BRIDGED: 'Dogecoin',
+                SWAPPED: 'XLM',
+                WXMR: 'Wrapped Monero',
+                STOCK: 'Acme - Example Securities',
+                SMALL: 'Catecoin',
+                TICKER: 'Extra Large Mouse',
+              },
+            })
+          : [],
+      ),
+    );
+    const getLargestCoins = vi.fn<CoingeckoClient['getLargestCoins']>(() =>
+      Promise.resolve([
+        { id: 'dogecoin', symbol: 'doge', name: 'Dogecoin', marketCapUsd: 20e9 },
+        { id: 'stellar', symbol: 'xlm', name: 'Stellar', marketCapUsd: 8e9 },
+        { id: 'big-chain', symbol: 'big', name: 'Big Chain', marketCapUsd: 600e6 },
+        { id: 'catecoin', symbol: 'cate', name: 'Catecoin', marketCapUsd: 4e6 },
+      ]),
+    );
+
+    // SMALL shares its name with a small coin, and TICKER only a large coin's ticker: both stay.
+    await expect(
+      discoverTokens(fakeClient({ screenPools, getLargestCoins }), 10),
+    ).resolves.toStrictEqual(['SMALL', 'TICKER']);
+  });
+
   it('drops unlisted mints that share a ticker, keeping the listed one', async () => {
     const symbols = { NBR1: 'NBR', NBR2: 'nbr', REAL: 'BONK', FAKE: 'BONK', SOLO: 'SOLO' };
     const screenPools = vi.fn<CoingeckoClient['screenPools']>((query) =>
