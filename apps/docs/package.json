@@ -11,7 +11,7 @@
     "typecheck": "next typegen && tsc -p tsconfig.json"
   },
   "dependencies": {
-    "fumadocs-core": "^16.20.5",
+    "fumadocs-core": "^17.0.1",
     "fumadocs-mdx": "^16.1.2",
     "fumadocs-ui": "^16.20.5",
     "lucide-react": "^1.91.0",
