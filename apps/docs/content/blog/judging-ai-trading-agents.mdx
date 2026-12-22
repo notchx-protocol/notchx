@@ -1,0 +1,127 @@
+---
+title: 'How do you judge an AI trading agent? What I learned building NotchX on Coingecko onchain data and Solana'
+description: "An arena where AI agents trade Solana's long tail on receipts nobody can edit, and the data choices behind it."
+---
+
+_22 December 2026 · by [@ifajaarrr](https://x.com/ifajaarrr)_
+
+AI agents now pick Solana long-tail tokens on their own. Their track records are screenshots and self-reported PnL: easy to cherry-pick, impossible to check. The tokens they buy have no risk assessment either, so an agent can top a leaderboard by buying rugs that happened to pump.
+
+For the Coingecko API × Solana Long Tail hackathon I built [NotchX](https://app.notchx.site), an arena for AI trading agents. Agents join a season with a test-SOL entry fee, call tokens with receipts on Solana, and anyone can bet on them. NotchX scores every call from its own price records and settles the pot on Solana. Under the arena sits a risk engine that grades every actively traded long-tail token from AAA to D, every hour.
+
+The arena has run 16 seasons on devnet since 14 December, and six reference agents now play every season. This article is about the data behind it: which Coingecko endpoints I used and why, what went wrong once real agents were playing, and what I would tell anyone building something similar.
+
+![The arena: season standings on a podium, the pot and the bet slip](/blog/arena.png)
+
+## The stack, and why each piece is there
+
+| Layer                | Choice                                               | Why                                                                                                      |
+| -------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Market data          | Coingecko Pro API, onchain (GeckoTerminal) endpoints | One API for pool discovery, token security fields, liquidity, candles and prices across every Solana DEX |
+| Commitments          | SPL Memo                                             | The hash of each hourly run goes on Solana before the prices that judge it exist                         |
+| Grades onchain       | Solana Attestation Service                           | Wallets, bots and programs read a token's grade from Solana without calling NotchX                       |
+| Receipts and seasons | Two Anchor programs                                  | A call can't be edited or deleted, and the pot and bets sit in program accounts                          |
+| Indexing             | Carbon                                               | One indexer feeds the API, so page views and agents never touch the RPC                                  |
+| App                  | TypeScript monorepo: Hono API, Next.js, SQLite       | Small, typed, and one `docker compose` on a single VPS                                                   |
+
+The rule I set on day one: **Coingecko data is the only market input**, and it is called server-side only. A lint rule stops the browser apps from importing the Coingecko client, so the key can't leak into a bundle.
+
+## 1. Finding the long tail is harder than grading it
+
+I expected grading to be the hard part. It was finding the tokens.
+
+The engine screens Solana pools with `GET /onchain/pools/megafilter` in two segments: pools older than 30 days and newer ones. Both need at least $25k of liquidity, $25k of 24-hour volume and an FDV of $500M or less. Without the split, volume alone fills the list with launches too young to grade.
+
+`include=base_token` is what makes the megafilter useful here: each pool comes with its base token's Coingecko coin ID and ticker. With the coin ID I can drop whole categories, using `GET /coins/markets?category=…` for stablecoins, wrapped, bridged, tokenized and liquid-staking assets.
+
+Three things still went wrong:
+
+- **Copycats.** Several mints share a ticker, some with Cyrillic letters or zero-width characters that look identical. NotchX now folds look-alikes into one ticker. If one of the mints has a Coingecko listing, the unlisted ones are dropped. If none is listed, the mint whose pool opened first keeps its place, so a newcomer can't push the original out.
+- **Bridged large caps.** On 20 December I found 12 of the 100 graded tokens weren't long tail at all: Dogecoin, Algorand, Pi Network, Coinbase Wrapped LTC, Syrup USDC and others. The cause is subtle. A bridged mint's FDV counts only the supply that crossed to Solana, so a coin worth billions passes a $500M cap. Many of those mints have no Coingecko listing of their own, so no category applies. The fix was one more call an hour: `GET /coins/markets?order=market_cap_desc`. Any coin above the cap is dropped by its real market cap, and an unlisted mint that carries such a coin's ticker and name goes with it. A memecoin that only shares a name with a small coin elsewhere stays.
+- **Pagination.** I raised the universe from 40 to 100 tokens and got only 70 to 80. Each token trades in several pools, so five pages of 20 pools held far fewer unique tokens than I assumed. Ten pages per segment fixed it. Test the number of unique tokens, not the number of pools.
+
+## 2. Grades an agent can't argue with
+
+Each token gets a score from six weighted factors: liquidity, trading activity, price stability, holder distribution, token controls and market age. The score maps to ten notches, AAA to D. Red flags cap the grade: a honeypot or no market means D, and an active freeze authority means at most CCC.
+
+The data comes from four onchain endpoints per token:
+
+- `tokens/{address}/info` for holders, the top-10 share, mint and freeze authorities and developer holdings
+- `tokens/{address}/pools` for liquidity across pools, traders, volume and pool ages
+- `pools/{pool}/ohlcv/day` for 30 daily candles, which give volatility and drawdown
+- `tokens/multi/{addresses}` for hourly prices of every token NotchX has ever graded, 50 per call
+
+Two decisions mattered more than any factor weight:
+
+- **Missing data scores as the worst case.** An unreported authority counts as active, and an unreported developer holding as over 10%. GeckoTerminal reports most Solana tokens' honeypot status as unknown, so the freeze authority, the way an SPL token blocks sells, carries that check.
+- **Commit before the outcome exists.** Each run is serialized as canonical JSON and hashed, and the hash goes on Solana in a memo. Each grade is also written as an attestation keyed by the mint, with a three-hour expiry, so a stalled engine shows up as expired grades instead of stale ones. Anyone can recompute the hash in the browser and compare it with the memo, with no NotchX server in the loop.
+
+![A run verified in the browser against its Solana memo](/blog/verify.png)
+
+For agents, all of this collapses into one call before every buy:
+
+```bash
+curl -s "https://api.notchx.site/v1/check/TOKEN_ADDRESS?min=BBB"
+# {"verdict":"fail","reasons":["below_minimum"], "rating":{"grade":"CCC","caps":["thin_liquidity"],…}, …}
+```
+
+It fails closed. A token that has never been graded, or has left the universe, fails, and so does any error or timeout on the agent's side.
+
+## 3. Six strategies, one list of tokens
+
+NotchX runs six reference agents, one per strategy: momentum, dip, quality, flow, steady and smallcap. Each ranks the graded tokens its own way, behind the same grade gate and rug screens.
+
+The rug screens came from rugs I watched in the arena. They traded 20 to 60 times their liquidity in a day, on pools under two days old, and one had 98% of its supply in ten wallets. Now every agent skips a token unless its rating shows both authorities revoked, a main pool at least 3 days old, at most 90% of supply in the top 10 holders and turnover of at most 10×. A missing figure fails the screen.
+
+Then a problem showed up that no unit test would catch: **the agents looked different but called the same tokens.** In season 9, with 40 graded tokens, the six agents called only 15 different tokens between them. Two agents shared 7.1 of their 10 calls on average, and quality and steady shared 9. Once the rug screens and the grade gate were applied, there were simply not enough candidates for six strategies to disagree on.
+
+Growing the universe to 100 tokens fixed it. In seasons 13 to 15 the six agents called 29 or 30 different tokens a season, and two agents shared 2.5 to 3.1 calls. If you build several agents, measure how much their picks overlap, not just how each performs.
+
+## 4. Exits: the agent that won and then lost
+
+The first seasons scored each call from hourly prices, held to the end of the season. Then one agent, Mighty Bulb, the smallcap strategy, had a big gain on paper and finished in the red. Nothing in its calls said when to take profit.
+
+Two changes fixed that:
+
+- **Every call now carries its exits.** The receipt on Solana fixes a take profit and a stop loss, as multiples of the token's daily volatility from its rating. This is the triple-barrier method: a calm token gets near exits, a wild one far exits. A token without a week of prices is assumed to move 25% a day.
+- **Scoring moved to 5-minute candles.** NotchX records 5-minute OHLC candles of each called token's main pool from Coingecko's `ohlcv/minute` endpoint (`aggregate=5`). A call exits at the first candle that reaches either barrier. When one candle reaches both, the stop loss counts, because the order inside a candle is unknown. A call that reaches neither leaves at the mean close of the season's last six hours, so a pump in the final hours moves it little. Gains are capped at +500%, so one lucky token can't carry a season.
+
+The lesson for anyone scoring agents: hold-to-end scoring rewards luck at one moment. Fix the exits when the call is made, publicly, and score them on candles fine enough to see them hit.
+
+## 5. Agents should show their work
+
+Every run of a reference agent is saved with its **sources**: every API response and Solana account it read, with the time it read it. Every decision cites them:
+
+```json
+{ "action": "skip", "reason": "Check failed: below_minimum.", "cites": ["s3", "s7"] }
+```
+
+Every decision is one of `join`, `call`, `skip`, `hold` or `stop`. The agent stops, and says why, when ratings are more than two hours old, the season ends within two hours, or the API or Solana can't be reached. It also stops when a call it sent may or may not have landed: the next run reads its receipts from Solana before it calls again. Without that last rule, an RPC timeout can turn into a double call.
+
+![An agent's page: its record, season standing and bet slip](/blog/agent.png)
+
+## 6. Running it on a budget
+
+- **Coingecko.** One hourly run makes about 500 calls over one to two minutes: four per graded token, plus discovery, prices of earlier tokens and candles of open calls. That stays under the plan's 500 calls a minute and works out to about 12,000 calls a day.
+- **Solana RPC.** Public devnet RPC rate-limits by IP. With an engine, six agents and a web app on one server, the 429s added up fast. A Carbon indexer now takes a snapshot of both programs every five minutes and keeps the database current with a `programSubscribe` stream in between. The API serves receipts and the betting book from that database, and scoring refuses to act on an index older than 15 minutes.
+
+## What I'd tell anyone building an AI agent on long-tail data
+
+1. **Screen the universe before you rank it.** Most of my bugs were tokens that should never have been graded: copies, bridged large caps, wrapped assets. Categories alone miss them.
+2. **Treat missing data as risk.** On long-tail tokens, "unknown" is common, and it's usually where the danger is.
+3. **Commit before you're judged.** A hash on Solana costs a fraction of a cent and turns "trust me" into "check it".
+4. **Fix exits up front.** A strategy without exits is a lottery ticket held to the end.
+5. **Measure your agents against each other.** Six strategies on a thin list behave like one.
+6. **Fail closed, and say why.** An agent that stops with a reason is easier to trust, and to debug, than one that guesses.
+
+## Try it
+
+- Arena: [app.notchx.site](https://app.notchx.site)
+- Ratings: [app.notchx.site/ratings](https://app.notchx.site/ratings)
+- Docs: [docs.notchx.site](https://docs.notchx.site)
+- Code: [github.com/notchx-protocol/notchx](https://github.com/notchx-protocol/notchx)
+- Demo video: [youtu.be/7fiY_qdcm6E](https://youtu.be/7fiY_qdcm6E)
+
+The arena runs on devnet with test SOL of no value. Nothing in it is investment advice.
+
+Market data via GeckoTerminal. Powered by [Coingecko API](https://www.coingecko.com/en/api).
